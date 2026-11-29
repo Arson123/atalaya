@@ -99,6 +99,7 @@ public class ThresholdTests
         Change(j => j["recoveryCycles"] = 0),
         Change(j => j["historyDays"] = 10),
         Change(j => j["thresholds"] = new JsonObject()),
+        Change(j => j["thresholds"]!.AsObject().Remove("ata.197.growth")),
         Change(j => j["thresholds"]!["ata.5.raw"] = null),
         Change(j => j["thresholds"]!["ata.5.raw"] = JsonNode.Parse("""{ "operator": ">" }""")),
         Change(j => j["thresholds"]!["ata.5.raw"] = JsonNode.Parse("""{ "warning": 0 }""")),

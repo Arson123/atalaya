@@ -25,7 +25,7 @@ public sealed class ReadingTests : IDisposable
     {
         var reading = Pending(3);
 
-        Assert.Equal(HealthStatus.Warning, reading.Indicator.Status);
+        Assert.Equal(HealthStatus.Warning, reading.Indicator!.Status);
         Assert.Equal("ata.197.raw = 3 sectores; límite: > 0 (configuración); fuente: smartctl", reading.Explanation);
     }
 
@@ -34,7 +34,7 @@ public sealed class ReadingTests : IDisposable
     {
         var reading = Pending(0);
 
-        Assert.Equal(HealthStatus.Ok, reading.Indicator.Status);
+        Assert.Equal(HealthStatus.Ok, reading.Indicator!.Status);
         Assert.Equal(new Threshold(ThresholdOperator.Above, Warning: 0), reading.ConfiguredThreshold);
         Assert.Null(reading.Explanation);
     }
@@ -44,7 +44,7 @@ public sealed class ReadingTests : IDisposable
     {
         var reading = Reading.Unknown(Context, "ata.197.raw", UnknownReason.ReadFailed);
 
-        Assert.Equal(HealthStatus.Unknown, reading.Indicator.Status);
+        Assert.Equal(HealthStatus.Unknown, reading.Indicator!.Status);
         Assert.Null(reading.Value);
         Assert.Equal("ata.197.raw: no se pudo leer; fuente: smartctl", reading.Explanation);
     }

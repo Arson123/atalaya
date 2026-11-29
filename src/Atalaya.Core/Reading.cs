@@ -12,7 +12,7 @@ public sealed record ReadingContext(
 
 public sealed record Reading
 {
-    private Reading(ReadingContext context, string metric, Indicator indicator)
+    private Reading(ReadingContext context, string metric, Indicator? indicator)
     {
         Context = context;
         Metric = metric;
@@ -31,13 +31,20 @@ public sealed record Reading
 
     public Threshold? ConfiguredThreshold { get; private init; }
 
-    public Indicator Indicator { get; }
+    /// <summary>Es null en los datos informativos, que no cambian el estado ni la cobertura.</summary>
+    public Indicator? Indicator { get; }
 
-    /// <summary>Motivo del estado; es null si el estado es OK.</summary>
+    /// <summary>Motivo del estado; es null si el estado es OK o el dato es informativo.</summary>
     public string? Explanation { get; private init; }
 
     public static Reading Measured(
-        ReadingContext context, string metric, decimal value, string? unit, Threshold? manufacturer, Threshold? configured)
+        ReadingContext context,
+        string metric,
+        decimal value,
+        string? unit,
+        Threshold? manufacturer,
+        Threshold? configured,
+        string? detail = null)
     {
         var result = ThresholdEvaluator.Evaluate(value, manufacturer, configured);
         return new Reading(context, metric, new Indicator(result.Status))
@@ -46,9 +53,14 @@ public sealed record Reading
             Unit = unit,
             ManufacturerThreshold = manufacturer,
             ConfiguredThreshold = configured,
-            Explanation = result.Status == HealthStatus.Ok ? null : Explain(context, metric, value, unit, result),
+            Explanation = result.Status == HealthStatus.Ok
+                ? null
+                : Explain(context, metric, value, unit, result) + (detail is null ? "" : $"; {detail}"),
         };
     }
+
+    public static Reading Information(ReadingContext context, string metric, decimal value, string? unit) =>
+        new(context, metric, null) { Value = value, Unit = unit };
 
     public static Reading Unknown(ReadingContext context, string metric, UnknownReason reason) =>
         new(context, metric, new Indicator(HealthStatus.Unknown, reason))
@@ -68,11 +80,12 @@ public sealed record Reading
             _ => throw new InvalidOperationException("Falta el operador del umbral."),
         };
         var origin = result.Source == ThresholdSource.Manufacturer ? "fabricante" : "configuración";
-        var measured = string.Create(CultureInfo.InvariantCulture, $"{metric} = {value} {unit}").TrimEnd();
+        // G29 quita los ceros sobrantes de los decimales que devuelve SQLite.
+        var measured = string.Create(CultureInfo.InvariantCulture, $"{metric} = {value:G29} {unit}").TrimEnd();
 
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"{measured}; límite: {symbol} {result.Limit} ({origin}); fuente: {context.DataSource}");
+            $"{measured}; límite: {symbol} {result.Limit:G29} ({origin}); fuente: {context.DataSource}");
     }
 
     private static string Describe(UnknownReason reason) => reason switch
