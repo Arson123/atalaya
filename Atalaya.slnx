@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Atalaya.Core/Atalaya.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Atalaya.Tests/Atalaya.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,89 @@
+using System.Globalization;
+
+namespace Atalaya.Core;
+
+public sealed record ReadingContext(
+    string Component,
+    string? StableId,
+    string? Model,
+    string DataSource,
+    DateTimeOffset Timestamp,
+    string CollectorVersion);
+
+public sealed record Reading
+{
+    private Reading(ReadingContext context, string metric, Indicator indicator)
+    {
+        Context = context;
+        Metric = metric;
+        Indicator = indicator;
+    }
+
+    public ReadingContext Context { get; }
+
+    public string Metric { get; }
+
+    public decimal? Value { get; private init; }
+
+    public string? Unit { get; private init; }
+
+    public Threshold? ManufacturerThreshold { get; private init; }
+
+    public Threshold? ConfiguredThreshold { get; private init; }
+
+    public Indicator Indicator { get; }
+
+    /// <summary>Motivo del estado; es null si el estado es OK.</summary>
+    public string? Explanation { get; private init; }
+
+    public static Reading Measured(
+        ReadingContext context, string metric, decimal value, string? unit, Threshold? manufacturer, Threshold? configured)
+    {
+        var result = ThresholdEvaluator.Evaluate(value, manufacturer, configured);
+        return new Reading(context, metric, new Indicator(result.Status))
+        {
+            Value = value,
+            Unit = unit,
+            ManufacturerThreshold = manufacturer,
+            ConfiguredThreshold = configured,
+            Explanation = result.Status == HealthStatus.Ok ? null : Explain(context, metric, value, unit, result),
+        };
+    }
+
+    public static Reading Unknown(ReadingContext context, string metric, UnknownReason reason) =>
+        new(context, metric, new Indicator(HealthStatus.Unknown, reason))
+        {
+            Explanation = $"{metric}: {Describe(reason)}; fuente: {context.DataSource}",
+        };
+
+    private static string Explain(
+        ReadingContext context, string metric, decimal value, string? unit, ThresholdResult result)
+    {
+        var symbol = result.Operator switch
+        {
+            ThresholdOperator.Above => ">",
+            ThresholdOperator.AtLeast => ">=",
+            ThresholdOperator.Below => "<",
+            ThresholdOperator.AtMost => "<=",
+            _ => throw new InvalidOperationException("Falta el operador del umbral."),
+        };
+        var origin = result.Source == ThresholdSource.Manufacturer ? "fabricante" : "configuración";
+        var measured = string.Create(CultureInfo.InvariantCulture, $"{metric} = {value} {unit}").TrimEnd();
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{measured}; límite: {symbol} {result.Limit} ({origin}); fuente: {context.DataSource}");
+    }
+
+    private static string Describe(UnknownReason reason) => reason switch
+    {
+        UnknownReason.ReadFailed => "no se pudo leer",
+        UnknownReason.NotSupported => "el hardware o el sistema no ofrece este dato",
+        UnknownReason.NoReader => "sin vigilancia en esta versión",
+        UnknownReason.AwaitingSecondReading => "falta una segunda lectura para comparar",
+        UnknownReason.MemoryTestMissing => "no hay ninguna prueba de memoria",
+        UnknownReason.MemoryTestExpired => "la prueba de memoria venció",
+        UnknownReason.VirtualMachine => "el hardware de una máquina virtual no es real",
+        _ => throw new ArgumentOutOfRangeException(nameof(reason)),
+    };
+}

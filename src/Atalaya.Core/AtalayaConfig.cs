@@ -1,0 +1,91 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Atalaya.Core;
+
+public sealed record AtalayaConfig(
+    int FastIntervalSeconds,
+    int SmartIntervalSeconds,
+    int HistoryDays,
+    int AlertWindowDays,
+    int StandbyMaxAgeHours,
+    int UnknownAlertCycles,
+    int RecoveryCycles,
+    int MemoryTestValidDays,
+    int CrashWindowDays,
+    Dictionary<string, Threshold> Thresholds,
+    Dictionary<string, Dictionary<string, Threshold>> ModelThresholds)
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+        AllowDuplicateProperties = false,
+        Converters = { new JsonStringEnumConverter<ThresholdOperator>(allowIntegerValues: false) },
+    };
+
+    public static AtalayaConfig Parse(string json)
+    {
+        AtalayaConfig? config;
+        try
+        {
+            config = JsonSerializer.Deserialize<AtalayaConfig>(json, Options);
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidDataException($"Configuración no válida: {e.Message}", e);
+        }
+
+        var problem = config is null ? "está vacía." : config.FindProblem();
+        return problem is null
+            ? config!
+            : throw new InvalidDataException($"Configuración no válida: {problem}");
+    }
+
+    public Threshold? ThresholdFor(string metric, string? model = null) =>
+        model is not null
+        && ModelThresholds.TryGetValue(model, out var overrides)
+        && overrides.TryGetValue(metric, out var threshold)
+            ? threshold
+            : Thresholds.GetValueOrDefault(metric);
+
+    private string? FindProblem()
+    {
+        if (FastIntervalSeconds is < 10 or > 60)
+            return "fastIntervalSeconds debe estar entre 10 y 60.";
+        if (SmartIntervalSeconds is < 1800 or > 86400)
+            return "smartIntervalSeconds debe estar entre 1800 y 86400.";
+        if (AlertWindowDays < 1 || StandbyMaxAgeHours < 1 || UnknownAlertCycles < 1
+            || RecoveryCycles < 1 || MemoryTestValidDays < 1 || CrashWindowDays < 1)
+            return "los plazos y ciclos deben ser mayores que 0.";
+        if (HistoryDays < Math.Max(AlertWindowDays, CrashWindowDays))
+            return "historyDays debe cubrir alertWindowDays y crashWindowDays.";
+        if (Thresholds.Count == 0)
+            return "thresholds no puede estar vacío.";
+
+        // System.Text.Json no comprueba los valores null dentro de los diccionarios.
+        foreach (var (metric, threshold) in Thresholds)
+        {
+            if (threshold is null || !threshold.IsValid)
+                return $"el umbral de '{metric}' no es válido.";
+        }
+
+        foreach (var (model, overrides) in ModelThresholds)
+        {
+            if (overrides is null)
+                return $"los umbrales del modelo '{model}' no son válidos.";
+
+            foreach (var (metric, threshold) in overrides)
+            {
+                if (!Thresholds.ContainsKey(metric))
+                    return $"la métrica '{metric}' del modelo '{model}' no existe en thresholds.";
+                if (threshold is null || !threshold.IsValid)
+                    return $"el umbral de '{metric}' para el modelo '{model}' no es válido.";
+            }
+        }
+
+        return null;
+    }
+}

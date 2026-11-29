@@ -1,0 +1,9 @@
+# Historias de usuario: solo locales, no se publican
+/historias-usuario/
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+.vs/

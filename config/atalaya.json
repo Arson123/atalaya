@@ -1,0 +1,32 @@
+{
+  "fastIntervalSeconds": 60,
+  "smartIntervalSeconds": 1800,
+  "historyDays": 90,
+  "alertWindowDays": 30,
+  "standbyMaxAgeHours": 24,
+  "unknownAlertCycles": 3,
+  "recoveryCycles": 3,
+  "memoryTestValidDays": 90,
+  "crashWindowDays": 90,
+  "thresholds": {
+    "ata.5.raw": { "operator": ">", "warning": 0 },
+    "ata.197.raw": { "operator": ">", "warning": 0 },
+    "ata.187.growth": { "operator": ">", "critical": 0 },
+    "ata.188.growth": { "operator": ">", "warning": 0 },
+    "ata.197.growth": { "operator": ">", "critical": 0 },
+    "ata.198.growth": { "operator": ">", "critical": 0 },
+    "ata.199.growth": { "operator": ">", "warning": 0 },
+    "nvme.critical_warning": { "operator": ">", "critical": 0 },
+    "nvme.percentage_used": { "operator": ">=", "warning": 90 },
+    "nvme.media_errors.growth": { "operator": ">", "critical": 0 },
+    "whea.18.count": { "operator": ">", "critical": 0 },
+    "whea.19.count_1h": { "operator": ">=", "warning": 5 },
+    "whea.47.count_1h": { "operator": ">=", "warning": 5 },
+    "memory.crashes": { "operator": ">=", "warning": 2 },
+    "gpu.ecc.dbe": { "operator": ">", "critical": 0 },
+    "gpu.ecc.sbe.growth": { "operator": ">", "warning": 0 },
+    "battery.health_percent": { "operator": "<", "warning": 80, "critical": 50 },
+    "network.crc.growth": { "operator": ">", "warning": 0 }
+  },
+  "modelThresholds": {}
+}
