@@ -16,6 +16,14 @@ public class WindowsSourcesTests
     public void CA01_MissingWmiClass_IsFailureNotZeroItems() =>
         Assert.Null(Wmi.Query("SELECT * FROM Atalaya_No_Existe", _ => 1));
 
+    [Fact]
+    public void MissingWmiValue_IsNullNotZero()
+    {
+        Assert.Null(Wmi.Number(null));
+        Assert.Equal(0, Wmi.Number(0u));
+        Assert.Equal(ulong.MaxValue, Wmi.Number(ulong.MaxValue));
+    }
+
     [Theory]
     [InlineData(new[] { 3 }, true, false)]      // SMBIOS: sin ECC
     [InlineData(new[] { 5 }, false, true)]      // SMBIOS: ECC de un bit

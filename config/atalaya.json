@@ -29,7 +29,9 @@
     "gpu.ecc.dbe": { "operator": ">", "critical": 0 },
     "gpu.ecc.sbe.growth": { "operator": ">", "warning": 0 },
     "battery.health_percent": { "operator": "<", "warning": 80, "critical": 50 },
-    "network.crc.growth": { "operator": ">", "warning": 0 }
+    "network.crc.growth": { "operator": ">", "warning": 0 },
+    "network.speed_deficit_mbps": { "operator": ">", "warning": 0 }
   },
-  "modelThresholds": {}
+  "modelThresholds": {},
+  "expectedLinkMbps": {}
 }

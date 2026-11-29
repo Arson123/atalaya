@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Management;
 using System.Runtime.InteropServices;
 
@@ -5,6 +6,10 @@ namespace Atalaya.Windows;
 
 public static class Wmi
 {
+    /// <summary>Convierte el valor sin cambiar null por cero, como haría Convert.</summary>
+    public static decimal? Number(object? value) =>
+        value is null ? null : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+
     /// <summary>Devuelve los elementos, o null si falla la consulta. Una lista vacía es una lectura válida.</summary>
     public static IReadOnlyList<T>? Query<T>(
         string query, Func<ManagementBaseObject, T> map, string scope = @"root\CIMV2")

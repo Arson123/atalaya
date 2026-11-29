@@ -2,7 +2,7 @@
 
 Atalaya vigilará la salud del hardware de un computador de forma continua y en solo lectura. Explicará cada alerta y **nunca dará por sano un dato que no pudo leer**.
 
-> **⚠️ En desarrollo.** Atalaya **todavía no se puede instalar ni vigila el equipo**. Por ahora, el repositorio contiene la base común (reglas, umbrales, historial, alertas y registro), las reglas para discos, RAM y CPU, y sus pruebas. También incluye los lectores de RAM y de eventos de Windows, pero todavía no hay un servicio ni una app que los usen, y Atalaya no ejecuta `smartctl`. Salvo que se indique lo contrario, este README describe el diseño previsto.
+> **⚠️ En desarrollo.** Atalaya **todavía no se puede instalar ni vigila el equipo**. Por ahora, el repositorio contiene la base común (reglas, umbrales, historial, alertas y registro), las reglas para discos, RAM, CPU, batería y red, y sus pruebas. También incluye los lectores de RAM, batería, red y eventos de Windows, pero todavía no hay un servicio ni una app que los usen, y Atalaya no ejecuta `smartctl`. Salvo que se indique lo contrario, este README describe el diseño previsto.
 
 ## Contenido
 
@@ -161,6 +161,7 @@ Los valores predeterminados están en [`config/atalaya.json`](config/atalaya.jso
 | `crashWindowDays` | 90 | Días en los que se cuentan los pantallazos |
 | `thresholds` | Ver archivo | Límites de cada métrica |
 | `modelThresholds` | Vacío | Límites para modelos concretos |
+| `expectedLinkMbps` | Vacío | Velocidad esperada, en Mbps, de cada adaptador Ethernet. Si no se indica, se usa la más alta registrada |
 
 Cada umbral necesita un operador (`>`, `>=`, `<` o `<=`) y al menos un límite: `warning` o `critical`. Por ejemplo, para que un modelo avise antes del desgaste:
 
@@ -169,6 +170,14 @@ Cada umbral necesita un operador (`>`, `>=`, `<` o `<=`) y al menos un límite: 
   "MODELO-DEL-DISCO": {
     "nvme.percentage_used": { "operator": ">=", "warning": 80 }
   }
+}
+```
+
+Para indicar la velocidad de un adaptador, usa su GUID. Puedes verlo con `Get-NetAdapter | Select-Object Name, InterfaceGuid`. No publiques tu GUID:
+
+```json
+"expectedLinkMbps": {
+  "{GUID-DEL-ADAPTADOR}": 1000
 }
 ```
 

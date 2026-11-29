@@ -14,7 +14,8 @@ public sealed record AtalayaConfig(
     int MemoryTestValidDays,
     int CrashWindowDays,
     Dictionary<string, Threshold> Thresholds,
-    Dictionary<string, Dictionary<string, Threshold>> ModelThresholds)
+    Dictionary<string, Dictionary<string, Threshold>> ModelThresholds,
+    Dictionary<string, decimal> ExpectedLinkMbps)
 {
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -65,9 +66,15 @@ public sealed record AtalayaConfig(
         if (Thresholds.Count == 0)
             return "thresholds no puede estar vacío.";
         string[] required =
-            [.. SmartctlEvaluator.RequiredMetrics, .. CpuEvaluator.RequiredMetrics, .. MemoryEvaluator.RequiredMetrics];
+        [
+            .. SmartctlEvaluator.RequiredMetrics, .. CpuEvaluator.RequiredMetrics, .. MemoryEvaluator.RequiredMetrics,
+            .. NetworkEvaluator.RequiredMetrics, .. BatteryEvaluator.RequiredMetrics,
+        ];
         if (required.FirstOrDefault(m => !Thresholds.ContainsKey(m)) is { } missing)
             return $"falta el umbral de '{missing}'.";
+
+        if (ExpectedLinkMbps.Any(e => e.Value <= 0))
+            return "las velocidades de expectedLinkMbps deben ser mayores que 0.";
 
         // System.Text.Json no comprueba los valores null dentro de los diccionarios.
         foreach (var (metric, threshold) in Thresholds)

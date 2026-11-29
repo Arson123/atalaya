@@ -255,20 +255,8 @@ public sealed class SmartctlEvaluator
             _history.Add(id, metric, new CounterSample(_context.Timestamp, value));
     }
 
-    private void AddGrowth(string rawMetric, string growthMetric, string? detail = null)
-    {
-        if (_context.StableId is not { } id)
-        {
-            AddUnknown(growthMetric);
-            return;
-        }
-
-        var from = _context.Timestamp.AddDays(-_config.AlertWindowDays);
-        if (CounterGrowth.Since(_history.Read(id, rawMetric), from) is { } growth)
-            AddMeasured(growthMetric, growth, detail: detail);
-        else
-            AddUnknown(growthMetric, UnknownReason.AwaitingSecondReading);
-    }
+    private void AddGrowth(string rawMetric, string growthMetric, string? detail = null) =>
+        _readings.Add(GrowthReading.Create(_context, rawMetric, growthMetric, _config, _history, detail));
 
     private void AddMeasured(string metric, decimal value, string? unit = null, string? detail = null) =>
         _readings.Add(Reading.Measured(
