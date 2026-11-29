@@ -64,7 +64,9 @@ public sealed record AtalayaConfig(
             return "historyDays debe cubrir alertWindowDays y crashWindowDays.";
         if (Thresholds.Count == 0)
             return "thresholds no puede estar vacío.";
-        if (SmartctlEvaluator.RequiredMetrics.FirstOrDefault(m => !Thresholds.ContainsKey(m)) is { } missing)
+        string[] required =
+            [.. SmartctlEvaluator.RequiredMetrics, .. CpuEvaluator.RequiredMetrics, .. MemoryEvaluator.RequiredMetrics];
+        if (required.FirstOrDefault(m => !Thresholds.ContainsKey(m)) is { } missing)
             return $"falta el umbral de '{missing}'.";
 
         // System.Text.Json no comprueba los valores null dentro de los diccionarios.

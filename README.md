@@ -2,7 +2,7 @@
 
 Atalaya vigilará la salud del hardware de un computador de forma continua y en solo lectura. Explicará cada alerta y **nunca dará por sano un dato que no pudo leer**.
 
-> **⚠️ En desarrollo.** Atalaya **todavía no lee el hardware ni se puede instalar**. Por ahora, el repositorio contiene la base común (reglas, umbrales, historial, alertas y registro), la evaluación de resultados de `smartctl` y sus pruebas. Todavía no ejecuta `smartctl`. Salvo que se indique lo contrario, este README describe el diseño previsto.
+> **⚠️ En desarrollo.** Atalaya **todavía no lee el hardware ni se puede instalar**. Por ahora, el repositorio contiene la base común (reglas, umbrales, historial, alertas y registro), las reglas para discos, RAM y CPU, y sus pruebas. Todavía no ejecuta `smartctl` ni lee los eventos de Windows. Salvo que se indique lo contrario, este README describe el diseño previsto.
 
 ## Contenido
 
