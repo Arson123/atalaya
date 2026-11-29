@@ -28,6 +28,8 @@
     "memory.missing_gb": { "operator": ">", "warning": 0 },
     "gpu.ecc.dbe": { "operator": ">", "critical": 0 },
     "gpu.ecc.sbe.growth": { "operator": ">", "warning": 0 },
+    "gpu.retired_pages.growth": { "operator": ">", "warning": 0 },
+    "gpu.remapped_rows.growth": { "operator": ">", "warning": 0 },
     "battery.health_percent": { "operator": "<", "warning": 80, "critical": 50 },
     "network.crc.growth": { "operator": ">", "warning": 0 },
     "network.speed_deficit_mbps": { "operator": ">", "warning": 0 }

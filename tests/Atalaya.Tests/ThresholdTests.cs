@@ -101,6 +101,7 @@ public class ThresholdTests
         Change(j => j["thresholds"] = new JsonObject()),
         Change(j => j["thresholds"]!.AsObject().Remove("ata.197.growth")),
         Change(j => j["thresholds"]!.AsObject().Remove("memory.crashes")),
+        Change(j => j["thresholds"]!.AsObject().Remove("gpu.ecc.dbe")),
         Change(j => j["thresholds"]!.AsObject().Remove("battery.health_percent")),
         Change(j => j["thresholds"]!.AsObject().Remove("network.crc.growth")),
         Change(j => j["expectedLinkMbps"] = new JsonObject { ["X"] = 0 }),
