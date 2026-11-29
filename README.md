@@ -2,7 +2,7 @@
 
 Atalaya vigilará la salud del hardware de un computador de forma continua y en solo lectura. Explicará cada alerta y **nunca dará por sano un dato que no pudo leer**.
 
-> **⚠️ En desarrollo.** Atalaya **todavía no lee el hardware ni se puede instalar**. Por ahora, el repositorio contiene la base común (reglas, umbrales, historial, alertas y registro), las reglas para discos, RAM y CPU, y sus pruebas. Todavía no ejecuta `smartctl` ni lee los eventos de Windows. Salvo que se indique lo contrario, este README describe el diseño previsto.
+> **⚠️ En desarrollo.** Atalaya **todavía no se puede instalar ni vigila el equipo**. Por ahora, el repositorio contiene la base común (reglas, umbrales, historial, alertas y registro), las reglas para discos, RAM y CPU, y sus pruebas. También incluye los lectores de RAM y de eventos de Windows, pero todavía no hay un servicio ni una app que los usen, y Atalaya no ejecuta `smartctl`. Salvo que se indique lo contrario, este README describe el diseño previsto.
 
 ## Contenido
 
@@ -121,6 +121,7 @@ Estos pasos permiten compilar y probar la base actual. **No instalan Atalaya.**
 Necesitas:
 
 - [Git](https://git-scm.com/)
+- Windows 11 (por ahora, la solución completa solo se ha compilado y probado en Windows)
 - [SDK de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 1. Clona el repositorio:
