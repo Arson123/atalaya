@@ -1,0 +1,59 @@
+﻿#Requires -Version 5.1
+#Requires -RunAsAdministrator
+<#
+.SYNOPSIS
+Desinstala los servicios de Atalaya. Conserva la configuración y los datos, salvo que se use -DeleteData.
+
+.PARAMETER DeleteData
+Borra también la configuración, el historial y los registros. No se puede deshacer.
+#>
+[CmdletBinding()]
+param([switch]$DeleteData)
+
+Set-StrictMode -Version 2.0
+$ErrorActionPreference = 'Stop'
+
+$programs = Join-Path $env:ProgramFiles 'Atalaya'
+$dataRoot = Join-Path $env:ProgramData 'Atalaya'
+$reader = 'AtalayaSmartReader'
+$names = 'AtalayaCollector', $reader
+
+foreach ($name in $names) {
+    if (Get-Service -Name $name -ErrorAction SilentlyContinue) { Stop-Service -Name $name -Force }
+}
+
+# El lector se quita de Administradores antes de borrar el servicio, mientras Windows aún reconoce su cuenta.
+if (Get-Service -Name $reader -ErrorAction SilentlyContinue) {
+    $sid = (New-Object Security.Principal.NTAccount("NT SERVICE\$reader")).Translate([Security.Principal.SecurityIdentifier])
+    $groupName = (New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')).Translate([Security.Principal.NTAccount]).Value.Split('\')[-1]
+    $group = [ADSI]"WinNT://$env:COMPUTERNAME/$groupName,group"
+    if ($group.IsMember("WinNT://$($sid.Value)")) { $group.Remove("WinNT://$($sid.Value)") }
+}
+
+foreach ($name in $names) {
+    if (Get-Service -Name $name -ErrorAction SilentlyContinue) {
+        sc.exe delete $name | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "No se pudo borrar el servicio $name (código $LASTEXITCODE)." }
+    }
+}
+
+foreach ($eventSource in 'Atalaya.Collector', 'Atalaya.SmartReader') {
+    if ([Diagnostics.EventLog]::SourceExists($eventSource)) { Remove-EventLog -Source $eventSource }
+}
+
+if (Test-Path -LiteralPath $programs) { Remove-Item -LiteralPath $programs -Recurse -Force -Confirm:$false }
+
+if (-not (Test-Path -LiteralPath $dataRoot)) {
+    Write-Output 'Atalaya se ha desinstalado.'
+}
+elseif ($DeleteData) {
+    # No se borra el contenido de otra carpeta a través de un enlace.
+    if ((Get-Item -LiteralPath $dataRoot -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "$dataRoot es un enlace. No se han borrado los datos."
+    }
+    Remove-Item -LiteralPath $dataRoot -Recurse -Force -Confirm:$false
+    Write-Output 'Atalaya y sus datos se han eliminado.'
+}
+else {
+    Write-Output "Atalaya se ha desinstalado. Los datos se conservan en $dataRoot"
+}

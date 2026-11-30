@@ -1,0 +1,169 @@
+﻿#Requires -Version 5.1
+#Requires -RunAsAdministrator
+<#
+.SYNOPSIS
+Instala o actualiza los servicios de Atalaya. Conserva la configuración y los datos existentes.
+
+.PARAMETER Source
+Carpeta que contiene las subcarpetas Collector y SmartReader ya publicadas.
+#>
+[CmdletBinding()]
+param([string]$Source = (Join-Path $PSScriptRoot '..\..\publish'))
+
+Set-StrictMode -Version 2.0
+$ErrorActionPreference = 'Stop'
+
+$programs = Join-Path $env:ProgramFiles 'Atalaya'
+$dataRoot = Join-Path $env:ProgramData 'Atalaya'
+$collector = 'AtalayaCollector'
+$reader = 'AtalayaSmartReader'
+$services = @(
+    @{ Name = $collector; Folder = 'Collector'; Exe = 'Atalaya.Collector.exe'; Display = 'Atalaya'
+       Description = 'Vigila la salud del hardware en modo de solo lectura.' }
+    @{ Name = $reader; Folder = 'SmartReader'; Exe = 'Atalaya.SmartReader.exe'; Display = 'Atalaya - Lector SMART'
+       Description = 'Lee los datos SMART con smartctl. No recibe órdenes ni usa la red.' }
+)
+
+# SID, para que funcione con Windows en cualquier idioma.
+$administrators = '*S-1-5-32-544'
+$system = '*S-1-5-18'
+
+function Invoke-Native([string]$Program, [string[]]$Arguments) {
+    $output = & $Program @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Program $($Arguments -join ' ') falló con el código ${LASTEXITCODE}: $($output -join ' ')"
+    }
+}
+
+function Set-FolderPermission([string]$Path, [string[]]$Grants) {
+    # Quita los permisos heredados para que solo se apliquen los indicados.
+    Invoke-Native 'icacls.exe' (@($Path, '/inheritance:r', '/grant:r') + $Grants)
+}
+
+function Assert-SafeFolder([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+
+    $item = Get-Item -LiteralPath $Path -Force
+    if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "$Path no es una carpeta normal. Revísala antes de instalar."
+    }
+
+    # Cualquier usuario puede crear carpetas en ProgramData: no se usa una preparada por otra cuenta.
+    $owner = (Get-Acl -LiteralPath $Path).GetOwner([Security.Principal.SecurityIdentifier]).Value
+    if ($owner -notin 'S-1-5-32-544', 'S-1-5-18') {
+        throw "$Path no pertenece a Administradores ni a SYSTEM. Revísala antes de instalar."
+    }
+}
+
+# 1. Comprobaciones previas: todavía no se cambia nada.
+$Source = (Resolve-Path -LiteralPath $Source).Path
+foreach ($service in $services) {
+    $exe = Join-Path (Join-Path $Source $service.Folder) $service.Exe
+    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Falta $exe. Publica el proyecto antes de instalarlo." }
+}
+$defaultConfig = Join-Path $PSScriptRoot '..\..\config\atalaya.json'
+if (-not (Test-Path -LiteralPath $defaultConfig -PathType Leaf)) { throw "Falta $defaultConfig." }
+$folders = @{}
+foreach ($name in 'config', 'data', 'smart') { $folders[$name] = Join-Path $dataRoot $name }
+Assert-SafeFolder $dataRoot
+foreach ($folder in $folders.Values) { Assert-SafeFolder $folder }
+
+$staging = "$programs.new"
+$backup = "$programs.old"
+foreach ($path in $staging, $backup) {
+    if (Test-Path -LiteralPath $path) { throw "Existe $path, de una instalación interrumpida. Revísala antes de continuar." }
+}
+if (-not (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'smartmontools\bin\smartctl.exe'))) {
+    Write-Warning 'No se encontró smartctl. Sin él, los discos saldrán en Unknown.'
+}
+
+# 2. Programas: la copia se completa antes de reemplazar la versión anterior.
+New-Item -ItemType Directory -Path $staging | Out-Null
+try {
+    foreach ($service in $services) {
+        Copy-Item -LiteralPath (Join-Path $Source $service.Folder) -Destination $staging -Recurse
+    }
+}
+catch {
+    Remove-Item -LiteralPath $staging -Recurse -Force -Confirm:$false
+    throw
+}
+
+foreach ($service in $services) {
+    if (Get-Service -Name $service.Name -ErrorAction SilentlyContinue) {
+        Stop-Service -Name $service.Name -Force
+    }
+}
+
+if (Test-Path -LiteralPath $programs) { Move-Item -LiteralPath $programs -Destination $backup }
+try {
+    Move-Item -LiteralPath $staging -Destination $programs
+}
+catch {
+    if (Test-Path -LiteralPath $backup) { Move-Item -LiteralPath $backup -Destination $programs }
+    throw
+}
+
+# 3. Servicios: cada uno usa su propia cuenta virtual, sin contraseña.
+foreach ($service in $services) {
+    $exe = Join-Path (Join-Path $programs $service.Folder) $service.Exe
+    if (-not (Get-Service -Name $service.Name -ErrorAction SilentlyContinue)) {
+        # Las comillas evitan que Windows ejecute otro programa si la ruta tiene espacios.
+        New-Service -Name $service.Name -BinaryPathName "`"$exe`"" -DisplayName $service.Display `
+            -Description $service.Description -StartupType Automatic | Out-Null
+    }
+
+    Invoke-Native 'sc.exe' @('config', $service.Name, 'obj=', "NT SERVICE\$($service.Name)")
+    # Único privilegio: recorrer carpetas. El acceso del lector a los discos depende de su grupo.
+    Invoke-Native 'sc.exe' @('privs', $service.Name, 'SeChangeNotifyPrivilege')
+    Invoke-Native 'sc.exe' @('failure', $service.Name, 'reset=', '86400', 'actions=', 'restart/5000/restart/30000/restart/60000')
+    # También se reinicia si termina con un código de error.
+    Invoke-Native 'sc.exe' @('failureflag', $service.Name, '1')
+
+    $eventSource = [IO.Path]::GetFileNameWithoutExtension($service.Exe)
+    if (-not [Diagnostics.EventLog]::SourceExists($eventSource)) {
+        New-EventLog -LogName Application -Source $eventSource
+    }
+}
+
+# 4. Solo el lector SMART pertenece a Administradores.
+$readerSid = (New-Object Security.Principal.NTAccount("NT SERVICE\$reader")).Translate([Security.Principal.SecurityIdentifier])
+$groupName = (New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')).Translate([Security.Principal.NTAccount]).Value.Split('\')[-1]
+$group = [ADSI]"WinNT://$env:COMPUTERNAME/$groupName,group"
+if (-not $group.IsMember("WinNT://$($readerSid.Value)")) {
+    $group.Add("WinNT://$($readerSid.Value)")
+}
+
+# 5. Datos: cada servicio solo puede escribir en su carpeta.
+$collectorAccount = "NT SERVICE\$collector"
+$readerAccount = "NT SERVICE\$reader"
+$full = @("${administrators}:(OI)(CI)F", "${system}:(OI)(CI)F")
+if (-not (Test-Path -LiteralPath $dataRoot)) { New-Item -ItemType Directory -Path $dataRoot | Out-Null }
+Set-FolderPermission $dataRoot ($full + "${collectorAccount}:RX" + "${readerAccount}:RX")
+foreach ($folder in $folders.Values) {
+    if (-not (Test-Path -LiteralPath $folder)) { New-Item -ItemType Directory -Path $folder | Out-Null }
+}
+Set-FolderPermission $folders['config'] ($full + "${collectorAccount}:(OI)(CI)RX" + "${readerAccount}:(OI)(CI)RX")
+Set-FolderPermission $folders['data'] ($full + "${collectorAccount}:(OI)(CI)M")
+Set-FolderPermission $folders['smart'] ($full + "${readerAccount}:(OI)(CI)M" + "${collectorAccount}:(OI)(CI)RX")
+
+$config = Join-Path $folders['config'] 'atalaya.json'
+if (Test-Path -LiteralPath $config) {
+    Write-Output "Se conserva la configuración: $config"
+}
+else {
+    Copy-Item -LiteralPath $defaultConfig -Destination $config
+}
+
+# 6. Inicio: se comprueba que los servicios sigan activos, no solo que hayan arrancado.
+foreach ($name in $reader, $collector) { Start-Service -Name $name }
+Start-Sleep -Seconds 15
+$stopped = @(Get-Service -Name $reader, $collector | Where-Object { $_.Status -ne 'Running' })
+if ($stopped.Count -gt 0) {
+    $message = "No siguen activos: $($stopped.Name -join ', '). Revisa el registro Aplicación de Windows."
+    if (Test-Path -LiteralPath $backup) { $message += " La versión anterior está en $backup." }
+    throw $message
+}
+
+if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force -Confirm:$false }
+Write-Output 'Atalaya está instalado y sus dos servicios están activos.'
