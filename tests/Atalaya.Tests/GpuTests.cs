@@ -12,7 +12,8 @@ public sealed class GpuTests : IDisposable
 
     private static readonly GpuInput WithEcc = new(
         Id: "GPU-PRUEBA", Model: "GPU-MODELO", TemperatureC: 60m, SlowdownC: 90m, ShutdownC: 100m, PowerWatts: 50m,
-        CorrectedEcc: 0m, UncorrectedEcc: 0m, RetiredPages: 0m, RemappedRows: GpuValue.NotSupported, ClockReasons: 1m);
+        CorrectedEcc: 0m, UncorrectedEcc: 0m, RetiredPages: 0m, RemappedRows: GpuValue.NotSupported,
+        RemapPending: GpuValue.NotSupported, RemapFailed: GpuValue.NotSupported, ClockReasons: 1m);
 
     private static readonly GpuInput WithoutEcc = WithEcc with
     {
@@ -58,12 +59,13 @@ public sealed class GpuTests : IDisposable
         foreach (var metric in new[]
         {
             "gpu.ecc.dbe", "gpu.ecc.sbe.growth", "gpu.retired_pages.growth", "gpu.remapped_rows.growth",
+            "gpu.remap_pending", "gpu.remap_failed",
         })
         {
             AssertUnknown(UnknownReason.NotSupported, readings[metric]);
         }
 
-        Assert.Equal(new HealthSummary(HealthStatus.Ok, Read: 1, Expected: 5, AffectsParent: true), Summary(readings.Values));
+        Assert.Equal(new HealthSummary(HealthStatus.Ok, Read: 1, Expected: 7, AffectsParent: true), Summary(readings.Values));
         Assert.Equal(50, readings["gpu.power_watts"].Value);
         Assert.Equal(1, readings["gpu.clock_reasons"].Value);
     }
@@ -72,9 +74,10 @@ public sealed class GpuTests : IDisposable
     public void FailedValues_AreUnknownNotZero()
     {
         var failed = GpuValue.Failed;
-        var readings = Evaluate(new("GPU-PRUEBA", null, failed, failed, failed, failed, failed, failed, failed, failed, failed));
+        var readings = Evaluate(new(
+            "GPU-PRUEBA", null, failed, failed, failed, failed, failed, failed, failed, failed, failed, failed, failed));
 
-        Assert.Equal(7, readings.Count);
+        Assert.Equal(9, readings.Count);
         Assert.All(readings.Values, r => AssertUnknown(UnknownReason.ReadFailed, r));
     }
 
@@ -132,6 +135,25 @@ public sealed class GpuTests : IDisposable
         Assert.Equal(HealthStatus.Warning, readings["gpu.ecc.sbe.growth"].Indicator!.Status);
         Assert.Equal(HealthStatus.Warning, readings["gpu.retired_pages.growth"].Indicator!.Status);
         Assert.Equal(HealthStatus.Warning, readings["gpu.remapped_rows.growth"].Indicator!.Status);
+    }
+
+    [Fact]
+    public void RowRemapping_PendingIsWarningAndFailureIsCritical()
+    {
+        var healthy = WithEcc with { RemapPending = 0m, RemapFailed = 0m };
+        Assert.Equal(HealthStatus.Ok, Evaluate(healthy)["gpu.remap_pending"].Indicator!.Status);
+        Assert.Equal(HealthStatus.Ok, Evaluate(healthy)["gpu.remap_failed"].Indicator!.Status);
+
+        var pending = Evaluate(healthy with { RemapPending = 1m })["gpu.remap_pending"];
+        Assert.Equal(HealthStatus.Warning, pending.Indicator!.Status);
+        Assert.Contains("reiniciar la GPU", pending.Explanation);
+
+        var failed = Evaluate(healthy with { RemapFailed = 1m })["gpu.remap_failed"];
+        Assert.Equal(HealthStatus.Critical, failed.Indicator!.Status);
+        Assert.Contains("diagnóstico de NVIDIA", failed.Explanation);
+
+        // Antes se podía leer, así que ya no puede ser «no soportado».
+        AssertUnknown(UnknownReason.ReadFailed, Evaluate(WithEcc, 1)["gpu.remap_failed"]);
     }
 
     [Fact]

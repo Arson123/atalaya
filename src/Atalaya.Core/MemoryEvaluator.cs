@@ -38,10 +38,10 @@ public sealed class MemoryEvaluator
     internal static readonly string[] RequiredMetrics =
     [
         "memory.missing_modules", "memory.missing_gb", "memory.test.failed", "memory.crashes",
-        "whea.18.count", "whea.47.count_1h",
+        "whea.47.count_1h",
     ];
 
-    private const string TestAdvice = "se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo";
+    internal const string TestAdvice = "se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo";
 
     private readonly DateTimeOffset _now;
     private readonly string _collectorVersion;
@@ -143,15 +143,11 @@ public sealed class MemoryEvaluator
         const string corrected = "whea.47.count_1h";
         if (events is null)
         {
-            AddUnknown(source, "whea.18.count");
             AddUnknown(source, corrected);
             return;
         }
 
         var from = _now.AddDays(-_config.AlertWindowDays);
-        AddMeasured(
-            source, "whea.18.count", events.Count(e => e.Id == 18 && e.IsMemory && e.Time >= from), "eventos", TestAdvice);
-
         var correctedEvents = events.Where(e => e.Id == 47).ToList();
         if (correctedEvents.Count > 0 || hasEcc == true)
             AddMeasured(source, corrected, WheaEvents.MaxInOneHour(correctedEvents, from), "eventos", TestAdvice);

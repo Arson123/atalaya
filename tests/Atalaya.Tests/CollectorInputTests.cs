@@ -131,7 +131,7 @@ public sealed class CollectorInputTests : IDisposable
     {
         var gpu = new GpuInput(
             "ID", null, 0m, GpuValue.NotSupported, GpuValue.Failed, 1.5m, 0m, GpuValue.Failed,
-            GpuValue.NotSupported, 3m, 1m);
+            GpuValue.NotSupported, 3m, 0m, GpuValue.Failed, 1m);
 
         Assert.Equal(gpu, PluginOutput.Parse<GpuInput>(PluginOutput.ToJson(gpu))!.Value);
     }

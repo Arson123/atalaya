@@ -2,8 +2,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Atalaya.Core;
 
-/// <param name="Flag">Dato adicional que depende de la fuente; en WHEA indica si el origen es la memoria.</param>
-public sealed record StoredEvent(DateTimeOffset Time, int Id, bool Flag = false);
+public sealed record StoredEvent(DateTimeOffset Time, int Id);
 
 // shortcut: una conexión sin acceso concurrente; añadir sincronización si la usan varios hilos.
 public sealed class HistoryStore : IDisposable
@@ -174,15 +173,15 @@ public sealed class HistoryStore : IDisposable
         using var transaction = _connection.BeginTransaction();
         foreach (var item in events)
         {
+            // La columna flag ya no se usa; se mantiene por compatibilidad con los historiales existentes.
             using var command = Command("""
                 INSERT OR IGNORE INTO events (source, time_ticks, event_id, flag)
-                VALUES ($source, $time, $id, $flag);
+                VALUES ($source, $time, $id, 0);
                 """);
             command.Transaction = transaction;
             command.Parameters.AddWithValue("$source", source);
             command.Parameters.AddWithValue("$time", item.Time.UtcTicks);
             command.Parameters.AddWithValue("$id", item.Id);
-            command.Parameters.AddWithValue("$flag", item.Flag);
             command.ExecuteNonQuery();
         }
 
@@ -192,15 +191,14 @@ public sealed class HistoryStore : IDisposable
     public IReadOnlyList<StoredEvent> ReadEvents(string source)
     {
         using var command = Command(
-            "SELECT time_ticks, event_id, flag FROM events WHERE source = $source ORDER BY time_ticks;");
+            "SELECT time_ticks, event_id FROM events WHERE source = $source ORDER BY time_ticks;");
         command.Parameters.AddWithValue("$source", source);
 
         using var reader = command.ExecuteReader();
         var events = new List<StoredEvent>();
         while (reader.Read())
         {
-            events.Add(new(
-                new DateTimeOffset(reader.GetInt64(0), TimeSpan.Zero), reader.GetInt32(1), reader.GetBoolean(2)));
+            events.Add(new(new DateTimeOffset(reader.GetInt64(0), TimeSpan.Zero), reader.GetInt32(1)));
         }
 
         return events;

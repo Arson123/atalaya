@@ -1,7 +1,10 @@
 namespace Atalaya.Core;
 
-/// <param name="IsMemory">Es true solo si el evento identifica la memoria como origen.</param>
-public sealed record WheaEvent(DateTimeOffset Time, int Id, bool IsMemory = false);
+/// <summary>
+/// Windows indica el componente de cada evento: el núcleo del procesador en el 18 y el 19, y la memoria en el 47. En
+/// el 17, el componente depende del evento.
+/// </summary>
+public sealed record WheaEvent(DateTimeOffset Time, int Id);
 
 internal static class WheaEvents
 {

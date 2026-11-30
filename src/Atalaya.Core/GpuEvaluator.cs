@@ -33,12 +33,18 @@ public sealed record GpuInput(
     GpuValue UncorrectedEcc,
     GpuValue RetiredPages,
     GpuValue RemappedRows,
+    GpuValue RemapPending,
+    GpuValue RemapFailed,
     GpuValue ClockReasons);
 
 public sealed class GpuEvaluator
 {
     internal static readonly string[] RequiredMetrics =
         ["gpu.ecc.dbe", "gpu.ecc.sbe.growth", "gpu.retired_pages.growth", "gpu.remapped_rows.growth"];
+
+    // La propia GPU informa de estos estados; no son umbrales ajustables.
+    private static readonly Threshold PendingReportedByDevice = new(ThresholdOperator.Above, Warning: 0);
+    private static readonly Threshold FailureReportedByDevice = new(ThresholdOperator.Above, Critical: 0);
 
     private readonly ReadingContext _context;
     private readonly AtalayaConfig _config;
@@ -97,6 +103,12 @@ public sealed class GpuEvaluator
         EvaluateGrowth("gpu.ecc.sbe", gpu.CorrectedEcc);
         EvaluateGrowth("gpu.retired_pages", gpu.RetiredPages);
         EvaluateGrowth("gpu.remapped_rows", gpu.RemappedRows);
+        EvaluateFlag(
+            "gpu.remap_pending", gpu.RemapPending, PendingReportedByDevice,
+            "hay que reiniciar la GPU para aplicar la reasignación de memoria");
+        EvaluateFlag(
+            "gpu.remap_failed", gpu.RemapFailed, FailureReportedByDevice,
+            "ejecuta el diagnóstico de NVIDIA: si confirma el fallo, es un criterio para sustituir la GPU");
     }
 
     private void EvaluateTemperature(GpuInput gpu)
@@ -137,6 +149,12 @@ public sealed class GpuEvaluator
             return;
 
         _readings.Add(GrowthReading.Create(_context, rawMetric, growthMetric, _config, _history));
+    }
+
+    private void EvaluateFlag(string metric, GpuValue value, Threshold threshold, string detail)
+    {
+        if (SaveCounter(metric, metric, value) is { } flag)
+            _readings.Add(Reading.Measured(_context, metric, flag, null, threshold, null, detail));
     }
 
     /// <summary>Guarda el contador. Si no es válido, añade Unknown a la métrica y devuelve null.</summary>

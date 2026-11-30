@@ -24,8 +24,8 @@ public static class EventHistory
 
     public static IReadOnlyList<WheaEvent>? MergeWhea(IReadOnlyList<WheaEvent>? events, HistoryStore history) => Merge(
         events, Whea, history,
-        e => new StoredEvent(e.Time, e.Id, e.IsMemory),
-        e => new WheaEvent(e.Time, e.Id, e.Flag));
+        e => new StoredEvent(e.Time, e.Id),
+        e => new WheaEvent(e.Time, e.Id));
 
     private static IReadOnlyList<T>? Merge<T>(
         IReadOnlyList<T>? current,

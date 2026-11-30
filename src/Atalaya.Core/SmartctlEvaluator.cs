@@ -12,16 +12,23 @@ public sealed class SmartctlEvaluator
         "ata.199.growth", "nvme.critical_warning", "nvme.percentage_used", "nvme.media_errors.growth",
     ];
 
-    // shortcut: solo nombres comprobados y valores raw simples; ampliar con datos reales de cada fabricante.
+    // Nombres de smartctl 7.5 con el mismo significado. Los demás salen en Unknown, aunque usen el mismo ID.
     private static readonly AtaRule[] AtaRules =
     [
-        new(5, ["Reallocated_Sector_Ct", "Reallocate_NAND_Blk_Cnt"], EvaluateRaw: true, EvaluateGrowth: false),
-        new(187, ["Reported_Uncorrect"], EvaluateRaw: false, EvaluateGrowth: true),
-        new(188, ["Command_Timeout"], EvaluateRaw: false, EvaluateGrowth: true),
-        new(197, ["Current_Pending_Sector"], EvaluateRaw: true, EvaluateGrowth: true),
-        new(198, ["Offline_Uncorrectable"], EvaluateRaw: false, EvaluateGrowth: true),
-        new(199, ["UDMA_CRC_Error_Count", "CRC_Error_Count"], EvaluateRaw: false, EvaluateGrowth: true,
-            "posible problema de cable o conector, no del disco"),
+        new(5, ["Reallocated_Sector_Ct", "Reallocate_NAND_Blk_Cnt", "Reallocated_Block_Count", "Realloc_Flash_Blocks_Ct"],
+            EvaluateRaw: true, EvaluateGrowth: false, Format: RawFormat.FirstOfThree),
+        new(187, ["Reported_Uncorrect", "Reported_Uncorr_Errors", "Reported_UE_Counts", "Uncorrectable_Error_Cnt"],
+            EvaluateRaw: false, EvaluateGrowth: true),
+        new(188, ["Command_Timeout", "Command_Timeouts"], EvaluateRaw: false, EvaluateGrowth: true,
+            Format: RawFormat.SumOfThree),
+        new(197, ["Current_Pending_Sector", "Pending_Sector_Count"], EvaluateRaw: true, EvaluateGrowth: true),
+        new(198, ["Offline_Uncorrectable", "Uncorrectable_Sector_Ct"], EvaluateRaw: false, EvaluateGrowth: true),
+        new(199,
+            [
+                "UDMA_CRC_Error_Count", "CRC_Error_Count", "SATA_CRC_Error_Count", "SATA_CRC_Error",
+                "SATA_FIS_CRC_Errors",
+            ],
+            EvaluateRaw: false, EvaluateGrowth: true, "posible problema de cable o conector, no del disco"),
     ];
 
     private static readonly string[] CriticalWarningBits =
@@ -130,7 +137,9 @@ public sealed class SmartctlEvaluator
         if (value is not { } raw)
         {
             // Solo se considera no soportado si la tabla es válida y el disco nunca ofreció el atributo.
-            var reason = table is { Count: > 0 } && attributes.Count == 0 && !WasSeen(rawMetric)
+            var isNotOffered = attributes.Count == 0
+                || (attributes.Count == 1 && Text(Get(attributes[0], "name")) == "Not_In_Use");
+            var reason = table is { Count: > 0 } && isNotOffered && !WasSeen(rawMetric)
                 ? UnknownReason.NotSupported
                 : UnknownReason.ReadFailed;
             if (rule.EvaluateRaw)
@@ -152,13 +161,32 @@ public sealed class SmartctlEvaluator
     private static decimal? AtaRaw(JsonElement attribute, AtaRule rule)
     {
         var raw = Get(attribute, "raw");
-        // Si el texto difiere del número, el valor puede contener varios contadores.
-        return Text(Get(attribute, "name")) is { } name
-            && rule.Names.Contains(name)
-            && Counter(Get(raw, "value")) is { } value
-            && Text(Get(raw, "string")) == value.ToString(CultureInfo.InvariantCulture)
-                ? value
-                : null;
+        if (Text(Get(attribute, "name")) is not { } name
+            || !rule.Names.Contains(name)
+            || Counter(Get(raw, "value")) is not { } value
+            || Text(Get(raw, "string")) is not { } text)
+        {
+            return null;
+        }
+
+        if (text == value.ToString(CultureInfo.InvariantCulture))
+            return value;
+
+        // El valor de 48 bits puede contener tres contadores de 16. Solo se acepta si coincide con el texto.
+        if (value > 0xFFFF_FFFF_FFFF)
+            return null;
+
+        var bits = (long)value;
+        var (high, middle, low) = (bits >> 32, (bits >> 16) & 0xFFFF, bits & 0xFFFF);
+        return rule.Format switch
+        {
+            RawFormat.FirstOfThree when text == string.Create(
+                CultureInfo.InvariantCulture, $"{low} ({high} {middle})") => low,
+            // Si crece cualquiera de los tres, también crece la suma.
+            RawFormat.SumOfThree when text == string.Create(
+                CultureInfo.InvariantCulture, $"{high} {middle} {low}") => high + middle + low,
+            _ => null,
+        };
     }
 
     private void EvaluateAtaSelfTest()
@@ -310,6 +338,19 @@ public sealed class SmartctlEvaluator
     private static decimal? Counter(JsonElement? element) =>
         Number(element) is { } value && value >= 0 && value == decimal.Truncate(value) ? value : null;
 
+    /// <summary>Formatos de smartctl que combinan varios contadores: raw16(raw16) y raw16.</summary>
+    private enum RawFormat
+    {
+        Single,
+        FirstOfThree,
+        SumOfThree,
+    }
+
     private sealed record AtaRule(
-        int Id, string[] Names, bool EvaluateRaw, bool EvaluateGrowth, string? GrowthDetail = null);
+        int Id,
+        string[] Names,
+        bool EvaluateRaw,
+        bool EvaluateGrowth,
+        string? GrowthDetail = null,
+        RawFormat Format = RawFormat.Single);
 }

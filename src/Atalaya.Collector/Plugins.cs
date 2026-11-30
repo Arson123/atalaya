@@ -10,7 +10,8 @@ namespace Atalaya.Collector;
 /// </summary>
 internal static class Plugins
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    // Incluso si se bloquean varios lectores, dos ciclos completos tardan menos de 1 minuto (CA-05).
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(12);
 
     /// <summary>Ejecuta un lector en este proceso y escribe su resultado.</summary>
     public static int Run(string name)

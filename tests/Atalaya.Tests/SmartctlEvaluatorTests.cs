@@ -213,6 +213,67 @@ public sealed class SmartctlEvaluatorTests : IDisposable
         Assert.Empty(_history.Read(readings["ata.197.raw"].Context.StableId!, "ata.197.raw"));
     }
 
+    // raw = alto * 2^32 + medio * 2^16 + bajo
+    [Theory]
+    [InlineData(5, "Reallocated_Sector_Ct", 0x0000_0000_0003, "3", 3)]
+    [InlineData(5, "Reallocated_Sector_Ct", 0x0007_0009_0003, "3 (7 9)", 3)]
+    [InlineData(188, "Command_Timeout", 0x0001_0002_0003, "1 2 3", 6)]
+    [InlineData(188, "Command_Timeout", 0x0000_0000_0005, "0 0 5", 5)]
+    [InlineData(188, "Command_Timeouts", 0x0000_0000_0005, "5", 5)]
+    public void CombinedCounters_AreDecodedWhenTextAndNumberMatch(
+        int id, string name, long raw, string text, int expected)
+    {
+        var json = Ata((9, "Power_On_Hours", 1));
+        json["ata_smart_attributes"]!["table"]!.AsArray().Add(Attribute(id, name, raw, text));
+
+        Assert.Equal(expected, Evaluate(json)[$"ata.{id}.raw"].Value);
+    }
+
+    [Theory]
+    [InlineData(5, "Reallocated_Sector_Ct", 0x0007_0009_0003, "3 (9 7)")]
+    [InlineData(5, "Reallocated_Sector_Ct", 0x0001_0002_0003, "1 2 3")]
+    [InlineData(188, "Command_Timeout", 0x0001_0002_0003, "3 2 1")]
+    [InlineData(188, "Command_Timeout", 0x0007_0009_0003, "3 (7 9)")]
+    [InlineData(188, "Command_Timeout", 0x1_0000_0000_0005, "0 0 5")]
+    [InlineData(197, "Current_Pending_Sector", 0x0001_0002_0003, "1 2 3")]
+    public void CombinedCounters_ThatDoNotMatch_AreUnknownAndNotStored(int id, string name, long raw, string text)
+    {
+        var json = Ata((9, "Power_On_Hours", 1));
+        json["ata_smart_attributes"]!["table"]!.AsArray().Add(Attribute(id, name, raw, text));
+
+        var readings = Evaluate(json);
+
+        var metric = id == 188 ? "ata.188.growth" : $"ata.{id}.raw";
+        AssertUnknown(UnknownReason.ReadFailed, readings[metric]);
+        Assert.Empty(_history.Read(readings[metric].Context.StableId!, $"ata.{id}.raw"));
+    }
+
+    [Fact]
+    public void CombinedCommandTimeouts_WarnWhenAnyCounterGrows()
+    {
+        Reading Growth(long raw, string text, double hours)
+        {
+            var json = Ata((9, "Power_On_Hours", 1));
+            json["ata_smart_attributes"]!["table"]!.AsArray().Add(Attribute(188, "Command_Timeout", raw, text));
+            return Evaluate(json, hours)["ata.188.growth"];
+        }
+
+        Growth(0x0001_0002_0003, "1 2 3", 0);
+        Assert.Equal(HealthStatus.Ok, Growth(0x0001_0002_0003, "1 2 3", 1).Indicator!.Status);
+        Assert.Equal(HealthStatus.Warning, Growth(0x0002_0002_0003, "2 2 3", 2).Indicator!.Status);
+    }
+
+    [Fact]
+    public void AttributeMarkedAsNotInUse_IsNotSupported_UnlessItWasReadBefore()
+    {
+        var notInUse = Ata((197, "Not_In_Use", 0));
+        AssertUnknown(UnknownReason.NotSupported, Evaluate(notInUse)["ata.197.raw"]);
+
+        Evaluate(Ata((197, "Current_Pending_Sector", 0)), 1);
+
+        AssertUnknown(UnknownReason.ReadFailed, Evaluate(notInUse, 2)["ata.197.raw"]);
+    }
+
     [Fact]
     public void WithoutStableId_GrowthIsUnknownButCurrentValueIsEvaluated()
     {

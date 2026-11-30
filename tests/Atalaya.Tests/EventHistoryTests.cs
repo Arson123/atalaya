@@ -35,7 +35,7 @@ public sealed class EventHistoryTests : IDisposable
     {
         MemoryTest failed = new(Now.AddDays(-1), MemoryTestOutcome.Failed);
         DateTimeOffset[] crashes = [Now.AddDays(-3), Now.AddDays(-2)];
-        WheaEvent whea = new(Now.AddDays(-1), 18, IsMemory: true);
+        WheaEvent whea = new(Now.AddDays(-1), 18);
         EventHistory.Merge(Empty with { Tests = [failed], Crashes = crashes, WheaEvents = [whea] }, _history);
         Restart();
 

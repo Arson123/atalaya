@@ -19,11 +19,30 @@ public static class WindowsBattery
         var cycles = Values("BatteryCycleCount", "CycleCount");
 
         // Hay batería, así que una lista vacía o ausente es un fallo.
-        // shortcut: InstanceName identifica el puerto de la batería; usar su número de serie al probar en un portátil.
-        return design is { Count: > 0 }
-            ? [.. design.Select(d => new BatteryInput(d.Name, d.Value, Find(full, d.Name), Find(cycles, d.Name)))]
-            : null;
+        if (design is not { Count: > 0 })
+            return null;
+
+        // Consulta aparte: si el equipo no ofrece este dato, la capacidad se puede seguir leyendo.
+        var ids = Wmi.Query(
+            "SELECT InstanceName, UniqueID FROM BatteryStaticData",
+            b => (Name: b["InstanceName"] as string, UniqueId: b["UniqueID"] as string),
+            Scope);
+        // Si la clase no existe, el equipo no ofrece los ciclos: 0 significa «no disponible» (RF-BAT-04).
+        var hasNoCycles = Wmi.ClassExists("BatteryCycleCount", Scope) == false;
+
+        return
+        [
+            .. design.Select(d => new BatteryInput(
+                SelectId(ids?.FirstOrDefault(i => i.Name == d.Name).UniqueId, d.Name),
+                d.Value,
+                Find(full, d.Name),
+                hasNoCycles ? 0 : Find(cycles, d.Name))),
+        ];
     }
+
+    /// <summary>Si la batería no tiene un ID propio, se usa el de su puerto para distinguirla de otras.</summary>
+    public static string? SelectId(string? uniqueId, string? port) =>
+        string.IsNullOrWhiteSpace(uniqueId) ? port : uniqueId.Trim();
 
     /// <summary>Interpreta BatteryFlag: 128 = sin batería; 255 = no se sabe.</summary>
     public static bool? IsPresent(byte flag) => flag == 255 ? null : (flag & 128) == 0;

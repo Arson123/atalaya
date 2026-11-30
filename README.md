@@ -58,7 +58,7 @@ Esto es lo que incluye la primera versión para Windows:
 | Discos ATA y NVMe | Errores, desgaste, reserva, temperatura y resultados de autotests |
 | CPU | Errores de hardware registrados por Windows (WHEA) |
 | RAM | Módulos, ECC si está disponible, pantallazos azules y resultados del diagnóstico de memoria de Windows |
-| GPU NVIDIA | Temperatura, potencia, errores ECC, estado de la memoria y motivos de reducción de velocidad |
+| GPU NVIDIA | Temperatura, potencia, errores ECC, reasignaciones de memoria (incluidas las pendientes y fallidas) y motivos de reducción de velocidad |
 | Batería | Capacidad actual frente a la de diseño y ciclos |
 | Red | Enlace, velocidad, dúplex y errores |
 | Sensores de la placa | Sin lector en esta versión; salen en Unknown |
@@ -91,18 +91,33 @@ Los errores de lectura, la falta de permisos, los tiempos agotados y la falta de
 
 Atalaya evita despertar los discos en reposo, aunque falta comprobarlo con un HDD. Conserva su última lectura hasta 24 horas, con la fecha original, y solo la usa si puede identificar el disco con seguridad. Si no hay una lectura reciente, el disco sale en Unknown hasta que se active.
 
+### Fuentes principales y alternativas
+
+Una fuente **alternativa** puede sustituir a la principal. Una **complementaria** solo añade información. Si un dato no se puede leer y no tiene una alternativa válida, sale en Unknown, salvo que se confirme que el equipo no tiene ese componente.
+
+| Dato | Fuente principal | Alternativa o complemento | Si no hay un dato válido |
+|---|---|---|---|
+| SMART | `smartctl` | **Complemento:** el estado de `MSFT_PhysicalDisk`. Puede avisar de un problema, pero no sustituye los datos SMART | Unknown, aunque Windows considere sano el disco |
+| Disco en reposo | `smartctl` | **Alternativa:** la última lectura, hasta 24 horas, si se identifica el disco con seguridad | Unknown |
+| Identificación de discos | Modelo y número de serie | **Alternativa:** si la serie tiene otro formato, el modelo. Cada lectura cuenta para un solo disco y no se conserva si entra en reposo | Unknown |
+| ECC de la RAM | Tipo de corrección de SMBIOS | **Alternativa:** comparar el ancho total y el de datos de todos los módulos | Unknown |
+| Eventos de Windows | Registro System | **Complemento:** la suscripción avisa al momento. El historial conserva los eventos si se borra el registro, pero no lo sustituye si no se puede leer | Unknown |
+| Reducción de velocidad de la GPU | `nvmlDeviceGetCurrentClocksEventReasons` | **Alternativa:** su nombre anterior, `nvmlDeviceGetCurrentClocksThrottleReasons` | Unknown |
+| Batería | Clases de `root\WMI` | **Complemento:** `GetSystemPowerStatus` solo confirma si hay batería. Si la batería no tiene un ID propio, se usa el de su puerto | Unknown si hay batería o no se puede comprobar |
+| Red | `MSFT_NetAdapter` y sus estadísticas | Ninguna | Unknown |
+
 ## Cómo se evalúa la RAM
 
 La RAM sin ECC no avisa al sistema de sus errores en tiempo real. Para evaluar también estos equipos, Atalaya combina los datos de los módulos, las señales de Windows y el resultado de su diagnóstico de memoria.
 
 | Estado | Condición |
 |---|---|
-| **Critical** | El último diagnóstico que dio un resultado encontró errores, o hay un error grave de hardware (WHEA 18) asignado a la RAM* |
+| **Critical** | El último diagnóstico que dio un resultado encontró errores |
 | **Warning** | Falta memoria, hay 2 o más pantallazos en 90 días sin una prueba limpia posterior al último, o hay una ráfaga de errores corregidos (WHEA 47) |
 | **OK** | Hay una prueba limpia de los últimos 90 días y ninguna otra señal de problema |
 | **Unknown** | No hay ninguna prueba o la última prueba limpia ya venció |
 
-\* Por ahora, todos los eventos WHEA 18 se asignan a la CPU. También salen en Critical.
+Windows indica que el procesador informa los errores graves WHEA 18, por lo que aparecen en la **CPU** como Critical. Como la causa puede ser otra, el aviso también recomienda probar la RAM.
 
 Los plazos y límites se pueden configurar.
 
@@ -247,14 +262,17 @@ smartmontools no se desinstala. En cada cuenta que haya usado la app puede queda
 
 ### Comandos para administradores
 
-Si retiras RAM o un disco a propósito, acepta el cambio para que Atalaya deje de esperarlo. Estos comandos no modifican el hardware. Ejecútalos en PowerShell **como administrador**:
+Si retiras RAM o un disco a propósito, acepta el cambio para que Atalaya deje de esperarlo. También puedes consultar su consumo. Estos comandos no modifican el hardware. Ejecútalos en PowerShell **como administrador**:
 
 ```powershell
 $atalaya = "$env:ProgramFiles\Atalaya\Collector\Atalaya.Collector.exe"
 & $atalaya --accept-memory       # Acepta los módulos de RAM actuales
 & $atalaya --missing-disks       # Muestra los discos que faltan
 & $atalaya --forget-disk "ID"    # Deja de esperar un disco retirado
+& $atalaya --usage               # Muestra el consumo de esta versión
 ```
+
+`--usage` suma el consumo de los dos servicios, los lectores y `smartctl`, aunque ya se hayan cerrado. No cuenta el tiempo en que el equipo está apagado o suspendido. Tampoco incluye la app ni el trabajo que hace WMI en sus propios procesos. Si falta la medición de un servicio, lo indica y no muestra el total. Para aceptar el resultado hacen falta al menos 168 horas, menos del 1 % de CPU de media y un máximo de 200 MB de memoria privada.
 
 `--missing-disks` muestra números de serie. Bórralos antes de compartir el resultado. `--forget-disk` aún no se ha probado con un disco retirado de verdad.
 
@@ -329,8 +347,9 @@ Además, en esta versión para Windows:
 - No se muestra la temperatura de la CPU ni se avisa si reduce su velocidad por calor (*throttling*).
 - No se leen los ventiladores, los voltajes ni las temperaturas de la placa.
 - Solo hay lector para las GPU NVIDIA.
-- Los errores WHEA 18 se asignan a la CPU, aunque su origen pueda ser otro componente.
-- Los valores SMART que combinan varios contadores salen en Unknown. Puede ocurrir con el atributo 188 de algunos discos Seagate.
+- Los errores WHEA 18 y 19 aparecen en la CPU porque el procesador los informa, aunque la causa pueda ser otro componente.
+- En los atributos SMART que vigila, Atalaya solo acepta nombres conocidos y valores que pueda comprobar. Los valores que combinan tres contadores solo se aceptan en los atributos 5 y 188, si el número y el texto de `smartctl` coinciden. El resto sale en Unknown, salvo que se confirme que el disco no usa el atributo.
+- En las GPU NVIDIA Ada o posteriores, los límites de temperatura podrían dejar de estar disponibles. NVIDIA recomienda usar otra función para leerlos, que Atalaya aún no incluye.
 - La app debe seguir en la bandeja para mostrar avisos.
 
 ## Solución de problemas

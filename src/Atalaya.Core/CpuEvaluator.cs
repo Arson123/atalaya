@@ -25,12 +25,14 @@ public static class CpuEvaluator
 
         var from = now.AddDays(-config.AlertWindowDays);
         var recent = events.Where(e => e.Time >= from).ToList();
-        readings.Add(Measured("whea.18.count", recent.Count(e => e.Id == 18 && !e.IsMemory)));
+        readings.Add(Measured(
+            "whea.18.count", recent.Count(e => e.Id == 18),
+            $"lo informa el procesador, pero la causa puede ser otra, como la RAM; {MemoryEvaluator.TestAdvice}"));
         readings.Add(Measured("whea.19.count_1h", WheaEvents.MaxInOneHour(recent.Where(e => e.Id == 19), from)));
         readings.Add(Reading.Information(context, "whea.17.count", recent.Count(e => e.Id == 17), "eventos"));
         return readings;
 
-        Reading Measured(string metric, int value) =>
-            Reading.Measured(context, metric, value, "eventos", null, config.ThresholdFor(metric));
+        Reading Measured(string metric, int value, string? detail = null) =>
+            Reading.Measured(context, metric, value, "eventos", null, config.ThresholdFor(metric), detail);
     }
 }

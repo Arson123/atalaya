@@ -128,7 +128,7 @@ public class MemoryAndCpuTests
         var readings = Memory(failed);
 
         Assert.All(readings.Values, r => AssertUnknown(UnknownReason.ReadFailed, r));
-        Assert.Equal(6, readings.Count);
+        Assert.Equal(5, readings.Count);
         AssertUnknown(
             UnknownReason.ReadFailed, Memory(Healthy with { Modules = [] })["memory.missing_modules"]);
         AssertUnknown(
@@ -151,20 +151,18 @@ public class MemoryAndCpuTests
     }
 
     [Fact]
-    public void Whea18_IsCriticalAndAssignedToIdentifiedComponent()
+    public void Whea18_IsCriticalInCpu_RecommendsMemoryTest_AndNeverCountsAsMemoryData()
     {
-        WheaEvent cpu = new(DaysAgo(1), 18);
-        WheaEvent memory = new(DaysAgo(1), 18, IsMemory: true);
+        // Windows indica que el núcleo del procesador informa los eventos 18 y 19, y la memoria el 47.
+        WheaEvent fatal = new(DaysAgo(1), 18);
 
-        Assert.Equal(HealthStatus.Critical, Cpu([cpu])["whea.18.count"].Indicator!.Status);
-        Assert.Equal(HealthStatus.Ok, Cpu([memory])["whea.18.count"].Indicator!.Status);
+        var cpu = Cpu([fatal])["whea.18.count"];
+        Assert.Equal(HealthStatus.Critical, cpu.Indicator!.Status);
+        Assert.Contains("mdsched.exe", cpu.Explanation);
+        Assert.Equal(HealthStatus.Ok, Cpu([fatal with { Time = DaysAgo(31) }])["whea.18.count"].Indicator!.Status);
+        Assert.Equal(HealthStatus.Ok, Cpu(Burst(47, 5, 1))["whea.19.count_1h"].Indicator!.Status);
 
-        var ram = Memory(Healthy with { WheaEvents = [memory] })["whea.18.count"];
-        Assert.Equal(HealthStatus.Critical, ram.Indicator!.Status);
-        Assert.Contains("mdsched.exe", ram.Explanation);
-        Assert.Equal(
-            HealthStatus.Ok, Memory(Healthy with { WheaEvents = [cpu] })["whea.18.count"].Indicator!.Status);
-        Assert.Equal(HealthStatus.Ok, Cpu([cpu with { Time = DaysAgo(31) }])["whea.18.count"].Indicator!.Status);
+        Assert.DoesNotContain("whea.18.count", Memory(Healthy with { WheaEvents = [fatal] }).Keys);
     }
 
     [Fact]

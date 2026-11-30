@@ -39,7 +39,6 @@ public static class WindowsMemory
             ReadWheaEvents());
     }
 
-    // shortcut: IsMemory queda en false y el evento 18 se asigna a la CPU; interpretarlo con un evento real grabado.
     public static IReadOnlyList<WheaEvent>? ReadWheaEvents() =>
         WindowsEventLog.Read("Microsoft-Windows-WHEA-Logger", [17, 18, 19, 47])
             ?.Select(e => new WheaEvent(e.Time, e.Id)).ToList();

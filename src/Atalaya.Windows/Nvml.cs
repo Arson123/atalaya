@@ -48,7 +48,7 @@ public static class Nvml
     /// <summary>GPU detectada cuyos datos no se pudieron leer.</summary>
     internal static GpuInput Unreadable { get; } = new(
         null, null, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed,
-        GpuValue.Failed, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed);
+        GpuValue.Failed, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed);
 
     public static GpuValue ToValue(int code, decimal value) => code switch
     {
@@ -90,6 +90,10 @@ public static class Nvml
         UncorrectedEcc: Call<ulong>(v => v, (out ulong v) => nvmlDeviceGetTotalEccErrors(device, 1, 1, out v)),
         RetiredPages: Call<ulong>(v => v, (out ulong v) => GetRetiredPages(device, out v)),
         RemappedRows: Call<ulong>(v => v, (out ulong v) => GetRemappedRows(device, out v)),
+        RemapPending: Call<uint>(
+            v => v, (out uint v) => nvmlDeviceGetRemappedRows(device, out _, out _, out v, out _)),
+        RemapFailed: Call<uint>(
+            v => v, (out uint v) => nvmlDeviceGetRemappedRows(device, out _, out _, out _, out v)),
         ClockReasons: Call<ulong>(
             v => v,
             (out ulong v) => nvmlDeviceGetCurrentClocksEventReasons(device, out v),
@@ -112,7 +116,6 @@ public static class Nvml
         return Success;
     }
 
-    // shortcut: no evalúa las reasignaciones pendientes o fallidas; añadirlas al probar una GPU compatible.
     private static int GetRemappedRows(IntPtr device, out ulong total)
     {
         var code = nvmlDeviceGetRemappedRows(device, out var corrected, out var uncorrected, out _, out _);
