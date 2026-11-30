@@ -101,6 +101,13 @@ public sealed class MemoryEvaluator
             .Where(t => t.Outcome == MemoryTestOutcome.Failed || IsCleanTest(t))
             .MaxBy(t => t.Time);
 
+        if (latest is not null)
+        {
+            _readings.Add(Reading.Information(
+                Context(source), "memory.test.age_days",
+                Math.Max(0, (decimal)Math.Floor((_now - latest.Time).TotalDays)), "días"));
+        }
+
         if (latest is null)
             AddUnknown(source, metric, UnknownReason.MemoryTestMissing);
         else if (latest.Outcome == MemoryTestOutcome.Failed)

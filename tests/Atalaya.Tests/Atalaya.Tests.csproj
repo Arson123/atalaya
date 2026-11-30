@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="12.2.0" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -23,6 +24,7 @@
     <ProjectReference Include="..\..\src\Atalaya.Core\Atalaya.Core.csproj" />
     <ProjectReference Include="..\..\src\Atalaya.Windows\Atalaya.Windows.csproj" />
     <ProjectReference Include="..\..\src\Atalaya.Collector\Atalaya.Collector.csproj" />
+    <ProjectReference Include="..\..\src\Atalaya.App\Atalaya.App.csproj" />
   </ItemGroup>
 
 </Project>

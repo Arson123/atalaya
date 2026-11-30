@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Atalaya.App/Atalaya.App.csproj" />
     <Project Path="src/Atalaya.Collector/Atalaya.Collector.csproj" />
     <Project Path="src/Atalaya.Core/Atalaya.Core.csproj" />
     <Project Path="src/Atalaya.SmartReader/Atalaya.SmartReader.csproj" />

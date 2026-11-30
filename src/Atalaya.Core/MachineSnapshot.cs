@@ -113,9 +113,11 @@ public sealed record MachineSnapshot(
 
     /// <summary>Estado que debe mostrar la app: sin datos recientes y válidos, siempre Unknown.</summary>
     public static HealthStatus StatusToShow(MachineSnapshot? snapshot, DateTimeOffset now, TimeSpan maxAge) =>
-        snapshot is not null && now - snapshot.Timestamp <= maxAge && snapshot.Timestamp - now <= ClockTolerance
-            ? snapshot.Status
-            : HealthStatus.Unknown;
+        IsUsable(snapshot, now, maxAge) ? snapshot!.Status : HealthStatus.Unknown;
+
+    /// <summary>Indica si el resumen existe, es reciente y no tiene una fecha futura.</summary>
+    public static bool IsUsable(MachineSnapshot? snapshot, DateTimeOffset now, TimeSpan maxAge) =>
+        snapshot is not null && now - snapshot.Timestamp <= maxAge && snapshot.Timestamp - now <= ClockTolerance;
 
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 
