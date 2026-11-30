@@ -87,12 +87,32 @@ public static partial class SmartctlRunner
     public static SmartctlOutcome Classify(ProcessResult? result) => result switch
     {
         null => SmartctlOutcome.Failed,
-        { ExitCode: StandbyExitCode } => SmartctlOutcome.Standby,
+        // El 3 también puede ser la suma de dos errores (1 + 2), por eso se exige el mensaje de reposo.
+        { ExitCode: StandbyExitCode } when ReportsStandby(result.Output) => SmartctlOutcome.Standby,
         { ExitCode: < 0 } => SmartctlOutcome.Failed,
         _ when (result.ExitCode & CommandOrOpenFailed) != 0 => SmartctlOutcome.Failed,
         _ when string.IsNullOrWhiteSpace(result.Output) => SmartctlOutcome.Failed,
         _ => SmartctlOutcome.Read,
     };
+
+    private static bool ReportsStandby(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("smartctl", out var smartctl)
+                && smartctl.ValueKind == JsonValueKind.Object
+                && smartctl.TryGetProperty("messages", out var messages)
+                && messages.ValueKind == JsonValueKind.Array
+                && messages.EnumerateArray().Any(
+                    m => Text(m, "string") is { } text && StandbyMessage().IsMatch(text));
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
 
     private static string? Text(JsonElement item, string property) =>
         item.ValueKind == JsonValueKind.Object
@@ -100,6 +120,9 @@ public static partial class SmartctlRunner
         && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+
+    [GeneratedRegex(@"\ADevice is in (STANDBY|SLEEP)\b")]
+    private static partial Regex StandbyMessage();
 
     [GeneratedRegex(@"\A/dev/[A-Za-z0-9_,]+\z")]
     private static partial Regex DeviceName();

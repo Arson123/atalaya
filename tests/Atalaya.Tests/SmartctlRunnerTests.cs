@@ -24,10 +24,33 @@ public class SmartctlRunnerTests
     [InlineData(1, SmartctlOutcome.Failed)]  // Argumentos no válidos
     [InlineData(2, SmartctlOutcome.Failed)]  // No se pudo abrir el disco
     [InlineData(6, SmartctlOutcome.Failed)]
-    [InlineData(3, SmartctlOutcome.Standby)]
+    [InlineData(3, SmartctlOutcome.Failed)]  // 1 + 2: sin el mensaje de reposo, son dos errores
     [InlineData(-1, SmartctlOutcome.Failed)]
     public void ExitCode_IsInterpretedAsBitMask(int exitCode, SmartctlOutcome expected) =>
         Assert.Equal(expected, SmartctlRunner.Classify(new ProcessResult(exitCode, "{}")));
+
+    [Theory]
+    [InlineData(3, "Device is in STANDBY (OS) mode, exit(3)", SmartctlOutcome.Standby)]
+    [InlineData(3, "Device is in STANDBY mode, exit(3)", SmartctlOutcome.Standby)]
+    [InlineData(3, "Device is in SLEEP mode, exit(3)", SmartctlOutcome.Standby)]
+    [InlineData(3, "Device open failed", SmartctlOutcome.Failed)]
+    [InlineData(3, "STANDBY check failed", SmartctlOutcome.Failed)]
+    [InlineData(2, "Device is in STANDBY mode, exit(2)", SmartctlOutcome.Failed)]
+    public void Standby_NeedsBothExitCodeAndMessage(int exitCode, string message, SmartctlOutcome expected)
+    {
+        var json = $$"""{ "smartctl": { "messages": [ { "string": "{{message}}", "severity": "information" } ] } }""";
+
+        Assert.Equal(expected, SmartctlRunner.Classify(new ProcessResult(exitCode, json)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Device is in STANDBY mode")]
+    [InlineData("[]")]
+    [InlineData("""{ "smartctl": { "messages": "Device is in STANDBY mode" } }""")]
+    [InlineData("""{ "smartctl": { "messages": [ "Device is in STANDBY mode", {} ] } }""")]
+    public void Standby_WithInvalidOutput_IsFailure(string output) =>
+        Assert.Equal(SmartctlOutcome.Failed, SmartctlRunner.Classify(new ProcessResult(3, output)));
 
     [Fact]
     public void CA01_NoProcessOrNoOutput_IsFailure()
