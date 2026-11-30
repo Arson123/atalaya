@@ -24,6 +24,16 @@ public sealed record SnapshotReading(
 public sealed record ComponentSnapshot(
     string Name, HealthStatus? Status, int Read, int Expected, IReadOnlyList<SnapshotReading> Readings);
 
+/// <param name="Id">Número creciente; la app lo usa para no mostrar dos veces el mismo aviso.</param>
+public sealed record SnapshotAlert(
+    long Id,
+    DateTimeOffset Time,
+    string Component,
+    string? StableId,
+    string Metric,
+    HealthStatus Severity,
+    string Explanation);
+
 /// <summary>Resumen del equipo que el servicio envía a la app.</summary>
 public sealed record MachineSnapshot(
     HealthStatus Status,
@@ -31,7 +41,8 @@ public sealed record MachineSnapshot(
     int Expected,
     DateTimeOffset Timestamp,
     string CollectorVersion,
-    IReadOnlyList<ComponentSnapshot> Components)
+    IReadOnlyList<ComponentSnapshot> Components,
+    IReadOnlyList<SnapshotAlert> Alerts)
 {
     // Todos los equipos tienen estos componentes: si faltan sus datos, es un fallo.
     private static readonly string[] RequiredComponents = ["disk", "cpu", "memory", "sensors"];
@@ -50,22 +61,13 @@ public sealed record MachineSnapshot(
 
     /// <param name="isVirtualMachine">Null si no se sabe; en ese caso, el equipo no puede salir en OK.</param>
     public static MachineSnapshot Create(
-        IEnumerable<Reading> readings, bool? isVirtualMachine, DateTimeOffset now, string collectorVersion)
+        IEnumerable<Reading> readings,
+        bool? isVirtualMachine,
+        DateTimeOffset now,
+        string collectorVersion,
+        IReadOnlyList<SnapshotAlert>? alerts = null)
     {
-        var all = readings.ToList();
-        foreach (var name in RequiredComponents)
-        {
-            if (!all.Any(r => r.Context.Component == name && r.Indicator is not null))
-                all.Add(Unknown(name, $"{name}.read", UnknownReason.ReadFailed));
-        }
-
-        if (isVirtualMachine != false)
-        {
-            all.Add(Unknown(
-                "machine", "machine.type",
-                isVirtualMachine is null ? UnknownReason.ReadFailed : UnknownReason.VirtualMachine));
-        }
-
+        var all = Complete(readings, isVirtualMachine, now, collectorVersion);
         var summaries = new List<HealthSummary>();
         var components = new List<ComponentSnapshot>();
         foreach (var group in all.GroupBy(r => r.Context.Component))
@@ -81,7 +83,29 @@ public sealed record MachineSnapshot(
         }
 
         var machine = Rollup.Machine(summaries, isVirtualMachine == true);
-        return new(machine.Status, machine.Read, machine.Expected, now, collectorVersion, components);
+        return new(
+            machine.Status, machine.Read, machine.Expected, now, collectorVersion, components, alerts ?? []);
+    }
+
+    /// <summary>Añade como Unknown lo que falte. Si la lista ya está completa, no la cambia.</summary>
+    internal static IReadOnlyList<Reading> Complete(
+        IEnumerable<Reading> readings, bool? isVirtualMachine, DateTimeOffset now, string collectorVersion)
+    {
+        var all = readings.ToList();
+        foreach (var name in RequiredComponents)
+        {
+            if (!all.Any(r => r.Context.Component == name && r.Indicator is not null))
+                all.Add(Unknown(name, $"{name}.read", UnknownReason.ReadFailed));
+        }
+
+        if (isVirtualMachine != false && all.All(r => r.Context.Component != "machine"))
+        {
+            all.Add(Unknown(
+                "machine", "machine.type",
+                isVirtualMachine is null ? UnknownReason.ReadFailed : UnknownReason.VirtualMachine));
+        }
+
+        return all;
 
         Reading Unknown(string component, string metric, UnknownReason reason) => Reading.Unknown(
             new ReadingContext(component, component, null, "Atalaya", now, collectorVersion), metric, reason);
@@ -114,6 +138,7 @@ public sealed record MachineSnapshot(
         Read >= 0
         && Read <= Expected
         && Components.Count > 0
+        && Alerts.All(a => a is not null)
         && Components.All(c => c is not null && c.Readings.All(r => r is not null));
 
     private static SnapshotReading ToSnapshot(Reading reading) => new(

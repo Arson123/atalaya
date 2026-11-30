@@ -46,6 +46,19 @@ public sealed class HistoryStore : IDisposable
                     flag INTEGER NOT NULL,
                     PRIMARY KEY (source, time_ticks, event_id, flag)
                 ) WITHOUT ROWID;
+                CREATE TABLE IF NOT EXISTS alerts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    time_ticks INTEGER NOT NULL,
+                    component TEXT NOT NULL,
+                    stable_id TEXT,
+                    metric TEXT NOT NULL,
+                    severity INTEGER NOT NULL,
+                    explanation TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS known_disks (
                     id TEXT PRIMARY KEY,
                     model TEXT,
@@ -101,7 +114,7 @@ public sealed class HistoryStore : IDisposable
     }
 
     /// <summary>
-    /// Borra los eventos y las lecturas antiguas, pero conserva las pruebas de memoria y la última lectura de
+    /// Borra los eventos, las alertas y las lecturas antiguas, pero conserva las pruebas de memoria y la última lectura de
     /// cada contador. Devuelve el número de lecturas borradas.
     /// </summary>
     public int DeleteBefore(DateTimeOffset cutoff)
@@ -111,6 +124,12 @@ public sealed class HistoryStore : IDisposable
             events.Parameters.AddWithValue("$cutoff", cutoff.UtcTicks);
             events.Parameters.AddWithValue("$keep", MemoryTestSource);
             events.ExecuteNonQuery();
+        }
+
+        using (var alerts = Command("DELETE FROM alerts WHERE time_ticks < $cutoff;"))
+        {
+            alerts.Parameters.AddWithValue("$cutoff", cutoff.UtcTicks);
+            alerts.ExecuteNonQuery();
         }
 
         using var command = Command("""
@@ -264,10 +283,94 @@ public sealed class HistoryStore : IDisposable
             : AlertState.Initial;
     }
 
-    public void SaveAlertState(string componentId, string metric, AlertState state)
+    public IReadOnlyList<(string Id, string Metric, AlertState State)> ReadAlertStates()
+    {
+        using var command = Command("""
+            SELECT component_id, metric, active, ok_cycles, unknown_cycles, known_cycles, unknown_notified
+            FROM alert_states;
+            """);
+        using var reader = command.ExecuteReader();
+        var states = new List<(string, string, AlertState)>();
+        while (reader.Read())
+        {
+            states.Add((reader.GetString(0), reader.GetString(1), new(
+                (HealthStatus)reader.GetInt32(2),
+                reader.GetInt32(3),
+                reader.GetInt32(4),
+                reader.GetInt32(5),
+                reader.GetBoolean(6))));
+        }
+
+        return states;
+    }
+
+    /// <summary>Devuelve las últimas alertas, de la más antigua a la más reciente.</summary>
+    public IReadOnlyList<SnapshotAlert> ReadAlerts(int count = 50)
+    {
+        using var command = Command("""
+            SELECT id, time_ticks, component, stable_id, metric, severity, explanation FROM
+                (SELECT * FROM alerts ORDER BY id DESC LIMIT $count)
+            ORDER BY id;
+            """);
+        command.Parameters.AddWithValue("$count", count);
+
+        using var reader = command.ExecuteReader();
+        var alerts = new List<SnapshotAlert>();
+        while (reader.Read())
+        {
+            alerts.Add(new(
+                reader.GetInt64(0),
+                new DateTimeOffset(reader.GetInt64(1), TimeSpan.Zero),
+                reader.GetString(2),
+                reader.IsDBNull(3) ? null : reader.GetString(3),
+                reader.GetString(4),
+                (HealthStatus)reader.GetInt32(5),
+                reader.GetString(6)));
+        }
+
+        return alerts;
+    }
+
+    public string? ReadSetting(string key)
+    {
+        using var command = Command("SELECT value FROM settings WHERE key = $key;");
+        command.Parameters.AddWithValue("$key", key);
+        return command.ExecuteScalar() as string;
+    }
+
+    public void SaveSetting(string key, string value)
+    {
+        using var command = Command("INSERT OR REPLACE INTO settings (key, value) VALUES ($key, $value);");
+        command.Parameters.AddWithValue("$key", key);
+        command.Parameters.AddWithValue("$value", value);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// Guarda el estado y, si la hay, la alerta en una sola transacción, para que un corte no haga que la alerta se
+    /// pierda ni se repita. El Id de la alerta se asigna al guardarla.
+    /// </summary>
+    public void SaveAlertState(string componentId, string metric, AlertState state, SnapshotAlert? alert = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(componentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(metric);
+
+        using var transaction = _connection.BeginTransaction();
+        if (alert is not null)
+        {
+            using var insert = Command("""
+                INSERT INTO alerts (time_ticks, component, stable_id, metric, severity, explanation)
+                VALUES ($time, $component, $stableId, $metric, $severity, $explanation);
+                """);
+            insert.Transaction = transaction;
+            insert.Parameters.AddWithValue("$time", alert.Time.UtcTicks);
+            insert.Parameters.AddWithValue("$component", alert.Component);
+            insert.Parameters.AddWithValue("$stableId", (object?)alert.StableId ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$metric", alert.Metric);
+            insert.Parameters.AddWithValue("$severity", (int)alert.Severity);
+            insert.Parameters.AddWithValue("$explanation", alert.Explanation);
+            insert.ExecuteNonQuery();
+        }
 
         using var command = Command("""
             INSERT OR REPLACE INTO alert_states
@@ -281,7 +384,9 @@ public sealed class HistoryStore : IDisposable
         command.Parameters.AddWithValue("$unknown", state.UnknownCycles);
         command.Parameters.AddWithValue("$known", state.KnownCycles);
         command.Parameters.AddWithValue("$notified", state.UnknownNotified);
+        command.Transaction = transaction;
         command.ExecuteNonQuery();
+        transaction.Commit();
     }
 
     public void Dispose() => _connection.Dispose();
