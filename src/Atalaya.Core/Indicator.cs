@@ -9,6 +9,7 @@ public enum UnknownReason
     MemoryTestMissing,
     MemoryTestExpired,
     VirtualMachine,
+    Standby,
 }
 
 public sealed record Indicator

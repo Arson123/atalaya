@@ -59,6 +59,11 @@ public sealed class HistoryStore : IDisposable
                     key TEXT PRIMARY KEY,
                     value TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS last_smart (
+                    disk_id TEXT PRIMARY KEY,
+                    time_ticks INTEGER NOT NULL,
+                    json TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS known_disks (
                     id TEXT PRIMARY KEY,
                     model TEXT,
@@ -126,6 +131,12 @@ public sealed class HistoryStore : IDisposable
             events.ExecuteNonQuery();
         }
 
+        using (var smart = Command("DELETE FROM last_smart WHERE time_ticks < $cutoff;"))
+        {
+            smart.Parameters.AddWithValue("$cutoff", cutoff.UtcTicks);
+            smart.ExecuteNonQuery();
+        }
+
         using (var alerts = Command("DELETE FROM alerts WHERE time_ticks < $cutoff;"))
         {
             alerts.Parameters.AddWithValue("$cutoff", cutoff.UtcTicks);
@@ -183,6 +194,30 @@ public sealed class HistoryStore : IDisposable
         }
 
         return events;
+    }
+
+    /// <summary>Guarda la última lectura de un disco, para conservarla si entra en reposo y se reinicia el servicio.</summary>
+    public void SaveSmartJson(string diskId, DateTimeOffset time, string json)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(diskId);
+
+        using var command = Command(
+            "INSERT OR REPLACE INTO last_smart (disk_id, time_ticks, json) VALUES ($id, $time, $json);");
+        command.Parameters.AddWithValue("$id", diskId);
+        command.Parameters.AddWithValue("$time", time.UtcTicks);
+        command.Parameters.AddWithValue("$json", json);
+        command.ExecuteNonQuery();
+    }
+
+    public (DateTimeOffset Time, string Json)? ReadSmartJson(string diskId)
+    {
+        using var command = Command("SELECT time_ticks, json FROM last_smart WHERE disk_id = $id;");
+        command.Parameters.AddWithValue("$id", diskId);
+
+        using var reader = command.ExecuteReader();
+        return reader.Read()
+            ? (new DateTimeOffset(reader.GetInt64(0), TimeSpan.Zero), reader.GetString(1))
+            : null;
     }
 
     /// <summary>Recuerda los discos que tienen ID, para detectar si falta alguno incluso después de reiniciar.</summary>

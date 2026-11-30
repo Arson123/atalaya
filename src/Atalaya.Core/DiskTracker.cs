@@ -8,9 +8,6 @@ public sealed class DiskTracker(AtalayaConfig config, HistoryStore history, stri
 {
     private const string ReadMetric = "disk.read";
 
-    // shortcut: solo en memoria; tras reiniciar el servicio, un disco en reposo sale en Unknown hasta que se active.
-    private readonly Dictionary<string, (DateTimeOffset Time, IReadOnlyList<Reading> Readings)> _lastReadings = [];
-
     /// <param name="smart">Resultados de smartctl; null si falló la detección.</param>
     /// <param name="windows">Discos según Windows; null si falló la consulta.</param>
     public IReadOnlyList<Reading> Evaluate(
@@ -25,7 +22,7 @@ public sealed class DiskTracker(AtalayaConfig config, HistoryStore history, stri
 
             var evaluated = SmartctlEvaluator.Evaluate(result.Json, now, collectorVersion, config, history);
             readings.AddRange(evaluated);
-            read.Add(new(evaluated[0].Context, evaluated));
+            read.Add(new(evaluated[0].Context, evaluated, result.Json));
         }
 
         var standby = smart?.Count(r => r.Outcome == SmartctlOutcome.Standby) ?? 0;
@@ -37,10 +34,12 @@ public sealed class DiskTracker(AtalayaConfig config, HistoryStore history, stri
         var canIdentify = standby == missing.Count && failed == 0 && !withoutId;
         foreach (var disk in missing)
         {
-            readings.AddRange(
-                canIdentify && LastReading(disk.Id, now) is { } last
-                    ? last
-                    : [Unreadable(disk.Id, disk.Model, now)]);
+            if (!canIdentify)
+                readings.Add(Unreadable(disk.Id, disk.Model, now));
+            else if (LastReading(disk.Id, now) is { } last)
+                readings.AddRange(last);
+            else
+                readings.Add(Unreadable(disk.Id, disk.Model, now, UnknownReason.Standby));
         }
 
         // Resultados sin leer que no corresponden a ningún disco de Windows.
@@ -71,7 +70,7 @@ public sealed class DiskTracker(AtalayaConfig config, HistoryStore history, stri
 
             available.Remove(match);
             if (match.Readings.All(r => r.Metric != ReadMetric))
-                _lastReadings[disk.Id!] = (match.Context.Timestamp, match.Readings);
+                history.SaveSmartJson(disk.Id!, match.Context.Timestamp, match.Json);
         }
 
         // Windows puede mostrar la serie en otro formato. El modelo permite emparejar el disco, pero no reutilizar
@@ -84,12 +83,19 @@ public sealed class DiskTracker(AtalayaConfig config, HistoryStore history, stri
         return missing;
     }
 
-    private IReadOnlyList<Reading>? LastReading(string? id, DateTimeOffset now) =>
-        id is not null
-        && _lastReadings.TryGetValue(id, out var last)
-        && now - last.Time <= TimeSpan.FromHours(config.StandbyMaxAgeHours)
-            ? last.Readings
-            : null;
+    private IReadOnlyList<Reading>? LastReading(string? id, DateTimeOffset now)
+    {
+        if (id is null
+            || history.ReadSmartJson(id) is not var (time, json)
+            || now - time > TimeSpan.FromHours(config.StandbyMaxAgeHours))
+        {
+            return null;
+        }
+
+        // Con su fecha original, reemplaza las mismas lecturas del historial: no cuenta como otra medición.
+        var readings = SmartctlEvaluator.Evaluate(json, time, collectorVersion, config, history);
+        return readings.All(r => r.Context.StableId == id && r.Metric != ReadMetric) ? readings : null;
+    }
 
     private void AddDisconnected(
         List<Reading> readings, IReadOnlyList<WindowsDiskInput> windows, DateTimeOffset now)
@@ -107,11 +113,12 @@ public sealed class DiskTracker(AtalayaConfig config, HistoryStore history, stri
         }
     }
 
-    private Reading Unreadable(string? id, string? model, DateTimeOffset now) =>
-        Reading.Unknown(Context(id, model, now), ReadMetric, UnknownReason.ReadFailed);
+    private Reading Unreadable(
+        string? id, string? model, DateTimeOffset now, UnknownReason reason = UnknownReason.ReadFailed) =>
+        Reading.Unknown(Context(id, model, now), ReadMetric, reason);
 
     private ReadingContext Context(string? id, string? model, DateTimeOffset now) =>
         new("disk", id, model, "smartctl y Windows", now, collectorVersion);
 
-    private sealed record SmartDisk(ReadingContext Context, IReadOnlyList<Reading> Readings);
+    private sealed record SmartDisk(ReadingContext Context, IReadOnlyList<Reading> Readings, string Json);
 }

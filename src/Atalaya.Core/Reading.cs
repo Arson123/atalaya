@@ -91,6 +91,7 @@ public sealed record Reading
         UnknownReason.MemoryTestMissing => "no hay ninguna prueba de memoria",
         UnknownReason.MemoryTestExpired => "la prueba de memoria venció",
         UnknownReason.VirtualMachine => "el hardware de una máquina virtual no es real",
+        UnknownReason.Standby => "el disco está en reposo y no hay una lectura reciente; se leerá cuando se active",
         _ => throw new ArgumentOutOfRangeException(nameof(reason)),
     };
 }

@@ -26,6 +26,7 @@ public class RollupTests
     [InlineData(UnknownReason.MemoryTestMissing)]
     [InlineData(UnknownReason.MemoryTestExpired)]
     [InlineData(UnknownReason.VirtualMachine)]
+    [InlineData(UnknownReason.Standby)]
     public void Component_UnknownThatMatters_IsNeverOk(UnknownReason reason)
     {
         Assert.Equal(HealthStatus.Unknown, Rollup.Component([Ok, Unknown(reason)]).Status);

@@ -98,11 +98,55 @@ public sealed class DiskTrackerTests : IDisposable
     }
 
     [Fact]
-    public void StandbyDisk_WithoutPreviousReading_IsUnknown()
+    public void StandbyDisk_WithoutPreviousReading_IsUnknownAndExplainsWhy()
     {
+        var readings = Evaluate(0, [Read("A"), Without(SmartctlOutcome.Standby)], DiskA, DiskB);
+
+        Assert.Equal(["MODELO:B"], Unreadable(readings));
+        Assert.Equal(HealthStatus.Unknown, Status(readings));
+        var reading = readings.Single(r => r.Metric == "disk.read");
+        Assert.Equal(UnknownReason.Standby, reading.Indicator!.Reason);
+        Assert.Contains("en reposo", reading.Explanation);
+    }
+
+    [Fact]
+    public void StandbyDisk_KeepsItsLastReadingAfterRestartButNotItsExpiredOne()
+    {
+        Evaluate(0, [Read("A"), Read("B", "/dev/sdb")], DiskA, DiskB);
+        Restart();
+
+        var recent = Evaluate(24, [Read("A"), Without(SmartctlOutcome.Standby)], DiskA, DiskB);
+        Assert.Equal(HealthStatus.Ok, Status(recent));
+        Assert.Equal(
+            Now, recent.Single(r => r.Metric == "smart.failed" && r.Context.StableId == "MODELO:B").Context.Timestamp);
+
+        Restart();
         Assert.Equal(
             ["MODELO:B"],
-            Unreadable(Evaluate(0, [Read("A"), Without(SmartctlOutcome.Standby)], DiskA, DiskB)));
+            Unreadable(Evaluate(24.1, [Read("A"), Without(SmartctlOutcome.Standby)], DiskA, DiskB)));
+    }
+
+    [Fact]
+    public void FailedOrUnidentifiedDisk_NeverUsesStoredReadingAfterRestart()
+    {
+        Evaluate(0, [Read("A"), Read("B", "/dev/sdb")], DiskA, DiskB);
+        Restart();
+
+        Assert.Equal(
+            ["MODELO:B"],
+            Unreadable(Evaluate(1, [Read("A"), Without(SmartctlOutcome.Failed)], DiskA, DiskB)));
+        Assert.Equal(
+            ["MODELO:A", "MODELO:B"], Unreadable(Evaluate(1, [Without(SmartctlOutcome.Standby)], DiskA, DiskB)));
+    }
+
+    [Fact]
+    public void Rotation_DeletesOldStoredReadings()
+    {
+        Evaluate(0, [Read("A")], DiskA);
+        _history.DeleteBefore(Now.AddHours(1));
+        Restart();
+
+        Assert.Equal(["MODELO:A"], Unreadable(Evaluate(2, [Without(SmartctlOutcome.Standby, "/dev/sda")], DiskA)));
     }
 
     [Fact]
