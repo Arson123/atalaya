@@ -2,9 +2,15 @@ using Microsoft.Data.Sqlite;
 
 namespace Atalaya.Core;
 
+/// <param name="Flag">Dato adicional que depende de la fuente; en WHEA indica si el origen es la memoria.</param>
+public sealed record StoredEvent(DateTimeOffset Time, int Id, bool Flag = false);
+
 // shortcut: una conexión sin acceso concurrente; añadir sincronización si la usan varios hilos.
 public sealed class HistoryStore : IDisposable
 {
+    /// <summary>Estos eventos no se borran: un diagnóstico fallido solo lo descarta una prueba limpia posterior.</summary>
+    internal const string MemoryTestSource = "memory-test";
+
     private readonly SqliteConnection _connection;
 
     public HistoryStore(string path)
@@ -33,6 +39,18 @@ public sealed class HistoryStore : IDisposable
                     unknown_notified INTEGER NOT NULL,
                     PRIMARY KEY (component_id, metric)
                 ) WITHOUT ROWID;
+                CREATE TABLE IF NOT EXISTS events (
+                    source TEXT NOT NULL,
+                    time_ticks INTEGER NOT NULL,
+                    event_id INTEGER NOT NULL,
+                    flag INTEGER NOT NULL,
+                    PRIMARY KEY (source, time_ticks, event_id, flag)
+                ) WITHOUT ROWID;
+                CREATE TABLE IF NOT EXISTS memory_baseline (
+                    position INTEGER PRIMARY KEY,
+                    slot TEXT NOT NULL,
+                    gigabytes TEXT NOT NULL
+                );
                 """);
             command.ExecuteNonQuery();
         }
@@ -77,9 +95,19 @@ public sealed class HistoryStore : IDisposable
         return samples;
     }
 
-    /// <summary>Borra las lecturas antiguas, pero conserva la última de cada contador como referencia.</summary>
+    /// <summary>
+    /// Borra los eventos y las lecturas antiguas, pero conserva las pruebas de memoria y la última lectura de
+    /// cada contador. Devuelve el número de lecturas borradas.
+    /// </summary>
     public int DeleteBefore(DateTimeOffset cutoff)
     {
+        using (var events = Command("DELETE FROM events WHERE time_ticks < $cutoff AND source <> $keep;"))
+        {
+            events.Parameters.AddWithValue("$cutoff", cutoff.UtcTicks);
+            events.Parameters.AddWithValue("$keep", MemoryTestSource);
+            events.ExecuteNonQuery();
+        }
+
         using var command = Command("""
             DELETE FROM counter_samples
             WHERE time_ms < $cutoff
@@ -91,6 +119,84 @@ public sealed class HistoryStore : IDisposable
             """);
         command.Parameters.AddWithValue("$cutoff", cutoff.ToUnixTimeMilliseconds());
         return command.ExecuteNonQuery();
+    }
+
+    /// <summary>Guarda los eventos en una sola transacción e ignora los que ya existen.</summary>
+    public void SaveEvents(string source, IEnumerable<StoredEvent> events)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
+
+        using var transaction = _connection.BeginTransaction();
+        foreach (var item in events)
+        {
+            using var command = Command("""
+                INSERT OR IGNORE INTO events (source, time_ticks, event_id, flag)
+                VALUES ($source, $time, $id, $flag);
+                """);
+            command.Transaction = transaction;
+            command.Parameters.AddWithValue("$source", source);
+            command.Parameters.AddWithValue("$time", item.Time.UtcTicks);
+            command.Parameters.AddWithValue("$id", item.Id);
+            command.Parameters.AddWithValue("$flag", item.Flag);
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    public IReadOnlyList<StoredEvent> ReadEvents(string source)
+    {
+        using var command = Command(
+            "SELECT time_ticks, event_id, flag FROM events WHERE source = $source ORDER BY time_ticks;");
+        command.Parameters.AddWithValue("$source", source);
+
+        using var reader = command.ExecuteReader();
+        var events = new List<StoredEvent>();
+        while (reader.Read())
+        {
+            events.Add(new(
+                new DateTimeOffset(reader.GetInt64(0), TimeSpan.Zero), reader.GetInt32(1), reader.GetBoolean(2)));
+        }
+
+        return events;
+    }
+
+    /// <summary>Devuelve los módulos de referencia, o null si aún no se han guardado.</summary>
+    public IReadOnlyList<MemoryModule>? ReadMemoryBaseline()
+    {
+        using var command = Command("SELECT slot, gigabytes FROM memory_baseline ORDER BY position;");
+        using var reader = command.ExecuteReader();
+        var modules = new List<MemoryModule>();
+        while (reader.Read())
+            modules.Add(new(reader.GetString(0), reader.GetDecimal(1)));
+        return modules.Count > 0 ? modules : null;
+    }
+
+    public void SaveMemoryBaseline(IReadOnlyList<MemoryModule> modules)
+    {
+        if (modules.Count == 0)
+            throw new ArgumentException("La referencia debe tener al menos un módulo.", nameof(modules));
+
+        // Con la transacción, un fallo al guardar no borra la referencia anterior.
+        using var transaction = _connection.BeginTransaction();
+        using (var delete = Command("DELETE FROM memory_baseline;"))
+        {
+            delete.Transaction = transaction;
+            delete.ExecuteNonQuery();
+        }
+
+        for (var position = 0; position < modules.Count; position++)
+        {
+            using var insert = Command(
+                "INSERT INTO memory_baseline (position, slot, gigabytes) VALUES ($position, $slot, $gigabytes);");
+            insert.Transaction = transaction;
+            insert.Parameters.AddWithValue("$position", position);
+            insert.Parameters.AddWithValue("$slot", modules[position].Slot);
+            insert.Parameters.AddWithValue("$gigabytes", modules[position].Gigabytes);
+            insert.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
     }
 
     public AlertState ReadAlertState(string componentId, string metric)

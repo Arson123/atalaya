@@ -2,7 +2,7 @@
 
 Atalaya vigilará la salud del hardware de un computador de forma continua y en solo lectura. Explicará cada alerta y **nunca dará por sano un dato que no pudo leer**.
 
-> **⚠️ En desarrollo.** Atalaya **todavía no se puede instalar ni vigila el equipo**. Por ahora, el repositorio contiene la base común (reglas, umbrales, historial, alertas y registro), las reglas para discos, RAM, CPU, GPU NVIDIA, batería y red, y sus pruebas. También incluye los lectores de RAM, GPU NVIDIA, batería, red y eventos de Windows, además del código para ejecutar `smartctl`, aún sin validar con discos reales. Todavía no hay un servicio ni una app que los usen. Salvo que se indique lo contrario, este README describe el diseño previsto.
+> **⚠️ En desarrollo.** Atalaya **todavía no se puede instalar ni vigila el equipo**. Por ahora, el repositorio contiene la base común (reglas, umbrales, historial, alertas y registro), las reglas para discos, RAM, CPU, GPU NVIDIA, batería y red, y sus pruebas. También incluye los lectores de RAM, GPU NVIDIA, batería, red y eventos de Windows, además del código para ejecutar `smartctl`. Los lectores se han probado en un PC con Windows 11, dos SSD SATA y una GPU NVIDIA; uno de los SSD estaba en reposo en la prueba del lector final. Faltan por probar con hardware real NVMe, HDD, batería y RAM ECC. Todavía no hay un servicio ni una app que los usen. Salvo que se indique lo contrario, este README describe el diseño previsto.
 
 ## Contenido
 

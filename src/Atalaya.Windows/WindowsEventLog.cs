@@ -9,13 +9,9 @@ public static class WindowsEventLog
     /// <summary>Devuelve los eventos, o null si no se pudo leer el registro. Una lista vacía es una lectura válida.</summary>
     public static IReadOnlyList<WindowsEvent>? Read(string provider, int[] ids, string logName = "System")
     {
-        var idFilter = string.Join(" or ", ids.Select(id => $"EventID={id}"));
-        var query = new EventLogQuery(
-            logName, PathType.LogName, $"*[System[Provider[@Name='{provider}'] and ({idFilter})]]");
-
         try
         {
-            using var reader = new EventLogReader(query);
+            using var reader = new EventLogReader(CreateQuery(provider, ids, logName));
             var events = new List<WindowsEvent>();
             while (reader.ReadEvent() is { } record)
             {
@@ -34,5 +30,12 @@ public static class WindowsEventLog
         {
             return null;
         }
+    }
+
+    internal static EventLogQuery CreateQuery(string provider, int[] ids, string logName)
+    {
+        var idFilter = string.Join(" or ", ids.Select(id => $"EventID={id}"));
+        return new EventLogQuery(
+            logName, PathType.LogName, $"*[System[Provider[@Name='{provider}'] and ({idFilter})]]");
     }
 }
