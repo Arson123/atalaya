@@ -1,0 +1,67 @@
+using Atalaya.Core;
+using Atalaya.Windows;
+using Microsoft.Data.Sqlite;
+
+namespace Atalaya.Collector;
+
+/// <summary>
+/// Acepta cambios de hardware hechos a propósito. No modifica el hardware. Los permisos de la carpeta de datos
+/// impiden usarlo sin ser administrador.
+/// </summary>
+internal static class AdminCommands
+{
+    public static int AcceptMemory() => WithHistory(history =>
+    {
+        if (WindowsMemory.Read(baseline: null).Modules is not { Count: > 0 } modules)
+            return Fail("No se pudo leer la RAM. La referencia no ha cambiado.");
+
+        history.SaveMemoryBaseline(modules);
+        Console.WriteLine($"Nueva referencia: {modules.Count} módulos, {modules.Sum(m => m.Gigabytes):G29} GB.");
+        return 0;
+    });
+
+    public static int ShowMissingDisks() => WithHistory(history =>
+    {
+        if (WindowsDisk.Read() is not { } current)
+            return Fail("No se pudieron leer los discos.");
+
+        var missing = history.ReadKnownDisks().Where(known => current.All(d => d.Id != known.Id)).ToList();
+        foreach (var disk in missing)
+            Console.WriteLine($"{disk.Model} | ID: {disk.Id}");
+        if (missing.Count == 0)
+            Console.WriteLine("No falta ningún disco conocido.");
+        return 0;
+    });
+
+    public static int ForgetDisk(string id) => WithHistory(history =>
+    {
+        if (!history.ForgetDisk(id))
+            return Fail("No hay ningún disco conocido con ese ID. Usa --missing-disks para ver los que faltan.");
+
+        Console.WriteLine("Atalaya ya no esperará ese disco. Si lo vuelves a conectar, lo detectará de nuevo.");
+        return 0;
+    });
+
+    private static int WithHistory(Func<HistoryStore, int> action)
+    {
+        // Sin permisos, File.Exists también devuelve false.
+        if (!File.Exists(AtalayaPaths.History))
+            return Fail("No se encontró el historial. Comprueba la instalación y ejecuta el comando como administrador.");
+
+        try
+        {
+            using var history = new HistoryStore(AtalayaPaths.History);
+            return action(history);
+        }
+        catch (SqliteException e)
+        {
+            return Fail($"No se pudo usar el historial. Ejecuta el comando como administrador. Detalle: {e.Message}");
+        }
+    }
+
+    private static int Fail(string message)
+    {
+        Console.Error.WriteLine(message);
+        return 1;
+    }
+}

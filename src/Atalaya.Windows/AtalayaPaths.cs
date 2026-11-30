@@ -1,0 +1,21 @@
+namespace Atalaya.Windows;
+
+/// <summary>Rutas fijas. El instalador protege cada carpeta con sus propios permisos.</summary>
+public static class AtalayaPaths
+{
+    private static readonly string Root = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Atalaya");
+
+    /// <summary>Solo la pueden modificar los administradores.</summary>
+    public static string Config { get; } = Path.Combine(Root, "config", "atalaya.json");
+
+    /// <summary>Solo el lector SMART escribe aquí; el servicio principal solo lee.</summary>
+    public static string SmartReport { get; } = Path.Combine(Root, "smart", "smart.json");
+
+    public static string History { get; } = Path.Combine(Root, "data", "history.db");
+
+    public static string Logs { get; } = Path.Combine(Root, "data", "logs");
+
+    public static string Smartctl { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "smartmontools", "bin", "smartctl.exe");
+}

@@ -1,0 +1,36 @@
+using Atalaya.Collector;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+return args switch
+{
+    [] => RunService(),
+    ["--plugin", var name] => Plugins.Run(name),
+    ["--accept-memory"] => AdminCommands.AcceptMemory(),
+    ["--missing-disks"] => AdminCommands.ShowMissingDisks(),
+    ["--forget-disk", var id] => AdminCommands.ForgetDisk(id),
+    _ => ShowUsage(),
+};
+
+static int RunService()
+{
+    // Con una ruta fija, no se carga la configuración de la carpeta desde la que se abre el programa.
+    var builder = Host.CreateApplicationBuilder(
+        new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory });
+    builder.Services.AddWindowsService(options => options.ServiceName = "AtalayaCollector");
+    builder.Services.AddHostedService<CollectorWorker>();
+    builder.Build().Run();
+    return 0;
+}
+
+static int ShowUsage()
+{
+    Console.Error.WriteLine(
+        """
+        Comandos para administradores:
+          --accept-memory      Acepta los módulos de RAM actuales como referencia.
+          --missing-disks      Muestra los discos conocidos que ya no están.
+          --forget-disk <ID>   Deja de esperar un disco que se retiró.
+        """);
+    return 2;
+}

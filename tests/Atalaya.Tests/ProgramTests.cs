@@ -1,0 +1,64 @@
+using Atalaya.Core;
+using Atalaya.Windows;
+
+namespace Atalaya.Tests;
+
+/// <summary>Pruebas con los programas reales y los permisos reales de Windows.</summary>
+public class ProgramTests
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
+    private static Task<ProcessResult?> Collector(params string[] arguments) =>
+        ProcessRunner.RunAsync(Path.Combine(AppContext.BaseDirectory, "Atalaya.Collector.exe"), arguments, Timeout);
+
+    private static async Task<bool> IsValid<T>(string plugin) =>
+        await Collector("--plugin", plugin) is { ExitCode: 0 } result && PluginOutput.Parse<T>(result.Output) is not null;
+
+    [Fact]
+    public async Task EveryPlugin_ReturnsValidOutputInItsOwnProcess()
+    {
+        Assert.True(await IsValid<bool?>(PluginNames.Machine), PluginNames.Machine);
+        Assert.True(await IsValid<MemoryInput>(PluginNames.Memory), PluginNames.Memory);
+        Assert.True(await IsValid<List<NetworkAdapterInput>>(PluginNames.Network), PluginNames.Network);
+        Assert.True(await IsValid<List<BatteryInput>>(PluginNames.Battery), PluginNames.Battery);
+        Assert.True(await IsValid<GpuPluginResult>(PluginNames.Gpu), PluginNames.Gpu);
+        Assert.True(await IsValid<List<WindowsDiskInput>>(PluginNames.Disks), PluginNames.Disks);
+    }
+
+    [Fact]
+    public async Task CA11_UnknownCommands_AreRejected()
+    {
+        string[][] commands =
+            [["--plugin", "otro"], ["--plugin"], ["--test"], ["--selftest", "long"], ["--forget-disk"], ["smartctl"]];
+
+        foreach (var command in commands)
+            Assert.Equal(2, (await Collector(command))?.ExitCode);
+    }
+
+    [Fact]
+    public void SystemProgram_IsProtected() =>
+        Assert.True(FileProtection.IsProtected(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe")));
+
+    [Fact]
+    public void ProgramThatUserCanReplace_IsNotProtected()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"atalaya-{Guid.NewGuid():N}.exe");
+        File.WriteAllText(path, "");
+        try
+        {
+            Assert.False(FileProtection.IsProtected(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void CA01_MissingOrRelativeProgram_IsNotProtected()
+    {
+        Assert.False(FileProtection.IsProtected(Path.Combine(AppContext.BaseDirectory, "no-existe.exe")));
+        Assert.False(FileProtection.IsProtected("smartctl.exe"));
+    }
+}
