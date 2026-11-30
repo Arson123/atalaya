@@ -5,13 +5,16 @@
 Instala o actualiza los servicios y la app de Atalaya. Conserva la configuración y los datos existentes.
 
 .PARAMETER Source
-Carpeta que contiene las subcarpetas Collector, SmartReader y App ya publicadas.
+Carpeta que contiene las subcarpetas Collector, SmartReader y App ya publicadas. Si no se indica, usa la carpeta publish del proyecto.
 #>
 [CmdletBinding()]
-param([string]$Source = (Join-Path $PSScriptRoot '..\..\publish'))
+param([string]$Source)
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
+
+# Con -File, Windows PowerShell 5.1 aún no conoce $PSScriptRoot en los valores predeterminados de param.
+if (-not $Source) { $Source = Join-Path $PSScriptRoot '..\..\publish' }
 
 $programs = Join-Path $env:ProgramFiles 'Atalaya'
 $dataRoot = Join-Path $env:ProgramData 'Atalaya'

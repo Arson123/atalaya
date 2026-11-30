@@ -37,7 +37,7 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 **Probado en un PC real con Windows 11:**
 
 - Lectura de dos SSD SATA, RAM sin ECC, CPU, una GPU NVIDIA sin ECC y una conexión Ethernet
-- Instalación, actualización y desinstalación conservando los datos, además de una nueva instalación
+- Instalación con el comando de este README, actualización y desinstalación, tanto conservando los datos como borrándolos con `-DeleteData`
 - Permisos de los servicios, reinicio tras cerrarlos a la fuerza y lectura como usuario normal
 - Ventana, avisos, inicio en la bandeja al iniciar sesión y una sola instancia de la app
 
@@ -47,7 +47,7 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 - **Uso:** un lector de pantalla real
 - **Seguridad:** acceso por red o desde otra cuenta, y una prueba de penetración independiente
 - **Consumo:** medición durante 168 horas activas (aún no ha empezado)
-- **Instalación:** un fallo real durante la actualización (la recuperación solo se ha simulado) y la opción `-DeleteData`
+- **Instalación:** un fallo real durante la actualización (la recuperación solo se ha simulado)
 
 ## Qué vigila
 
@@ -249,7 +249,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\uninst
 
 Elimina los servicios, los programas y los accesos directos, y quita la cuenta del lector del grupo Administradores. **Conserva la configuración, el historial y los registros** en `C:\ProgramData\Atalaya`.
 
-Para borrar también esos datos, añade `-DeleteData`. **No se puede deshacer y esta opción aún no se ha probado.**
+Para borrar también esos datos, añade `-DeleteData`. **No se puede deshacer.**
 
 smartmontools no se desinstala. En cada cuenta que haya usado la app puede quedar `%LOCALAPPDATA%\Atalaya\avisos.txt`, que solo contiene el número del último aviso mostrado.
 
