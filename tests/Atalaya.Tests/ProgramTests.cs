@@ -35,6 +35,25 @@ public class ProgramTests
             Assert.Equal(2, (await Collector(command))?.ExitCode);
     }
 
+#if !DEBUG
+    // Los errores se guardan en el registro de Windows con las rutas del código fuente.
+    [Fact]
+    public void ErrorsAndPrograms_DoNotRevealTheBuildFolder()
+    {
+        var error = Assert.Throws<InvalidDataException>(() => AtalayaConfig.Parse("")).ToString();
+        Assert.Contains("/_/src/Atalaya.Core/AtalayaConfig.cs", error.Replace('\\', '/'));
+
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Assert.DoesNotContain(profile, error, StringComparison.OrdinalIgnoreCase);
+
+        var programs = Directory.GetFiles(AppContext.BaseDirectory, "Atalaya.*.dll");
+        Assert.True(programs.Length >= 4, $"Solo se encontraron {programs.Length} archivos");
+        Assert.All(programs, path => Assert.DoesNotContain(
+            profile, System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(path)),
+            StringComparison.OrdinalIgnoreCase));
+    }
+#endif
+
     [Fact]
     public void SystemProgram_IsProtected() =>
         Assert.True(FileProtection.IsProtected(

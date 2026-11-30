@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- Evita que los programas y los errores muestren la carpeta donde se compilaron. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+  </PropertyGroup>
+
+</Project>

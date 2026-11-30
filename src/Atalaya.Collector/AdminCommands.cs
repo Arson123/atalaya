@@ -51,11 +51,11 @@ internal static class AdminCommands
         foreach (var service in usage.Services)
         {
             Console.WriteLine(
-                $"{service.Service}: {service.Hours:0.00} h, {service.CpuPercent:0.0000} % de CPU, "
+                $"{service.Service}: {service.Hours:0.0000} h, {service.CpuPercent:0.0000} % de CPU, "
                 + $"{service.PeakMegabytes:0.00} MB como máximo");
         }
 
-        Console.WriteLine($"Horas válidas: {usage.Hours:0.00} de {UsageSummary.RequiredHours}");
+        Console.WriteLine($"Horas válidas: {usage.Hours:0.0000} de {UsageSummary.RequiredHours}");
         Console.WriteLine($"CPU media total: {usage.CpuPercent:0.0000} % (límite: menos de {UsageSummary.MaxCpuPercent} %)");
         Console.WriteLine($"Memoria privada máxima: {usage.PeakMegabytes:0.00} MB (límite: {UsageSummary.MaxMegabytes} MB)");
         Console.WriteLine(usage.IsAccepted
