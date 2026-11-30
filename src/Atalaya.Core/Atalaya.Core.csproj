@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Atalaya.Core.Tests" />
     <InternalsVisibleTo Include="Atalaya.Tests" />
   </ItemGroup>
 

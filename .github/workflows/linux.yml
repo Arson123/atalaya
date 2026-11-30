@@ -1,0 +1,22 @@
+name: Linux
+
+on:
+  push:
+    branches: [etapa-2-linux]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # La imagen incluye varias versiones de .NET; se usa la 10, como en Windows.
+      - run: dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+      # Las pruebas de permisos no sirven si se ejecutan como root.
+      - run: test "$(id -u)" -ne 0
+      - run: dotnet test tests/Atalaya.Core.Tests -c Release
