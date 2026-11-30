@@ -46,7 +46,7 @@ public static class ProcessRunner
         try
         {
             // WaitAsync deja de esperar aunque un controlador bloqueado impida cerrar el proceso.
-            var output = await ReadAsync(process.StandardOutput, maxCharacters).WaitAsync(limit.Token);
+            var output = await BoundedText.ReadAsync(process.StandardOutput, maxCharacters).WaitAsync(limit.Token);
             if (output is null)
                 return null;
 
@@ -61,21 +61,6 @@ public static class ProcessRunner
         {
             Stop(process);
         }
-    }
-
-    private static async Task<string?> ReadAsync(StreamReader reader, int maxCharacters)
-    {
-        var output = new StringBuilder();
-        var buffer = new char[4096];
-        int read;
-        while ((read = await reader.ReadAsync(buffer)) > 0)
-        {
-            if (output.Length + read > maxCharacters)
-                return null;
-            output.Append(buffer, 0, read);
-        }
-
-        return output.ToString();
     }
 
     private static void Stop(Process process)
