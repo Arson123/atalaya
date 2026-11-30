@@ -1,18 +1,19 @@
 # Atalaya
 
-Atalaya vigilará la salud del hardware de un computador de forma continua y en solo lectura. Explicará cada alerta y **nunca dará por sano un dato que no pudo leer**.
+Atalaya vigila la salud del hardware de un computador de forma continua y en solo lectura. Explica cada alerta y **nunca da por sano un dato que no pudo leer**.
 
-> **⚠️ En desarrollo.** Atalaya **todavía no se puede instalar ni vigila el equipo**. Por ahora, el repositorio contiene la base común (reglas, umbrales, historial, alertas y registro), las reglas para discos, RAM, CPU, GPU NVIDIA, batería y red, y sus pruebas. También incluye los lectores de RAM, GPU NVIDIA, batería, red y eventos de Windows, además del código para ejecutar `smartctl`. Los lectores se han probado en un PC con Windows 11, dos SSD SATA y una GPU NVIDIA; uno de los SSD estaba en reposo en la prueba del lector final. Faltan por probar con hardware real NVMe, HDD, batería y RAM ECC. Todavía no hay un servicio ni una app que los usen. Salvo que se indique lo contrario, este README describe el diseño previsto.
+> **⚠️ En pruebas.** La primera versión para Windows 11 funciona, pero solo se ha instalado y probado en **un PC**. Sus archivos **no están firmados**, así que Smart App Control u otra directiva de seguridad puede bloquearlos. Todavía no hay un instalador para descargar: hay que compilar el código.
 
 ## Contenido
 
 - [Estado del proyecto](#estado-del-proyecto)
-- [Qué vigilará](#qué-vigilará)
+- [Qué vigila](#qué-vigila)
 - [Estados y cobertura](#estados-y-cobertura)
-- [Cómo se evaluará la RAM](#cómo-se-evaluará-la-ram)
-- [Arquitectura prevista](#arquitectura-prevista)
+- [Cómo se evalúa la RAM](#cómo-se-evalúa-la-ram)
+- [Arquitectura](#arquitectura)
 - [Compilar y probar](#compilar-y-probar)
-- [Instalación y uso](#instalación-y-uso)
+- [Instalar, actualizar y desinstalar](#instalar-actualizar-y-desinstalar)
+- [Uso](#uso)
 - [Configuración](#configuración)
 - [Seguridad y privacidad](#seguridad-y-privacidad)
 - [Limitaciones](#limitaciones)
@@ -27,15 +28,30 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 
 | Plataforma | Estado |
 |---|---|
-| Windows 11 | En desarrollo, aún no disponible |
+| Windows 11 x64 | En pruebas, en un solo PC |
 | Linux | Pendiente |
 | macOS | Pendiente; la telemetría será más limitada |
 | Servidores con BMC | Pendiente |
-| Máquinas virtuales | Sin vigilancia del hardware; saldrán en Unknown |
+| Máquinas virtuales | Sin vigilancia del hardware; salen en Unknown. Falta probarlo en una máquina virtual real |
 
-## Qué vigilará
+**Probado en un PC real con Windows 11:**
 
-Esto es lo previsto para la primera versión, en Windows:
+- Lectura de dos SSD SATA, RAM sin ECC, CPU, una GPU NVIDIA sin ECC y una conexión Ethernet
+- Instalación, actualización y desinstalación conservando los datos, además de una nueva instalación
+- Permisos de los servicios, reinicio tras cerrarlos a la fuerza y lectura como usuario normal
+- Ventana, inicio en la bandeja y una sola instancia de la app
+
+**Falta por probar:**
+
+- **Hardware:** NVMe, HDD, batería, RAM ECC, GPU con ECC, discos RAID o USB, y discos retirados o conectados en otro orden
+- **Uso:** inicio automático con la sesión, confirmar que los avisos se ven y un lector de pantalla real
+- **Seguridad:** acceso por red o desde otra cuenta, y una prueba de penetración independiente
+- **Consumo:** medición durante 7 días
+- **Instalación:** un fallo real durante la actualización (la recuperación solo se ha simulado) y la opción `-DeleteData`
+
+## Qué vigila
+
+Esto es lo que incluye la primera versión para Windows:
 
 | Componente | Datos principales |
 |---|---|
@@ -45,9 +61,9 @@ Esto es lo previsto para la primera versión, en Windows:
 | GPU NVIDIA | Temperatura, potencia, errores ECC, estado de la memoria y motivos de reducción de velocidad |
 | Batería | Capacidad actual frente a la de diseño y ciclos |
 | Red | Enlace, velocidad, dúplex y errores |
-| Sensores de la placa | Sin lector en la primera versión; saldrán en Unknown |
+| Sensores de la placa | Sin lector en esta versión; salen en Unknown |
 
-La primera versión **no incluirá pruebas activas** ni instalará drivers.
+Esta versión **no incluye pruebas activas** ni instala drivers.
 
 ## Estados y cobertura
 
@@ -58,38 +74,44 @@ La primera versión **no incluirá pruebas activas** ni instalará drivers.
 | 2 | **Critical** | Hay una señal grave que requiere atención |
 | 3 | **Unknown** | No hay datos suficientes o fiables para evaluar el estado |
 
-Para calcular el estado de cada componente y del equipo, el orden será **Critical > Warning > Unknown > OK**. Los códigos no indican esa prioridad. Cada Warning o Critical mostrará la métrica, el valor, el umbral y la fuente.
+Para calcular el estado de cada componente y del equipo, el orden es **Critical > Warning > Unknown > OK**. Los códigos no indican esa prioridad. Cada Warning o Critical muestra la métrica, el valor, el umbral y la fuente.
 
-La **cobertura** indicará cuántos datos se leyeron de todos los esperados. Siempre aparecerá junto al estado.
+La **cobertura** indica cuántos datos se leyeron de todos los esperados. Siempre aparece junto al estado.
 
 ### Cuándo un Unknown no cambia el estado general
 
-Hay dos excepciones. Ambas serán visibles y bajarán la cobertura:
+Hay dos excepciones. Ambas son visibles y bajan la cobertura:
 
 1. **Dato no soportado:** se confirmó que el hardware o el sistema no lo ofrece, como los avisos de errores en tiempo real en una RAM sin ECC.
 2. **Sin lector:** Atalaya todavía no puede leer ese dato, como los ventiladores en Windows.
 
-Los errores de lectura, la falta de permisos, los tiempos agotados y la falta de `smartctl` **sí cambiarán el estado**. Ni un componente ni el equipo saldrán en OK sin datos válidos. Estas excepciones no se aplicarán a las máquinas virtuales.
+Los errores de lectura, la falta de permisos, los tiempos agotados y la falta de `smartctl` **sí pueden cambiar el estado**. Ni un componente ni el equipo salen en OK sin datos válidos. Estas excepciones no se aplican a las máquinas virtuales.
 
-## Cómo se evaluará la RAM
+### Discos en reposo
 
-La RAM sin ECC no avisa al sistema de sus errores en tiempo real. Para evaluar también estos equipos, Atalaya combinará los datos de los módulos, las señales de Windows y el resultado de su diagnóstico de memoria.
+Atalaya evita despertar los discos en reposo, aunque falta comprobarlo con un HDD. Conserva su última lectura hasta 24 horas, con la fecha original, y solo la usa si puede identificar el disco con seguridad. Si no hay una lectura reciente, el disco sale en Unknown hasta que se active.
+
+## Cómo se evalúa la RAM
+
+La RAM sin ECC no avisa al sistema de sus errores en tiempo real. Para evaluar también estos equipos, Atalaya combina los datos de los módulos, las señales de Windows y el resultado de su diagnóstico de memoria.
 
 | Estado | Condición |
 |---|---|
-| **Critical** | El último diagnóstico que dio un resultado encontró errores, o un error grave de hardware (WHEA 18) se asignó a la RAM |
+| **Critical** | El último diagnóstico que dio un resultado encontró errores, o hay un error grave de hardware (WHEA 18) asignado a la RAM* |
 | **Warning** | Falta memoria, hay 2 o más pantallazos en 90 días sin una prueba limpia posterior al último, o hay una ráfaga de errores corregidos (WHEA 47) |
 | **OK** | Hay una prueba limpia de los últimos 90 días y ninguna otra señal de problema |
 | **Unknown** | No hay ninguna prueba o la última prueba limpia ya venció |
 
-Los plazos y límites se podrán configurar.
+\* Por ahora, todos los eventos WHEA 18 se asignan a la CPU. También salen en Critical.
+
+Los plazos y límites se pueden configurar.
 
 - Un pantallazo azul **no demuestra** que falle la RAM; también puede causarlo un controlador.
-- Una prueba limpia **no garantiza** que la RAM esté sana.
+- Una prueba limpia **no garantiza** que la RAM esté sana. La app muestra cuántos días han pasado desde la última prueba con resultado.
 - El *on-die ECC* de DDR5 no equivale a una memoria ECC completa.
-- Atalaya podrá recomendar el diagnóstico de memoria de Windows, pero **no lo iniciará**. Esa prueba reinicia el equipo, así que guarda tu trabajo antes de usarla.
+- Atalaya puede recomendar el diagnóstico de memoria de Windows (`mdsched.exe`), pero **no lo inicia**. Esa prueba reinicia el equipo, así que guarda tu trabajo antes de usarla.
 
-## Arquitectura prevista
+## Arquitectura
 
 ```text
 Lector SMART (cuenta dedicada, en el grupo Administradores)
@@ -108,20 +130,21 @@ Servicio Atalaya (cuenta dedicada, fuera del grupo Administradores)
 App Avalonia (sin administrador): ventana e icono en la bandeja
 ```
 
-- Si un lector se bloquea o falla, los demás seguirán funcionando.
-- Si el servicio no responde o los datos son antiguos, la app mostrará Unknown, nunca el último OK.
-- La base común no dependerá de Windows. Cada sistema tendrá sus propios lectores.
+- Si un lector se bloquea o falla, los demás siguen funcionando.
+- Si el servicio no responde o los datos son antiguos, la app muestra Unknown, nunca el último OK.
+- Cada informe SMART cuenta una sola vez: repetirlo no equivale a otra lectura ni puede cerrar una alerta.
+- La base común no usa bibliotecas exclusivas de Windows, pero sus reglas de RAM y CPU todavía usan eventos de Windows. Habrá que separarlas para Linux y macOS.
 
-Tecnologías: C#, .NET 10 LTS y Avalonia 12. Los datos SMART se leerán con [smartmontools](https://www.smartmontools.org/), que se instalará aparte y no se distribuirá con Atalaya.
+Tecnologías: C#, .NET 10 LTS, Avalonia 12 y SQLite. Los datos SMART se leen con [smartmontools](https://www.smartmontools.org/), que se instala aparte y no se distribuye con Atalaya.
 
 ## Compilar y probar
 
-Estos pasos permiten compilar y probar la base actual. **No instalan Atalaya.**
+Estos pasos compilan el código y ejecutan las pruebas. **No instalan Atalaya.**
 
 Necesitas:
 
+- Windows 11 x64
 - [Git](https://git-scm.com/)
-- Windows 11 (por ahora, la solución completa solo se ha compilado y probado en Windows)
 - [SDK de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 1. Clona el repositorio:
@@ -138,15 +161,112 @@ Necesitas:
    dotnet test -c Release
    ```
 
-Por ahora no hace falta ser administrador ni instalar smartmontools.
+Para esto no hace falta ser administrador ni instalar smartmontools. Algunas pruebas leen datos del equipo, pero no cambian su hardware ni su configuración.
 
-## Instalación y uso
+## Instalar, actualizar y desinstalar
 
-**Aún no disponibles.** Las instrucciones para instalar, usar, actualizar y desinstalar Atalaya se publicarán cuando se hayan probado en un equipo real.
+> **Antes de instalar:** los archivos de Atalaya no están firmados. Si Smart App Control u otra directiva los bloquea, **no desactives la protección solo para probar Atalaya**. En un equipo de trabajo, consulta antes con quien lo administra.
+
+### Qué cambia la instalación
+
+- Crea dos servicios que se inician con Windows: `AtalayaCollector` y `AtalayaSmartReader`.
+- Cada servicio usa su propia cuenta, sin contraseña. **Solo la cuenta del lector SMART se añade al grupo Administradores**, porque la necesita para leer todos los datos.
+- Copia los programas en `C:\Program Files\Atalaya` y guarda la configuración y los datos en `C:\ProgramData\Atalaya`.
+- Añade la app al menú Inicio y la configura para abrirse en la bandeja al iniciar sesión, para todos los usuarios.
+- Registra ambos servicios en el registro de eventos de Windows.
+
+No instala drivers.
+
+### Instalar
+
+1. Instala smartmontools. Sin él, los discos salen en Unknown:
+
+   ```powershell
+   winget install --id smartmontools.smartmontools --exact
+   ```
+
+   Atalaya solo usa `C:\Program Files\smartmontools\bin\smartctl.exe`. Antes de ejecutarlo, comprueba que un usuario normal no pueda reemplazarlo.
+
+2. [Compila el código y ejecuta las pruebas](#compilar-y-probar).
+
+3. En la carpeta del proyecto, genera los tres programas:
+
+   ```powershell
+   dotnet publish src/Atalaya.Collector -c Release -r win-x64 --self-contained true -o publish/Collector
+   dotnet publish src/Atalaya.SmartReader -c Release -r win-x64 --self-contained true -o publish/SmartReader
+   dotnet publish src/Atalaya.App -c Release -r win-x64 --self-contained true -o publish/App
+   ```
+
+   Ocupan unos 400 MB porque incluyen .NET.
+
+4. Revisa [`install.ps1`](scripts/windows/install.ps1). Después, abre PowerShell **como administrador** en la carpeta del proyecto y ejecútalo:
+
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\install.ps1
+   ```
+
+   `Bypass` solo se aplica a esta ejecución y no cambia la configuración de PowerShell. Si una directiva de tu organización bloquea el script, no intentes evitarla.
+
+5. Cuando termine, abre **Atalaya** desde el menú Inicio, sin permisos de administrador.
+
+### Actualizar
+
+1. En la carpeta del proyecto, descarga los cambios y elimina los programas generados antes:
+
+   ```powershell
+   git pull
+   Remove-Item -Recurse -Force .\publish
+   ```
+
+2. Si la nueva versión añade campos obligatorios a la configuración, añádelos a tu archivo. Si faltan, los servicios no podrán iniciarse.
+
+3. Repite los pasos 2 a 5 de la instalación.
+
+Se conservan la configuración, el historial y las alertas. Si la actualización falla, el instalador intenta recuperar la versión anterior e iniciar los servicios.
+
+### Desinstalar
+
+Abre PowerShell **como administrador** en la carpeta del proyecto:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\uninstall.ps1
+```
+
+Elimina los servicios, los programas y los accesos directos, y quita la cuenta del lector del grupo Administradores. **Conserva la configuración, el historial y los registros** en `C:\ProgramData\Atalaya`.
+
+Para borrar también esos datos, añade `-DeleteData`. **No se puede deshacer y esta opción aún no se ha probado.**
+
+smartmontools no se desinstala. En cada cuenta que haya usado la app puede quedar `%LOCALAPPDATA%\Atalaya\avisos.txt`, que solo contiene el número del último aviso mostrado.
+
+## Uso
+
+- **Ventana:** los problemas aparecen primero. Elige un componente para ver sus métricas, límites, fuentes, fechas y motivos. Puedes usar el teclado.
+- **Bandeja:** al cerrar la ventana, la app sigue en la bandeja para avisarte. El icono y su texto muestran el estado. Si eliges **Salir**, la app deja de mostrar avisos, pero los servicios siguen vigilando.
+- **Avisos:** la app avisa de los problemas nuevos o que empeoran. También avisa si un dato sigue en Unknown durante 3 lecturas, salvo en las dos excepciones anteriores. Si hay varios avisos pendientes, los reúne en uno.
+- **Primera lectura:** los datos que dependen de cambios en los discos salen en Unknown hasta el segundo informe SMART, unos 30 minutos después.
+
+### Comandos para administradores
+
+Si retiras RAM o un disco a propósito, acepta el cambio para que Atalaya deje de esperarlo. Estos comandos no modifican el hardware. Ejecútalos en PowerShell **como administrador**:
+
+```powershell
+$atalaya = "$env:ProgramFiles\Atalaya\Collector\Atalaya.Collector.exe"
+& $atalaya --accept-memory       # Acepta los módulos de RAM actuales
+& $atalaya --missing-disks       # Muestra los discos que faltan
+& $atalaya --forget-disk "ID"    # Deja de esperar un disco retirado
+```
+
+`--missing-disks` muestra números de serie. Bórralos antes de compartir el resultado. `--forget-disk` aún no se ha probado con un disco retirado de verdad.
 
 ## Configuración
 
-Los valores predeterminados están en [`config/atalaya.json`](config/atalaya.json). El código ya puede leer y validar este archivo, pero **todavía no hay un servicio que lo use**.
+Los valores predeterminados están en [`config/atalaya.json`](config/atalaya.json). Los servicios usan `C:\ProgramData\Atalaya\config\atalaya.json`, que solo pueden modificar los administradores. Haz una copia antes de editarlo. Después, reinicia los servicios en PowerShell **como administrador**:
+
+```powershell
+Restart-Service AtalayaSmartReader, AtalayaCollector
+```
+
+Si falta un campo, no se reconoce, está repetido o tiene un valor no válido, se rechaza todo el archivo. Los servicios no pueden funcionar y la app muestra Unknown. El motivo aparece en el registro **Aplicación** del Visor de eventos.
 
 | Campo | Predeterminado | Uso |
 |---|---:|---|
@@ -181,19 +301,19 @@ Para indicar la velocidad de un adaptador, usa su GUID. Puedes verlo con `Get-Ne
 }
 ```
 
-La configuración puede ser más estricta que los límites del fabricante, **pero no más permisiva**. Si falta un campo, no se reconoce, está repetido o tiene un valor no válido, se rechaza todo el archivo y se indica el motivo.
+La configuración puede ser más estricta que los límites del fabricante, **pero no más permisiva**.
 
 ## Seguridad y privacidad
 
-El diseño sigue estas reglas:
-
-- **Solo lectura:** la app no podrá enviar comandos al servicio ni al hardware.
-- **Permisos mínimos:** la app y el servicio principal funcionarán sin permisos de administrador. En las pruebas con dos SSD SATA en Windows, `smartctl` solo leyó todos los datos como administrador. Por eso, un lector pequeño y separado usará una cuenta dedicada del grupo Administradores. Solo ejecutará `smartctl` con comandos fijos.
-- **Sin puertos abiertos:** la primera versión usará un canal local protegido con los permisos de Windows.
+- **Solo lectura:** la app no puede enviar comandos al servicio ni al hardware. Antes de aceptar los datos, comprueba que el canal pertenezca a la cuenta del servicio.
+- **Permisos mínimos:** la app y el servicio principal funcionan sin permisos de administrador. En las pruebas con dos SSD SATA, `smartctl` solo leyó todos los datos como administrador. Por eso, un lector pequeño y separado usa su propia cuenta del grupo Administradores. No recibe órdenes ni usa la red, y solo ejecuta `smartctl` con comandos fijos.
+- **Sin puertos abiertos:** usa un canal local protegido con los permisos de Windows.
+- **Archivos protegidos:** un usuario normal no puede abrir la configuración, el historial, los registros ni los informes SMART.
+- **Identificadores visibles:** los usuarios que hayan iniciado sesión en el equipo pueden recibir el resumen del servicio, que incluye identificadores de hardware, como números de serie.
 - **Sin drivers propios ni de terceros:** WinRing0 está prohibido.
-- **Datos locales:** la primera versión no enviará datos a otros equipos. El historial y los registros incluirán identificadores de hardware, como números de serie, pero no datos personales, contenido de archivos ni volcados de memoria.
+- **Datos locales:** Atalaya no envía datos a otros equipos. El historial y los registros incluyen identificadores de hardware, pero no datos personales, contenido de archivos ni volcados de memoria.
 
-Antes de compartir registros o resultados de `smartctl`, **borra los números de serie, WWN, UUID, direcciones MAC y nombres de usuario**.
+Antes de compartir registros, capturas o resultados de `smartctl`, **borra los números de serie, WWN, UUID, GUID, direcciones MAC y nombres de usuario**.
 
 ## Limitaciones
 
@@ -204,11 +324,14 @@ Atalaya puede reducir las sorpresas, pero **no puede predecir todas las fallas**
 - **`percentage_used` en NVMe:** es una estimación del fabricante. Superar el 100 % no implica una falla inminente.
 - **macOS:** lo previsto se basa en herramientas de la comunidad, no en documentación de Apple.
 
-Además, en la primera versión para Windows:
+Además, en esta versión para Windows:
 
-- No se mostrará la temperatura de la CPU ni se avisará si reduce su velocidad por calor (*throttling*).
-- No se leerán los ventiladores, los voltajes ni las temperaturas de la placa.
-- Solo habrá lector para las GPU NVIDIA.
+- No se muestra la temperatura de la CPU ni se avisa si reduce su velocidad por calor (*throttling*).
+- No se leen los ventiladores, los voltajes ni las temperaturas de la placa.
+- Solo hay lector para las GPU NVIDIA.
+- Los errores WHEA 18 se asignan a la CPU, aunque su origen pueda ser otro componente.
+- Los valores SMART que combinan varios contadores salen en Unknown. Puede ocurrir con el atributo 188 de algunos discos Seagate.
+- La app debe seguir en la bandeja para mostrar avisos.
 
 ## Solución de problemas
 
@@ -217,16 +340,22 @@ Además, en la primera versión para Windows:
 | `dotnet` no se reconoce | Instala el SDK de .NET 10 y abre una terminal nueva |
 | `dotnet --list-sdks` no muestra una versión 10 | Instala el **SDK**, no solo el *runtime* |
 | Windows muestra el error `0x800711C7` | Una directiva de control de aplicaciones, como Smart App Control, bloqueó un archivo. Los archivos de Atalaya aún no están firmados. Consulta con quien administra el equipo y **no desactives la protección solo para probar Atalaya** |
-
-Cuando se pueda instalar Atalaya, se añadirá ayuda para el servicio, la app y los lectores.
+| La app muestra «No hay datos recientes» | Ejecuta `Get-Service Atalaya*`. Los dos servicios deben aparecer como `Running`. Si no es así, revisa el registro **Aplicación** del Visor de eventos |
+| Los discos salen en Unknown | Elige **Discos** en la app para ver el motivo. Puede que falte el segundo informe, que un disco esté en reposo o que `smartctl` falte o no esté protegido |
+| La RAM sale en Unknown | Elige **RAM** para ver el motivo. Si falta una prueba vigente, guarda tu trabajo y abre `mdsched.exe`, que reinicia el equipo |
+| La RAM sale en Warning por pantallazos | No demuestra que la RAM falle. Haz una prueba de memoria y revisa también los controladores |
+| El instalador indica que existe `Atalaya.new` o `Atalaya.old` | Una instalación anterior se interrumpió. **No borres esas carpetas sin revisarlas**: `Atalaya.old` puede contener la última versión que funcionaba |
+| El instalador rechaza `C:\ProgramData\Atalaya` | Esa carpeta o una de sus subcarpetas no es normal o pertenece a otra cuenta. Averigua quién la creó antes de continuar |
 
 ## Próximas etapas
 
-1. Base común y Windows (**en curso**)
+1. Base común y Windows (**en pruebas**)
 2. Linux
 3. macOS
 4. Servidores con BMC y consola central
 5. Pruebas activas, siempre con autorización y posibilidad de cancelarlas
+
+Antes de ofrecer un instalador para descargar, también hay que firmar los archivos.
 
 ## Contribuir
 
