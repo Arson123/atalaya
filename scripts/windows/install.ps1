@@ -63,6 +63,36 @@ function Assert-SafeFolder([string]$Path) {
     }
 }
 
+function Get-MemberSid($Group) {
+    # IsMember no reconoce las cuentas de servicio por su SID, así que se leen los SID de todos los miembros.
+    @($Group.Invoke('Members') | ForEach-Object {
+        (New-Object Security.Principal.SecurityIdentifier(([ADSI]$_).InvokeGet('objectSid'), 0)).Value
+    })
+}
+
+function Undo-Update {
+    Write-Warning 'La instalación falló. Se recuperan los programas y servicios anteriores.'
+    foreach ($service in $services) {
+        if (Get-Service -Name $service.Name -ErrorAction SilentlyContinue) {
+            Stop-Service -Name $service.Name -Force
+        }
+    }
+
+    if (Test-Path -LiteralPath $backup) {
+        if (Test-Path -LiteralPath $programs) { Remove-Item -LiteralPath $programs -Recurse -Force -Confirm:$false }
+        Move-Item -LiteralPath $backup -Destination $programs
+    }
+    if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force -Confirm:$false }
+
+    # La versión anterior podría no incluir la app.
+    if (-not (Test-Path -LiteralPath $appPath)) {
+        foreach ($item in $shortcuts) {
+            if (Test-Path -LiteralPath $item.Path) { Remove-Item -LiteralPath $item.Path -Force -Confirm:$false }
+        }
+    }
+    foreach ($name in $wasRunning) { Start-Service -Name $name }
+}
+
 # 1. Comprobaciones previas: todavía no se cambia nada.
 $Source = (Resolve-Path -LiteralPath $Source).Path
 foreach ($program in $services + $app) {
@@ -97,6 +127,10 @@ catch {
     throw
 }
 
+# Si falla cualquier paso a partir de aquí, se recuperan los programas y servicios anteriores.
+$wasRunning = @($services | ForEach-Object { Get-Service -Name $_.Name -ErrorAction SilentlyContinue } |
+    Where-Object { $_.Status -eq 'Running' } | ForEach-Object { $_.Name })
+try {
 foreach ($service in $services) {
     if (Get-Service -Name $service.Name -ErrorAction SilentlyContinue) {
         Stop-Service -Name $service.Name -Force
@@ -108,13 +142,7 @@ Get-Process -Name 'Atalaya.App' -ErrorAction SilentlyContinue | Where-Object { $
     ForEach-Object { Stop-Process -Id $_.Id -Force -Confirm:$false; $_.WaitForExit(10000) | Out-Null }
 
 if (Test-Path -LiteralPath $programs) { Move-Item -LiteralPath $programs -Destination $backup }
-try {
-    Move-Item -LiteralPath $staging -Destination $programs
-}
-catch {
-    if (Test-Path -LiteralPath $backup) { Move-Item -LiteralPath $backup -Destination $programs }
-    throw
-}
+Move-Item -LiteralPath $staging -Destination $programs
 
 # 3. Servicios: cada uno usa su propia cuenta virtual, sin contraseña.
 foreach ($service in $services) {
@@ -142,8 +170,11 @@ foreach ($service in $services) {
 $readerSid = (New-Object Security.Principal.NTAccount("NT SERVICE\$reader")).Translate([Security.Principal.SecurityIdentifier])
 $groupName = (New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')).Translate([Security.Principal.NTAccount]).Value.Split('\')[-1]
 $group = [ADSI]"WinNT://$env:COMPUTERNAME/$groupName,group"
-if (-not $group.IsMember("WinNT://$($readerSid.Value)")) {
+if ((Get-MemberSid $group) -notcontains $readerSid.Value) {
     $group.Add("WinNT://$($readerSid.Value)")
+    if ((Get-MemberSid $group) -notcontains $readerSid.Value) {
+        throw "No se pudo añadir $reader al grupo $groupName."
+    }
 }
 
 # 5. Datos: cada servicio solo puede escribir en su carpeta.
@@ -172,9 +203,7 @@ foreach ($name in $reader, $collector) { Start-Service -Name $name }
 Start-Sleep -Seconds 15
 $stopped = @(Get-Service -Name $reader, $collector | Where-Object { $_.Status -ne 'Running' })
 if ($stopped.Count -gt 0) {
-    $message = "No siguen activos: $($stopped.Name -join ', '). Revisa el registro Aplicación de Windows."
-    if (Test-Path -LiteralPath $backup) { $message += " La versión anterior está en $backup." }
-    throw $message
+    throw "No siguen activos: $($stopped.Name -join ', '). Revisa el registro Aplicación de Windows."
 }
 
 # 7. Accesos directos. La app no se abre desde aquí porque se ejecutaría como administrador.
@@ -187,6 +216,14 @@ foreach ($item in $shortcuts) {
     $shortcut.Description = 'Estado del hardware'
     $shortcut.Save()
 }
+}
+catch {
+    $failure = $_
+    try { Undo-Update }
+    catch { Write-Warning "No se pudo recuperar todo: $($_.Exception.Message) Revisa $programs, $backup y los servicios." }
+    throw $failure
+}
 
+# Queda fuera del bloque anterior: una copia borrada a medias ya no sirve para recuperar la versión anterior.
 if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force -Confirm:$false }
 Write-Output 'Atalaya está instalado y sus dos servicios están activos. Abre la app desde el menú Inicio.'

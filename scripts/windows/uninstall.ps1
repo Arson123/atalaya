@@ -18,6 +18,13 @@ $dataRoot = Join-Path $env:ProgramData 'Atalaya'
 $reader = 'AtalayaSmartReader'
 $names = 'AtalayaCollector', $reader
 
+function Get-MemberSid($Group) {
+    # IsMember no reconoce las cuentas de servicio por su SID, así que se leen los SID de todos los miembros.
+    @($Group.Invoke('Members') | ForEach-Object {
+        (New-Object Security.Principal.SecurityIdentifier(([ADSI]$_).InvokeGet('objectSid'), 0)).Value
+    })
+}
+
 foreach ($name in $names) {
     if (Get-Service -Name $name -ErrorAction SilentlyContinue) { Stop-Service -Name $name -Force }
 }
@@ -36,7 +43,12 @@ if (Get-Service -Name $reader -ErrorAction SilentlyContinue) {
     $sid = (New-Object Security.Principal.NTAccount("NT SERVICE\$reader")).Translate([Security.Principal.SecurityIdentifier])
     $groupName = (New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')).Translate([Security.Principal.NTAccount]).Value.Split('\')[-1]
     $group = [ADSI]"WinNT://$env:COMPUTERNAME/$groupName,group"
-    if ($group.IsMember("WinNT://$($sid.Value)")) { $group.Remove("WinNT://$($sid.Value)") }
+    if ((Get-MemberSid $group) -contains $sid.Value) {
+        $group.Remove("WinNT://$($sid.Value)")
+        if ((Get-MemberSid $group) -contains $sid.Value) {
+            throw "No se pudo quitar $reader del grupo $groupName. Los servicios están detenidos, pero no se han borrado."
+        }
+    }
 }
 
 foreach ($name in $names) {
