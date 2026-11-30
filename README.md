@@ -39,14 +39,14 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 - Lectura de dos SSD SATA, RAM sin ECC, CPU, una GPU NVIDIA sin ECC y una conexión Ethernet
 - Instalación, actualización y desinstalación conservando los datos, además de una nueva instalación
 - Permisos de los servicios, reinicio tras cerrarlos a la fuerza y lectura como usuario normal
-- Ventana, inicio en la bandeja y una sola instancia de la app
+- Ventana, avisos, inicio en la bandeja al iniciar sesión y una sola instancia de la app
 
 **Falta por probar:**
 
 - **Hardware:** NVMe, HDD, batería, RAM ECC, GPU con ECC, discos RAID o USB, y discos retirados o conectados en otro orden
-- **Uso:** inicio automático con la sesión, confirmar que los avisos se ven y un lector de pantalla real
+- **Uso:** un lector de pantalla real
 - **Seguridad:** acceso por red o desde otra cuenta, y una prueba de penetración independiente
-- **Consumo:** medición durante 7 días
+- **Consumo:** medición durante 168 horas activas (aún no ha empezado)
 - **Instalación:** un fallo real durante la actualización (la recuperación solo se ha simulado) y la opción `-DeleteData`
 
 ## Qué vigila
