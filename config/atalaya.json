@@ -16,6 +16,7 @@
     "ata.197.growth": { "operator": ">", "critical": 0 },
     "ata.198.growth": { "operator": ">", "critical": 0 },
     "ata.199.growth": { "operator": ">", "warning": 0 },
+    "disk.windows_health": { "operator": ">=", "warning": 1, "critical": 2 },
     "nvme.critical_warning": { "operator": ">", "critical": 0 },
     "nvme.percentage_used": { "operator": ">=", "warning": 90 },
     "nvme.media_errors.growth": { "operator": ">", "critical": 0 },

@@ -2,7 +2,7 @@
 
 Atalaya vigilará la salud del hardware de un computador de forma continua y en solo lectura. Explicará cada alerta y **nunca dará por sano un dato que no pudo leer**.
 
-> **⚠️ En desarrollo.** Atalaya **todavía no se puede instalar ni vigila el equipo**. Por ahora, el repositorio contiene la base común (reglas, umbrales, historial, alertas y registro), las reglas para discos, RAM, CPU, GPU NVIDIA, batería y red, y sus pruebas. También incluye los lectores de RAM, GPU NVIDIA, batería, red y eventos de Windows, pero todavía no hay un servicio ni una app que los usen, y Atalaya no ejecuta `smartctl`. Salvo que se indique lo contrario, este README describe el diseño previsto.
+> **⚠️ En desarrollo.** Atalaya **todavía no se puede instalar ni vigila el equipo**. Por ahora, el repositorio contiene la base común (reglas, umbrales, historial, alertas y registro), las reglas para discos, RAM, CPU, GPU NVIDIA, batería y red, y sus pruebas. También incluye los lectores de RAM, GPU NVIDIA, batería, red y eventos de Windows, además del código para ejecutar `smartctl`, aún sin validar con discos reales. Todavía no hay un servicio ni una app que los usen. Salvo que se indique lo contrario, este README describe el diseño previsto.
 
 ## Contenido
 
@@ -216,6 +216,7 @@ Además, en la primera versión para Windows:
 |---|---|
 | `dotnet` no se reconoce | Instala el SDK de .NET 10 y abre una terminal nueva |
 | `dotnet --list-sdks` no muestra una versión 10 | Instala el **SDK**, no solo el *runtime* |
+| Windows muestra el error `0x800711C7` | Una directiva de control de aplicaciones, como Smart App Control, bloqueó un archivo. Los archivos de Atalaya aún no están firmados. Consulta con quien administra el equipo y **no desactives la protección solo para probar Atalaya** |
 
 Cuando se pueda instalar Atalaya, se añadirá ayuda para el servicio, la app y los lectores.
 

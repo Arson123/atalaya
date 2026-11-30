@@ -69,6 +69,7 @@ public sealed record AtalayaConfig(
         [
             .. SmartctlEvaluator.RequiredMetrics, .. CpuEvaluator.RequiredMetrics, .. MemoryEvaluator.RequiredMetrics,
             .. NetworkEvaluator.RequiredMetrics, .. BatteryEvaluator.RequiredMetrics, .. GpuEvaluator.RequiredMetrics,
+            .. WindowsDiskEvaluator.RequiredMetrics,
         ];
         if (required.FirstOrDefault(m => !Thresholds.ContainsKey(m)) is { } missing)
             return $"falta el umbral de '{missing}'.";
