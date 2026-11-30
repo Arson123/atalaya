@@ -2,7 +2,7 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-Desinstala los servicios de Atalaya. Conserva la configuración y los datos, salvo que se use -DeleteData.
+Desinstala los servicios y la app de Atalaya. Conserva la configuración y los datos, salvo que se use -DeleteData.
 
 .PARAMETER DeleteData
 Borra también la configuración, el historial y los registros. No se puede deshacer.
@@ -20,6 +20,15 @@ $names = 'AtalayaCollector', $reader
 
 foreach ($name in $names) {
     if (Get-Service -Name $name -ErrorAction SilentlyContinue) { Stop-Service -Name $name -Force }
+}
+
+# Solo se cierra la app instalada, no otras copias.
+$appPath = Join-Path (Join-Path $programs 'App') 'Atalaya.App.exe'
+Get-Process -Name 'Atalaya.App' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $appPath } |
+    ForEach-Object { Stop-Process -Id $_.Id -Force -Confirm:$false; $_.WaitForExit(10000) | Out-Null }
+foreach ($folder in 'CommonPrograms', 'CommonStartup') {
+    $shortcut = Join-Path ([Environment]::GetFolderPath($folder)) 'Atalaya.lnk'
+    if (Test-Path -LiteralPath $shortcut) { Remove-Item -LiteralPath $shortcut -Force -Confirm:$false }
 }
 
 # El lector se quita de Administradores antes de borrar el servicio, mientras Windows aún reconoce su cuenta.

@@ -47,7 +47,7 @@ public sealed record DisplayState(
             DescribeAge(now - snapshot.Timestamp),
             null,
             DescribeUnmonitored(snapshot),
-            [.. snapshot.Components.Select(CreateComponent)],
+            [.. snapshot.Components.OrderBy(Order).ThenBy(c => Labels.Position(c.Name)).Select(CreateComponent)],
             [.. snapshot.Alerts.OrderByDescending(a => a.Id).Select(DescribeAlert)]);
     }
 
@@ -71,6 +71,20 @@ public sealed record DisplayState(
             reason,
             [.. readings.Select(Describe)]);
     }
+
+    // Los problemas van primero, para verlos sin desplazarse; lo que no afecta al equipo va al final.
+    private static int Order(ComponentSnapshot component) => component.Status switch
+    {
+        HealthStatus.Critical => 0,
+        HealthStatus.Warning => 1,
+        HealthStatus.Unknown => IsUnmonitored(component) ? 4 : 2,
+        HealthStatus.Ok => 3,
+        _ => 5,
+    };
+
+    private static bool IsUnmonitored(ComponentSnapshot component) =>
+        component.Status == HealthStatus.Unknown
+        && component.Readings.Where(r => r.Status is not null).All(IsLimitation);
 
     // Lo más grave va primero; las limitaciones conocidas van después de los fallos de lectura.
     private static int Order(SnapshotReading reading) => reading.Status switch
@@ -105,8 +119,7 @@ public sealed record DisplayState(
     {
         var parts = new List<string>();
         var components = snapshot.Components
-            .Where(c => c.Status == HealthStatus.Unknown
-                && c.Readings.Where(r => r.Status is not null).All(IsLimitation))
+            .Where(IsUnmonitored)
             .Select(c => Labels.Component(c.Name))
             .ToList();
         if (components.Count > 0)
@@ -131,6 +144,12 @@ public sealed record DisplayState(
 
 internal static class Labels
 {
+    private static readonly string[] Positions =
+        ["machine", "disk", "cpu", "memory", "gpu", "battery", "network", "sensors"];
+
+    public static int Position(string name) =>
+        Array.IndexOf(Positions, name) is var index and >= 0 ? index : Positions.Length;
+
     public static string Status(HealthStatus? status) => status switch
     {
         HealthStatus.Ok => "OK",

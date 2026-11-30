@@ -81,6 +81,31 @@ public sealed class AppTests : IDisposable
         Assert.Contains("memory.m = 11", Component(State(snapshot), "RAM").Reason);
     }
 
+    [Fact]
+    public void Components_WithProblemsAreFirstAndLimitationsAreLast()
+    {
+        string[] Names(params Reading[] readings) =>
+        [
+            .. State(MachineSnapshot.Create(
+                [
+                    Reading.Unknown(Context("sensors"), "sensors.fans", UnknownReason.NoReader),
+                    Reading.Information(Context("network"), "network.connected", 0, null),
+                    .. readings,
+                ],
+                false, Now, "0.1.0")).Components.Select(c => c.Name),
+        ];
+
+        // Sin problemas, el orden siempre es el mismo.
+        Assert.Equal(
+            ["Discos", "CPU", "RAM", "Sensores", "Red"], Names(Value("memory"), Value("cpu"), Value("disk")));
+        Assert.Equal(
+            ["Discos", "RAM", "CPU", "Sensores", "Red"],
+            Names(
+                Reading.Unknown(Context("cpu"), "cpu.m", UnknownReason.ReadFailed),
+                Value("memory", 1),
+                Value("disk", 11)));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(181)]

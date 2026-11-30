@@ -2,10 +2,10 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-Instala o actualiza los servicios de Atalaya. Conserva la configuración y los datos existentes.
+Instala o actualiza los servicios y la app de Atalaya. Conserva la configuración y los datos existentes.
 
 .PARAMETER Source
-Carpeta que contiene las subcarpetas Collector y SmartReader ya publicadas.
+Carpeta que contiene las subcarpetas Collector, SmartReader y App ya publicadas.
 #>
 [CmdletBinding()]
 param([string]$Source = (Join-Path $PSScriptRoot '..\..\publish'))
@@ -27,6 +27,14 @@ $services = @(
 # SID, para que funcione con Windows en cualquier idioma.
 $administrators = '*S-1-5-32-544'
 $system = '*S-1-5-18'
+
+$app = @{ Folder = 'App'; Exe = 'Atalaya.App.exe' }
+$appPath = Join-Path (Join-Path $programs $app.Folder) $app.Exe
+$shortcuts = @(
+    @{ Path = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Atalaya.lnk'; Arguments = '' }
+    # Se abre en la bandeja al iniciar sesión, para recibir los avisos.
+    @{ Path = Join-Path ([Environment]::GetFolderPath('CommonStartup')) 'Atalaya.lnk'; Arguments = '--tray' }
+)
 
 function Invoke-Native([string]$Program, [string[]]$Arguments) {
     $output = & $Program @Arguments
@@ -57,8 +65,8 @@ function Assert-SafeFolder([string]$Path) {
 
 # 1. Comprobaciones previas: todavía no se cambia nada.
 $Source = (Resolve-Path -LiteralPath $Source).Path
-foreach ($service in $services) {
-    $exe = Join-Path (Join-Path $Source $service.Folder) $service.Exe
+foreach ($program in $services + $app) {
+    $exe = Join-Path (Join-Path $Source $program.Folder) $program.Exe
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Falta $exe. Publica el proyecto antes de instalarlo." }
 }
 $defaultConfig = Join-Path $PSScriptRoot '..\..\config\atalaya.json'
@@ -80,8 +88,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'smartmontools\bin
 # 2. Programas: la copia se completa antes de reemplazar la versión anterior.
 New-Item -ItemType Directory -Path $staging | Out-Null
 try {
-    foreach ($service in $services) {
-        Copy-Item -LiteralPath (Join-Path $Source $service.Folder) -Destination $staging -Recurse
+    foreach ($program in $services + $app) {
+        Copy-Item -LiteralPath (Join-Path $Source $program.Folder) -Destination $staging -Recurse
     }
 }
 catch {
@@ -94,6 +102,10 @@ foreach ($service in $services) {
         Stop-Service -Name $service.Name -Force
     }
 }
+
+# Solo se cierra la app instalada, no otras copias.
+Get-Process -Name 'Atalaya.App' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $appPath } |
+    ForEach-Object { Stop-Process -Id $_.Id -Force -Confirm:$false; $_.WaitForExit(10000) | Out-Null }
 
 if (Test-Path -LiteralPath $programs) { Move-Item -LiteralPath $programs -Destination $backup }
 try {
@@ -165,5 +177,16 @@ if ($stopped.Count -gt 0) {
     throw $message
 }
 
+# 7. Accesos directos. La app no se abre desde aquí porque se ejecutaría como administrador.
+$shell = New-Object -ComObject WScript.Shell
+foreach ($item in $shortcuts) {
+    $shortcut = $shell.CreateShortcut($item.Path)
+    $shortcut.TargetPath = $appPath
+    $shortcut.Arguments = $item.Arguments
+    $shortcut.WorkingDirectory = Split-Path -Parent $appPath
+    $shortcut.Description = 'Estado del hardware'
+    $shortcut.Save()
+}
+
 if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force -Confirm:$false }
-Write-Output 'Atalaya está instalado y sus dos servicios están activos.'
+Write-Output 'Atalaya está instalado y sus dos servicios están activos. Abre la app desde el menú Inicio.'
