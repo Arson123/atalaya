@@ -1,7 +1,8 @@
 namespace Atalaya.Core;
 
 /// <param name="HealthStatus">0 = correcto, 1 = advertencia, 2 = fallo; null si no se pudo leer.</param>
-public sealed record WindowsDiskInput(string? Id, string? Model, decimal? HealthStatus);
+/// <param name="IsExternal">Null si no se sabe; en ese caso se trata como interno.</param>
+public sealed record WindowsDiskInput(string? Id, string? Model, decimal? HealthStatus, bool? IsExternal);
 
 /// <summary>Evalúa el estado que da Windows. Complementa a SMART, pero no sustituye los datos que falten.</summary>
 public static class WindowsDiskEvaluator

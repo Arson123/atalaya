@@ -8,7 +8,8 @@ public static class WindowsDisk
     public static IReadOnlyList<WindowsDiskInput>? Read() =>
         Wmi.Query(
             // BusType: 14 = virtual; 15 = virtual respaldado por un archivo.
-            "SELECT FriendlyName, SerialNumber, HealthStatus FROM MSFT_PhysicalDisk WHERE BusType <> 14 AND BusType <> 15",
+            "SELECT FriendlyName, SerialNumber, HealthStatus, BusType FROM MSFT_PhysicalDisk "
+            + "WHERE BusType <> 14 AND BusType <> 15",
             d =>
             {
                 var model = (d["FriendlyName"] as string)?.Trim();
@@ -17,7 +18,9 @@ public static class WindowsDisk
                     // Mismo formato que SmartctlEvaluator, para identificar el mismo disco en ambas fuentes.
                     string.IsNullOrEmpty(serial) ? null : $"{model}:{serial}",
                     model,
-                    Wmi.Number(d["HealthStatus"]));
+                    Wmi.Number(d["HealthStatus"]),
+                    // 7 = USB; 12 = tarjeta SD; 0 = desconocido.
+                    Wmi.Number(d["BusType"]) is { } bus and not 0 ? bus is 7 or 12 : null);
             },
             @"root\Microsoft\Windows\Storage");
 }

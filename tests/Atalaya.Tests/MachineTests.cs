@@ -48,7 +48,7 @@ public class MachineTests
     public void WindowsDiskHealth_IsInterpreted(int? code, HealthStatus expected)
     {
         var reading = Assert.Single(
-            WindowsDiskEvaluator.Evaluate([new("DISCO-PRUEBA", "MODELO", code)], Now, "0.1.0", Config));
+            WindowsDiskEvaluator.Evaluate([new("DISCO-PRUEBA", "MODELO", code, false)], Now, "0.1.0", Config));
 
         Assert.Equal("disk.windows_health", reading.Metric);
         Assert.Equal(expected, reading.Indicator!.Status);
@@ -57,7 +57,7 @@ public class MachineTests
     [Fact]
     public void CA01_HealthyWindowsDisk_DoesNotHideSmartFailure()
     {
-        var windows = WindowsDiskEvaluator.Evaluate([new("DISCO-PRUEBA", "MODELO", 0)], Now, "0.1.0", Config);
+        var windows = WindowsDiskEvaluator.Evaluate([new("DISCO-PRUEBA", "MODELO", 0, false)], Now, "0.1.0", Config);
         var smart = new Indicator(HealthStatus.Unknown, UnknownReason.ReadFailed);
 
         Assert.Equal(HealthStatus.Unknown, Rollup.Component([windows[0].Indicator!, smart]).Status);

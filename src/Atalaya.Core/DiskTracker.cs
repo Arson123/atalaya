@@ -1,0 +1,117 @@
+namespace Atalaya.Core;
+
+/// <summary>
+/// Combina las lecturas de smartctl y de Windows. Un disco sin datos SMART nunca sale en OK solo porque Windows lo
+/// considere sano.
+/// </summary>
+public sealed class DiskTracker(AtalayaConfig config, HistoryStore history, string collectorVersion)
+{
+    private const string ReadMetric = "disk.read";
+
+    // shortcut: solo en memoria; tras reiniciar el servicio, un disco en reposo sale en Unknown hasta que se active.
+    private readonly Dictionary<string, (DateTimeOffset Time, IReadOnlyList<Reading> Readings)> _lastReadings = [];
+
+    /// <param name="smart">Resultados de smartctl; null si falló la detección.</param>
+    /// <param name="windows">Discos según Windows; null si falló la consulta.</param>
+    public IReadOnlyList<Reading> Evaluate(
+        IReadOnlyList<SmartctlResult>? smart, IReadOnlyList<WindowsDiskInput>? windows, DateTimeOffset now)
+    {
+        var readings = new List<Reading>();
+        var read = new List<SmartDisk>();
+        foreach (var result in smart ?? [])
+        {
+            if (result.Json is null)
+                continue;
+
+            var evaluated = SmartctlEvaluator.Evaluate(result.Json, now, collectorVersion, config, history);
+            readings.AddRange(evaluated);
+            read.Add(new(evaluated[0].Context, evaluated));
+        }
+
+        var standby = smart?.Count(r => r.Outcome == SmartctlOutcome.Standby) ?? 0;
+        var failed = smart?.Count(r => r.Outcome != SmartctlOutcome.Standby && r.Json is null) ?? 0;
+        var missing = FindMissing(read, windows ?? []);
+        var withoutId = read.Any(d => d.Context.StableId is null);
+
+        // Solo se sabe qué disco está en reposo si todos los que faltan lo están.
+        var canIdentify = standby == missing.Count && failed == 0 && !withoutId;
+        foreach (var disk in missing)
+        {
+            readings.AddRange(
+                canIdentify && LastReading(disk.Id, now) is { } last
+                    ? last
+                    : [Unreadable(disk.Id, disk.Model, now)]);
+        }
+
+        // Resultados sin leer que no corresponden a ningún disco de Windows.
+        for (var extra = standby + failed - missing.Count; extra > 0; extra--)
+            readings.Add(Unreadable(null, null, now));
+        if (smart is null && missing.Count == 0)
+            readings.Add(Unreadable(null, null, now));
+
+        readings.AddRange(WindowsDiskEvaluator.Evaluate(windows, now, collectorVersion, config));
+        if (windows is not null)
+            AddDisconnected(readings, windows, now);
+        return readings;
+    }
+
+    /// <summary>Devuelve los discos de Windows sin lectura de smartctl y guarda las lecturas identificadas.</summary>
+    private List<WindowsDiskInput> FindMissing(List<SmartDisk> read, IReadOnlyList<WindowsDiskInput> windows)
+    {
+        var available = new List<SmartDisk>(read);
+        var missing = new List<WindowsDiskInput>();
+        foreach (var disk in windows)
+        {
+            var match = disk.Id is null ? null : available.Find(d => d.Context.StableId == disk.Id);
+            if (match is null)
+            {
+                missing.Add(disk);
+                continue;
+            }
+
+            available.Remove(match);
+            if (match.Readings.All(r => r.Metric != ReadMetric))
+                _lastReadings[disk.Id!] = (match.Context.Timestamp, match.Readings);
+        }
+
+        // Windows puede mostrar la serie en otro formato. El modelo permite emparejar el disco, pero no reutilizar
+        // su lectura: dos discos del mismo modelo podrían confundirse.
+        missing.RemoveAll(disk =>
+            disk.Model is not null
+            && available.Find(d =>
+                string.Equals(d.Context.Model, disk.Model, StringComparison.OrdinalIgnoreCase)) is { } sameModel
+            && available.Remove(sameModel));
+        return missing;
+    }
+
+    private IReadOnlyList<Reading>? LastReading(string? id, DateTimeOffset now) =>
+        id is not null
+        && _lastReadings.TryGetValue(id, out var last)
+        && now - last.Time <= TimeSpan.FromHours(config.StandbyMaxAgeHours)
+            ? last.Readings
+            : null;
+
+    private void AddDisconnected(
+        List<Reading> readings, IReadOnlyList<WindowsDiskInput> windows, DateTimeOffset now)
+    {
+        history.SaveKnownDisks(windows);
+        foreach (var disk in history.ReadKnownDisks())
+        {
+            if (windows.Any(w => w.Id == disk.Id))
+                continue;
+
+            // Un disco externo se puede retirar; si falta uno interno, no se oculta.
+            readings.Add(disk.IsExternal == true
+                ? Reading.Information(Context(disk.Id, disk.Model, now), "disk.connected", 0, null)
+                : Unreadable(disk.Id, disk.Model, now));
+        }
+    }
+
+    private Reading Unreadable(string? id, string? model, DateTimeOffset now) =>
+        Reading.Unknown(Context(id, model, now), ReadMetric, UnknownReason.ReadFailed);
+
+    private ReadingContext Context(string? id, string? model, DateTimeOffset now) =>
+        new("disk", id, model, "smartctl y Windows", now, collectorVersion);
+
+    private sealed record SmartDisk(ReadingContext Context, IReadOnlyList<Reading> Readings);
+}

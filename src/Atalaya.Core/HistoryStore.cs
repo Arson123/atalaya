@@ -46,6 +46,11 @@ public sealed class HistoryStore : IDisposable
                     flag INTEGER NOT NULL,
                     PRIMARY KEY (source, time_ticks, event_id, flag)
                 ) WITHOUT ROWID;
+                CREATE TABLE IF NOT EXISTS known_disks (
+                    id TEXT PRIMARY KEY,
+                    model TEXT,
+                    is_external INTEGER NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS memory_baseline (
                     position INTEGER PRIMARY KEY,
                     slot TEXT NOT NULL,
@@ -159,6 +164,46 @@ public sealed class HistoryStore : IDisposable
         }
 
         return events;
+    }
+
+    /// <summary>Recuerda los discos que tienen ID, para detectar si falta alguno incluso después de reiniciar.</summary>
+    public void SaveKnownDisks(IEnumerable<WindowsDiskInput> disks)
+    {
+        using var transaction = _connection.BeginTransaction();
+        foreach (var disk in disks.Where(d => d.Id is not null))
+        {
+            using var command = Command(
+                "INSERT OR REPLACE INTO known_disks (id, model, is_external) VALUES ($id, $model, $external);");
+            command.Transaction = transaction;
+            command.Parameters.AddWithValue("$id", disk.Id);
+            command.Parameters.AddWithValue("$model", (object?)disk.Model ?? DBNull.Value);
+            command.Parameters.AddWithValue("$external", disk.IsExternal == true);
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    public IReadOnlyList<WindowsDiskInput> ReadKnownDisks()
+    {
+        using var command = Command("SELECT id, model, is_external FROM known_disks ORDER BY id;");
+        using var reader = command.ExecuteReader();
+        var disks = new List<WindowsDiskInput>();
+        while (reader.Read())
+        {
+            disks.Add(new(
+                reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), null, reader.GetBoolean(2)));
+        }
+
+        return disks;
+    }
+
+    /// <summary>Deja de esperar un disco. Solo debe usarse si un administrador acepta que se retiró.</summary>
+    public bool ForgetDisk(string id)
+    {
+        using var command = Command("DELETE FROM known_disks WHERE id = $id;");
+        command.Parameters.AddWithValue("$id", id);
+        return command.ExecuteNonQuery() > 0;
     }
 
     /// <summary>Devuelve los módulos de referencia, o null si aún no se han guardado.</summary>
