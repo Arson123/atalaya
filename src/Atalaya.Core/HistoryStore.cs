@@ -64,6 +64,16 @@ public sealed class HistoryStore : IDisposable
                     time_ticks INTEGER NOT NULL,
                     json TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS usage (
+                    service TEXT NOT NULL,
+                    run_start_ticks INTEGER NOT NULL,
+                    version TEXT NOT NULL,
+                    active_seconds TEXT NOT NULL,
+                    cpu_seconds TEXT NOT NULL,
+                    peak_private_bytes TEXT NOT NULL,
+                    processors INTEGER NOT NULL,
+                    PRIMARY KEY (service, run_start_ticks)
+                );
                 CREATE TABLE IF NOT EXISTS known_disks (
                     id TEXT PRIMARY KEY,
                     model TEXT,
@@ -194,6 +204,55 @@ public sealed class HistoryStore : IDisposable
         }
 
         return events;
+    }
+
+    /// <summary>
+    /// Guarda el consumo acumulado de un arranque. Cada arranque ocupa una sola fila, para no sumarlo dos veces.
+    /// Ignora los datos no válidos. La limpieza no borra estas filas porque la medición puede durar varios meses.
+    /// </summary>
+    public void SaveUsage(string service, UsageSample sample)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(service);
+        if (!sample.IsValid)
+            return;
+
+        using var command = Command("""
+            INSERT OR REPLACE INTO usage
+                (service, run_start_ticks, version, active_seconds, cpu_seconds, peak_private_bytes, processors)
+            VALUES ($service, $start, $version, $active, $cpu, $peak, $processors);
+            """);
+        command.Parameters.AddWithValue("$service", service);
+        command.Parameters.AddWithValue("$start", sample.RunStart.UtcTicks);
+        command.Parameters.AddWithValue("$version", sample.Version);
+        command.Parameters.AddWithValue("$active", sample.ActiveSeconds);
+        command.Parameters.AddWithValue("$cpu", sample.CpuSeconds);
+        command.Parameters.AddWithValue("$peak", sample.PeakPrivateBytes);
+        command.Parameters.AddWithValue("$processors", sample.Processors);
+        command.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<(string Service, UsageSample Sample)> ReadUsage(string version)
+    {
+        using var command = Command("""
+            SELECT service, run_start_ticks, active_seconds, cpu_seconds, peak_private_bytes, processors
+            FROM usage WHERE version = $version ORDER BY service, run_start_ticks;
+            """);
+        command.Parameters.AddWithValue("$version", version);
+
+        using var reader = command.ExecuteReader();
+        var runs = new List<(string, UsageSample)>();
+        while (reader.Read())
+        {
+            runs.Add((reader.GetString(0), new UsageSample(
+                version,
+                new DateTimeOffset(reader.GetInt64(1), TimeSpan.Zero),
+                reader.GetDecimal(2),
+                reader.GetDecimal(3),
+                reader.GetDecimal(4),
+                reader.GetInt32(5))));
+        }
+
+        return runs;
     }
 
     /// <summary>Guarda la última lectura de un disco, para conservarla si entra en reposo y se reinicia el servicio.</summary>

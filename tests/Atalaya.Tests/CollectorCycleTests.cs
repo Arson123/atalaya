@@ -292,6 +292,24 @@ public sealed class CollectorCycleTests : IDisposable
     }
 
     [Fact]
+    public async Task SmartReaderUsage_IsStoredWithEachReport_AndInvalidUsageDoesNotHideDisks()
+    {
+        var usage = new UsageSample("0.1.0", Now, 60, 1, 1000, 8);
+        SmartReport.Write(SmartPath, new(Now, [], usage));
+        await Run(0);
+        Assert.Equal((UsageServices.SmartReader, usage), Assert.Single(_history.ReadUsage("0.1.0")));
+
+        var updated = usage with { ActiveSeconds = 120 };
+        SmartReport.Write(SmartPath, new(Now.AddMinutes(30), [], updated));
+        await Run(30);
+        Assert.Equal((UsageServices.SmartReader, updated), Assert.Single(_history.ReadUsage("0.1.0")));
+
+        SmartReport.Write(SmartPath, new(Now.AddMinutes(60), null, usage with { ActiveSeconds = -1 }));
+        Assert.Equal(HealthStatus.Unknown, Component(await Run(60), "disk").Status);
+        Assert.Equal(updated, Assert.Single(_history.ReadUsage("0.1.0")).Sample);
+    }
+
+    [Fact]
     public async Task VirtualMachine_IsUnknown()
     {
         await RunTwoHealthyReports();

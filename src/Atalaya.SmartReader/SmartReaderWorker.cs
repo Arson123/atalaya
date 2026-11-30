@@ -19,12 +19,19 @@ internal sealed class SmartReaderWorker(ILogger<SmartReaderWorker> logger) : Bac
         {
             // Libera el hilo para que Windows no espere a que termine la primera lectura.
             await Task.Yield();
+            // Empieza antes de ejecutar smartctl, para incluir su consumo.
+            using var usage = ResourceUsage.TryStart();
+            if (usage is null)
+                logger.LogWarning("No se puede medir el consumo. La vigilancia continúa.");
+
             var config = AtalayaConfig.Parse(await File.ReadAllTextAsync(AtalayaPaths.Config, stoppingToken));
             while (true)
             {
                 // Se usa la hora de inicio para que los datos no parezcan más recientes de lo que son.
                 var time = DateTimeOffset.UtcNow;
-                SmartReport.Write(AtalayaPaths.SmartReport, new SmartReport(time, await ReadAsync(stoppingToken)));
+                var results = await ReadAsync(stoppingToken);
+                SmartReport.Write(
+                    AtalayaPaths.SmartReport, new SmartReport(time, results, usage?.Read(AtalayaInfo.Version)));
                 await Task.Delay(TimeSpan.FromSeconds(config.SmartIntervalSeconds), stoppingToken);
             }
         }

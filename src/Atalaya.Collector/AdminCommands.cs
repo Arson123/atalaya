@@ -42,6 +42,30 @@ internal static class AdminCommands
         return 0;
     });
 
+    public static int ShowUsage() => WithHistory(history =>
+    {
+        if (UsageSummary.Create(history.ReadUsage(AtalayaInfo.Version)) is not { } usage)
+            return Fail($"La medición de la versión {AtalayaInfo.Version} aún no está disponible para los dos servicios.");
+
+        Console.WriteLine($"Versión {AtalayaInfo.Version}. Incluye los lectores y smartctl, pero no los procesos de WMI.");
+        foreach (var service in usage.Services)
+        {
+            Console.WriteLine(
+                $"{service.Service}: {service.Hours:0.00} h, {service.CpuPercent:0.0000} % de CPU, "
+                + $"{service.PeakMegabytes:0.00} MB como máximo");
+        }
+
+        Console.WriteLine($"Horas válidas: {usage.Hours:0.00} de {UsageSummary.RequiredHours}");
+        Console.WriteLine($"CPU media total: {usage.CpuPercent:0.0000} % (límite: menos de {UsageSummary.MaxCpuPercent} %)");
+        Console.WriteLine($"Memoria privada máxima: {usage.PeakMegabytes:0.00} MB (límite: {UsageSummary.MaxMegabytes} MB)");
+        Console.WriteLine(usage.IsAccepted
+            ? "Resultado: cumple los tres límites."
+            : usage.Hours < UsageSummary.RequiredHours
+                ? "Resultado: la medición aún no ha terminado."
+                : "Resultado: NO cumple los límites.");
+        return 0;
+    });
+
     private static int WithHistory(Func<HistoryStore, int> action)
     {
         // Sin permisos, File.Exists también devuelve false.

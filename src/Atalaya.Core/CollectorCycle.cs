@@ -109,7 +109,12 @@ public sealed class CollectorCycle(
         var ticks = report.Time.UtcTicks;
         var isNew = !long.TryParse(history.ReadSetting(LastReportSetting), out var last) || ticks > last;
         if (isNew)
+        {
             history.SaveSetting(LastReportSetting, ticks.ToString());
+            if (report.Usage is { } usage)
+                history.SaveUsage(UsageServices.SmartReader, usage);
+        }
+
         return (report.Time, isNew);
     }
 

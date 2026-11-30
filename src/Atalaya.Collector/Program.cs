@@ -9,6 +9,7 @@ return args switch
     ["--accept-memory"] => AdminCommands.AcceptMemory(),
     ["--missing-disks"] => AdminCommands.ShowMissingDisks(),
     ["--forget-disk", var id] => AdminCommands.ForgetDisk(id),
+    ["--usage"] => AdminCommands.ShowUsage(),
     _ => ShowUsage(),
 };
 
@@ -31,6 +32,7 @@ static int ShowUsage()
           --accept-memory      Acepta los módulos de RAM actuales como referencia.
           --missing-disks      Muestra los discos conocidos que ya no están.
           --forget-disk <ID>   Deja de esperar un disco que se retiró.
+          --usage              Muestra el consumo de esta versión de Atalaya.
         """);
     return 2;
 }

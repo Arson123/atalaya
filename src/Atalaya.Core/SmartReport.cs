@@ -4,7 +4,9 @@ namespace Atalaya.Core;
 /// Informe que el lector SMART deja para el servicio principal, que lo valida como cualquier dato no fiable.
 /// </summary>
 /// <param name="Results">Null si falló la detección de discos; vacío si no se detectó ninguno.</param>
-public sealed record SmartReport(DateTimeOffset Time, IReadOnlyList<SmartctlResult>? Results)
+/// <param name="Usage">Consumo del lector, o null si no se pudo medir. No afecta a los datos de los discos.</param>
+public sealed record SmartReport(
+    DateTimeOffset Time, IReadOnlyList<SmartctlResult>? Results, UsageSample? Usage = null)
 {
     public const int MaxBytes = 16_000_000;
 
