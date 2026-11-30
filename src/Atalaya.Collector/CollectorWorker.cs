@@ -13,6 +13,10 @@ internal sealed class CollectorWorker(ILogger<CollectorWorker> logger) : Backgro
     // Guardar el consumo en cada ciclo añadiría escrituras innecesarias al disco.
     private const decimal UsageSaveSeconds = 600;
 
+    private static readonly TimeSpan PipeRetryDelay = TimeSpan.FromSeconds(10);
+
+    private bool _pipeFailed;
+
     // Hasta terminar el primer ciclo está vacío, y la app lo muestra como Unknown.
     private volatile string _snapshot = "";
 
@@ -33,7 +37,8 @@ internal sealed class CollectorWorker(ILogger<CollectorWorker> logger) : Backgro
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
             Task[] tasks =
             [
-                SnapshotPipe.ServeAsync(SnapshotPipe.DefaultName, () => _snapshot, stop.Token),
+                SnapshotPipe.ServeWithRetryAsync(
+                    SnapshotPipe.DefaultName, () => _snapshot, ReportPipeFailure, PipeRetryDelay, stop.Token),
                 RunCyclesAsync(config, history, usage, stop.Token),
             ];
             try
@@ -92,6 +97,16 @@ internal sealed class CollectorWorker(ILogger<CollectorWorker> logger) : Backgro
             await Task.Delay(MinimumPause, cancellationToken);
             await newEvent.WaitAsync(interval - MinimumPause, cancellationToken);
         }
+    }
+
+    private void ReportPipeFailure(Exception e)
+    {
+        // Solo se registra la primera vez, para no llenar el registro de Windows.
+        if (_pipeFailed)
+            return;
+
+        _pipeFailed = true;
+        logger.LogError(e, "No se pueden enviar datos a la app. La vigilancia continúa y se volverá a intentar.");
     }
 
     private static void Signal(SemaphoreSlim semaphore)

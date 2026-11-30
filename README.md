@@ -46,7 +46,7 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 - **Hardware:** NVMe, HDD, batería, RAM ECC, GPU con ECC, discos RAID o USB, y discos retirados o conectados en otro orden
 - **Uso:** un lector de pantalla real
 - **Seguridad:** acceso por red o desde otra cuenta, y una prueba de penetración independiente
-- **Consumo:** medición durante 168 horas activas (aún no ha empezado)
+- **Consumo:** medición durante 168 horas activas (en curso)
 - **Instalación:** un fallo real durante la actualización (la recuperación solo se ha simulado)
 
 ## Qué vigila
@@ -145,7 +145,8 @@ Servicio Atalaya (cuenta dedicada, fuera del grupo Administradores)
 App Avalonia (sin administrador): ventana e icono en la bandeja
 ```
 
-- Si un lector se bloquea o falla, los demás siguen funcionando.
+- Si un lector se bloquea o falla, los demás siguen funcionando. Si Windows no puede cerrarlo, Atalaya no abre otro igual hasta que termine, salvo que se reinicie el servicio.
+- Si otro programa ocupa el nombre del canal local, la app muestra Unknown, pero la vigilancia continúa.
 - Si el servicio no responde o los datos son antiguos, la app muestra Unknown, nunca el último OK.
 - Cada informe SMART cuenta una sola vez: repetirlo no equivale a otra lectura ni puede cerrar una alerta.
 - La base común no usa bibliotecas exclusivas de Windows, pero sus reglas de RAM y CPU todavía usan eventos de Windows. Habrá que separarlas para Linux y macOS.
@@ -200,7 +201,7 @@ No instala drivers.
    winget install --id smartmontools.smartmontools --exact
    ```
 
-   Atalaya solo usa `C:\Program Files\smartmontools\bin\smartctl.exe`. Antes de ejecutarlo, comprueba que un usuario normal no pueda reemplazarlo.
+   Atalaya solo usa `C:\Program Files\smartmontools\bin\smartctl.exe`. Antes de ejecutarlo, comprueba que un usuario normal no pueda reemplazarlo. Si esa ruta contiene un enlace, por ejemplo porque moviste la carpeta, no lo ejecuta y los discos salen en Unknown.
 
 2. [Compila el código y ejecuta las pruebas](#compilar-y-probar).
 

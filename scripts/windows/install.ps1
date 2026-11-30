@@ -59,7 +59,8 @@ function Assert-SafeFolder([string]$Path) {
         throw "$Path no es una carpeta normal. Revísala antes de instalar."
     }
 
-    # Cualquier usuario puede crear carpetas en ProgramData: no se usa una preparada por otra cuenta.
+    # Cualquier usuario puede crear carpetas en ProgramData: no se usa una preparada por otra cuenta. Su propietario
+    # podría recuperar el control aunque se cambien los permisos.
     $owner = (Get-Acl -LiteralPath $Path).GetOwner([Security.Principal.SecurityIdentifier]).Value
     if ($owner -notin 'S-1-5-32-544', 'S-1-5-18') {
         throw "$Path no pertenece a Administradores ni a SYSTEM. Revísala antes de instalar."
@@ -185,9 +186,13 @@ $collectorAccount = "NT SERVICE\$collector"
 $readerAccount = "NT SERVICE\$reader"
 $full = @("${administrators}:(OI)(CI)F", "${system}:(OI)(CI)F")
 if (-not (Test-Path -LiteralPath $dataRoot)) { New-Item -ItemType Directory -Path $dataRoot | Out-Null }
+# Se comprueba otra vez: otra cuenta podría haber creado la carpeta después de la primera comprobación.
+Assert-SafeFolder $dataRoot
 Set-FolderPermission $dataRoot ($full + "${collectorAccount}:RX" + "${readerAccount}:RX")
+# Desde aquí, otras cuentas ya no pueden crear nada dentro, pero podrían haberlo hecho antes.
 foreach ($folder in $folders.Values) {
     if (-not (Test-Path -LiteralPath $folder)) { New-Item -ItemType Directory -Path $folder | Out-Null }
+    Assert-SafeFolder $folder
 }
 Set-FolderPermission $folders['config'] ($full + "${collectorAccount}:(OI)(CI)RX" + "${readerAccount}:(OI)(CI)RX")
 Set-FolderPermission $folders['data'] ($full + "${collectorAccount}:(OI)(CI)M")

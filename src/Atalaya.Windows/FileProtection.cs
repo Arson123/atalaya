@@ -25,8 +25,8 @@ public static class FileProtection
     ];
 
     /// <summary>
-    /// Revisa el archivo y sus carpetas, salvo la raíz de la unidad: quien pueda modificar una carpeta podría
-    /// reemplazar el programa. Devuelve false si algo no se puede comprobar.
+    /// Revisa el archivo y sus carpetas, salvo los permisos de la raíz de la unidad: quien pueda modificar una
+    /// carpeta podría reemplazar el programa. Devuelve false si algo no se puede comprobar o si hay un enlace.
     /// </summary>
     public static bool IsProtected(string path)
     {
@@ -36,7 +36,7 @@ public static class FileProtection
         try
         {
             var file = new FileInfo(path);
-            if (!file.Exists || !IsProtected(file.GetAccessControl()))
+            if (!file.Exists || HasLinks(path) || !IsProtected(file.GetAccessControl()))
                 return false;
 
             for (var directory = file.Directory; directory?.Parent is not null; directory = directory.Parent)
@@ -51,6 +51,18 @@ public static class FileProtection
         {
             return false;
         }
+    }
+
+    /// <summary>Las carpetas superiores al destino de un enlace no se revisan, así que no se admiten enlaces.</summary>
+    internal static bool HasLinks(string path)
+    {
+        for (var current = path; current is not null; current = Path.GetDirectoryName(current))
+        {
+            if (File.GetAttributes(current).HasFlag(FileAttributes.ReparsePoint))
+                return true;
+        }
+
+        return false;
     }
 
     private static bool IsProtected(FileSystemSecurity security) =>

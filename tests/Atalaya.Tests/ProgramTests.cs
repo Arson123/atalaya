@@ -74,6 +74,32 @@ public class ProgramTests
         }
     }
 
+    // Las carpetas superiores al destino de un enlace no se revisan.
+    [Fact]
+    public async Task PathWithLink_IsDetected()
+    {
+        var root = Directory.CreateTempSubdirectory("atalaya-").FullName;
+        var (target, link) = (Path.Combine(root, "destino"), Path.Combine(root, "enlace"));
+        Directory.CreateDirectory(Path.Combine(target, "bin"));
+        File.WriteAllText(Path.Combine(target, "bin", "smartctl.exe"), "");
+        var cmd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
+        try
+        {
+            var created = await ProcessRunner.RunAsync(cmd, ["/d", "/c", "mklink", "/J", link, target], Timeout);
+            Assert.Equal(0, created?.ExitCode);
+
+            Assert.False(FileProtection.HasLinks(Path.Combine(target, "bin", "smartctl.exe")));
+            Assert.True(FileProtection.HasLinks(Path.Combine(link, "bin", "smartctl.exe")));
+        }
+        finally
+        {
+            // Primero se borra el enlace, para no seguirlo.
+            if (Directory.Exists(link))
+                Directory.Delete(link);
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Fact]
     public void CA01_MissingOrRelativeProgram_IsNotProtected()
     {

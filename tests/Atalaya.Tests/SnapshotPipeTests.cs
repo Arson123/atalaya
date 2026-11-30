@@ -120,6 +120,28 @@ public sealed class SnapshotPipeTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task OccupiedName_IsRetriedWithoutStopping()
+    {
+        var failures = 0;
+        using (new NamedPipeServerStream(_name, PipeDirection.Out, 1))
+        {
+            _server = SnapshotPipe.ServeWithRetryAsync(
+                _name, () => "datos", _ => Interlocked.Increment(ref failures), TimeSpan.FromMilliseconds(50),
+                _stop.Token);
+            for (var i = 0; i < 100 && Volatile.Read(ref failures) < 2; i++)
+                await Task.Delay(50);
+
+            Assert.False(_server.IsCompleted, $"El canal se detuvo: {_server.Exception?.InnerException}");
+            Assert.True(failures >= 2, $"Intentos fallidos: {failures}");
+        }
+
+        string? text = null;
+        for (var i = 0; i < 20 && text is null; i++)
+            text = await SnapshotPipe.ReadAsync(_name, Me, TimeSpan.FromSeconds(1));
+        Assert.Equal("datos", text);
+    }
+
+    [Fact]
     public async Task CA01_WithoutServer_ReturnsNullWithinTimeout()
     {
         var watch = Stopwatch.StartNew();

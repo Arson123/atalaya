@@ -26,13 +26,39 @@ public static class SnapshotPipe
             for (var i = 0; i < Instances; i++)
                 servers.Add(Create(name, isFirst: i == 0));
 
-            // Si falla una instancia, se detiene todo para que Windows reinicie el servicio.
+            // Si falla una instancia, se cierran todas para volver a crear el canal.
             await await Task.WhenAny(servers.Select(s => ServeClientsAsync(s, getSnapshot, cancellationToken)));
         }
         finally
         {
             foreach (var server in servers)
                 await server.DisposeAsync();
+        }
+    }
+
+    /// <summary>
+    /// Si el canal falla, lo vuelve a intentar. Así, ocupar su nombre deja a la app sin datos, pero no detiene la
+    /// vigilancia.
+    /// </summary>
+    public static async Task ServeWithRetryAsync(
+        string name,
+        Func<string> getSnapshot,
+        Action<Exception> onFailure,
+        TimeSpan retryDelay,
+        CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            try
+            {
+                await ServeAsync(name, getSnapshot, cancellationToken);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                onFailure(e);
+            }
+
+            await Task.Delay(retryDelay, cancellationToken);
         }
     }
 

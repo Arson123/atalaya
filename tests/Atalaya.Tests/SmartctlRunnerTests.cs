@@ -120,6 +120,41 @@ public class SmartctlRunnerTests
     }
 
     [Fact]
+    public async Task CA07_ProcessThatCannotBeClosed_IsNotStartedAgainUntilItEnds()
+    {
+        var marker = Path.Combine(Path.GetTempPath(), $"atalaya-{Guid.NewGuid():N}.txt");
+        string[] arguments = ["/d", "/c", $"echo x>>{marker}& ping -n 5 127.0.0.1 >nul"];
+        Task<ProcessResult?> Run(TimeSpan timeout) =>
+            ProcessRunner.RunAsync(Cmd, arguments, timeout, 1000, stop: _ => { }, CancellationToken.None);
+        int Starts() => File.ReadAllLines(marker).Length;
+
+        try
+        {
+            Assert.Null(await Run(TimeSpan.FromSeconds(1)));
+            Assert.Null(await Run(TimeSpan.FromSeconds(1)));
+            Assert.Equal(1, Starts());
+
+            // Otro comando distinto no se ve afectado.
+            Assert.NotNull(await ProcessRunner.RunAsync(Cmd, ["/d", "/c", "echo ok"], Timeout));
+
+            // Cuando termina el primero, se puede volver a ejecutar.
+            ProcessResult? result = null;
+            for (var i = 0; i < 20 && result is null; i++)
+            {
+                await Task.Delay(1000);
+                result = await Run(TimeSpan.FromSeconds(20));
+            }
+
+            Assert.NotNull(result);
+            Assert.Equal(2, Starts());
+        }
+        finally
+        {
+            File.Delete(marker);
+        }
+    }
+
+    [Fact]
     public async Task ExcessiveOutput_IsRejected() =>
         Assert.Null(await ProcessRunner.RunAsync(
             Cmd, ["/d", "/c", "for /L %i in (1,1,200) do @echo 0123456789"], Timeout, maxCharacters: 100));
