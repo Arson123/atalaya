@@ -10,6 +10,18 @@ public enum ThresholdOperator
     [JsonStringEnumMemberName("<=")] AtMost,
 }
 
+internal static class ThresholdOperatorExtensions
+{
+    public static string Symbol(this ThresholdOperator value) => value switch
+    {
+        ThresholdOperator.Above => ">",
+        ThresholdOperator.AtLeast => ">=",
+        ThresholdOperator.Below => "<",
+        ThresholdOperator.AtMost => "<=",
+        _ => throw new ArgumentOutOfRangeException(nameof(value)),
+    };
+}
+
 public enum ThresholdSource
 {
     Manufacturer,

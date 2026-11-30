@@ -71,14 +71,8 @@ public sealed record Reading
     private static string Explain(
         ReadingContext context, string metric, decimal value, string? unit, ThresholdResult result)
     {
-        var symbol = result.Operator switch
-        {
-            ThresholdOperator.Above => ">",
-            ThresholdOperator.AtLeast => ">=",
-            ThresholdOperator.Below => "<",
-            ThresholdOperator.AtMost => "<=",
-            _ => throw new InvalidOperationException("Falta el operador del umbral."),
-        };
+        var symbol = result.Operator?.Symbol()
+            ?? throw new InvalidOperationException("Falta el operador del umbral.");
         var origin = result.Source == ThresholdSource.Manufacturer ? "fabricante" : "configuración";
         // G29 quita los ceros sobrantes de los decimales que devuelve SQLite.
         var measured = string.Create(CultureInfo.InvariantCulture, $"{metric} = {value:G29} {unit}").TrimEnd();
