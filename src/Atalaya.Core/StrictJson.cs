@@ -13,7 +13,7 @@ internal static class StrictJson
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
         AllowDuplicateProperties = false,
-        Converters = { new JsonStringEnumConverter(allowIntegerValues: false), new GpuValueConverter() },
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false), new SourceValueConverter() },
     };
 
     public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Options);
@@ -43,20 +43,20 @@ internal static class StrictJson
     };
 
     /// <summary>Formatos: {"value":1}, {"notSupported":true} o {} si falló la lectura.</summary>
-    private sealed class GpuValueConverter : JsonConverter<GpuValue>
+    private sealed class SourceValueConverter : JsonConverter<SourceValue>
     {
         private const string ValueName = "value";
         private const string NotSupportedName = "notSupported";
 
-        public override GpuValue Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        public override SourceValue Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
         {
             using var document = JsonDocument.ParseValue(ref reader);
             if (document.RootElement.ValueKind != JsonValueKind.Object)
-                throw new JsonException("El valor de la GPU no es válido.");
+                throw new JsonException("El valor no es válido.");
 
             var properties = document.RootElement.EnumerateObject().ToList();
             if (properties.Count == 0)
-                return GpuValue.Failed;
+                return SourceValue.Failed;
 
             if (properties.Count == 1)
             {
@@ -64,13 +64,13 @@ internal static class StrictJson
                 if (name == ValueName && value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number))
                     return number;
                 if (name == NotSupportedName && value.ValueKind == JsonValueKind.True)
-                    return GpuValue.NotSupported;
+                    return SourceValue.NotSupported;
             }
 
-            throw new JsonException("El valor de la GPU no es válido.");
+            throw new JsonException("El valor no es válido.");
         }
 
-        public override void Write(Utf8JsonWriter writer, GpuValue value, JsonSerializerOptions options)
+        public override void Write(Utf8JsonWriter writer, SourceValue value, JsonSerializerOptions options)
         {
             writer.WriteStartObject();
             if (value.Value is { } number)

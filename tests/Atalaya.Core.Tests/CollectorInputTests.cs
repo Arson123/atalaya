@@ -130,8 +130,8 @@ public sealed class CollectorInputTests : IDisposable
     public void PluginOutput_KeepsGpuFailureUnsupportedAndZeroDifferent()
     {
         var gpu = new GpuInput(
-            "ID", null, 0m, GpuValue.NotSupported, GpuValue.Failed, 1.5m, 0m, GpuValue.Failed,
-            GpuValue.NotSupported, 3m, 0m, GpuValue.Failed, 1m);
+            "ID", null, 0m, SourceValue.NotSupported, SourceValue.Failed, 1.5m, 0m, SourceValue.Failed,
+            SourceValue.NotSupported, 3m, 0m, SourceValue.Failed, 1m);
 
         Assert.Equal(gpu, PluginOutput.Parse<GpuInput>(PluginOutput.ToJson(gpu))!.Value);
     }
@@ -166,8 +166,8 @@ public sealed class CollectorInputTests : IDisposable
     [InlineData("""{ "otro": 1 }""")]
     [InlineData("5")]
     [InlineData("null")]
-    public void CA01_InvalidGpuValue_IsRejected(string value) =>
-        Assert.Null(PluginOutput.Parse<GpuValue>($$"""{ "value": {{value}} }"""));
+    public void CA01_InvalidSourceValue_IsRejected(string value) =>
+        Assert.Null(PluginOutput.Parse<SourceValue>($$"""{ "value": {{value}} }"""));
 
     [Fact]
     public void CA01_NullItemInPluginList_IsRejected() =>

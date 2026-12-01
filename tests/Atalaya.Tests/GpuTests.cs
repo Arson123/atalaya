@@ -12,14 +12,14 @@ public sealed class GpuTests : IDisposable
 
     private static readonly GpuInput WithEcc = new(
         Id: "GPU-PRUEBA", Model: "GPU-MODELO", TemperatureC: 60m, SlowdownC: 90m, ShutdownC: 100m, PowerWatts: 50m,
-        CorrectedEcc: 0m, UncorrectedEcc: 0m, RetiredPages: 0m, RemappedRows: GpuValue.NotSupported,
-        RemapPending: GpuValue.NotSupported, RemapFailed: GpuValue.NotSupported, ClockReasons: 1m);
+        CorrectedEcc: 0m, UncorrectedEcc: 0m, RetiredPages: 0m, RemappedRows: SourceValue.NotSupported,
+        RemapPending: SourceValue.NotSupported, RemapFailed: SourceValue.NotSupported, ClockReasons: 1m);
 
     private static readonly GpuInput WithoutEcc = WithEcc with
     {
-        CorrectedEcc = GpuValue.NotSupported,
-        UncorrectedEcc = GpuValue.NotSupported,
-        RetiredPages = GpuValue.NotSupported,
+        CorrectedEcc = SourceValue.NotSupported,
+        UncorrectedEcc = SourceValue.NotSupported,
+        RetiredPages = SourceValue.NotSupported,
     };
 
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"atalaya-{Guid.NewGuid():N}.db");
@@ -73,7 +73,7 @@ public sealed class GpuTests : IDisposable
     [Fact]
     public void FailedValues_AreUnknownNotZero()
     {
-        var failed = GpuValue.Failed;
+        var failed = SourceValue.Failed;
         var readings = Evaluate(new(
             "GPU-PRUEBA", null, failed, failed, failed, failed, failed, failed, failed, failed, failed, failed, failed));
 
@@ -108,13 +108,13 @@ public sealed class GpuTests : IDisposable
         Reading Temperature(GpuInput gpu) => Evaluate(gpu)["gpu.temperature"];
 
         var informational = Temperature(
-            WithEcc with { SlowdownC = GpuValue.NotSupported, ShutdownC = GpuValue.NotSupported });
+            WithEcc with { SlowdownC = SourceValue.NotSupported, ShutdownC = SourceValue.NotSupported });
         Assert.Equal(60, informational.Value);
         Assert.Null(informational.Indicator);
 
         AssertUnknown(
             UnknownReason.ReadFailed,
-            Temperature(WithEcc with { SlowdownC = GpuValue.Failed, ShutdownC = GpuValue.Failed }));
+            Temperature(WithEcc with { SlowdownC = SourceValue.Failed, ShutdownC = SourceValue.Failed }));
         AssertUnknown(UnknownReason.ReadFailed, Temperature(WithEcc with { SlowdownC = 0m }));
         AssertUnknown(UnknownReason.ReadFailed, Temperature(WithEcc with { SlowdownC = 110m }));
         AssertUnknown(UnknownReason.ReadFailed, Temperature(WithEcc with { TemperatureC = 151m }));

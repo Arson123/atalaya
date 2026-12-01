@@ -47,18 +47,18 @@ public static class Nvml
 
     /// <summary>GPU detectada cuyos datos no se pudieron leer.</summary>
     internal static GpuInput Unreadable { get; } = new(
-        null, null, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed,
-        GpuValue.Failed, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed, GpuValue.Failed);
+        null, null, SourceValue.Failed, SourceValue.Failed, SourceValue.Failed, SourceValue.Failed, SourceValue.Failed,
+        SourceValue.Failed, SourceValue.Failed, SourceValue.Failed, SourceValue.Failed, SourceValue.Failed, SourceValue.Failed);
 
-    public static GpuValue ToValue(int code, decimal value) => code switch
+    public static SourceValue ToValue(int code, decimal value) => code switch
     {
         Success => value,
-        NotSupported or FunctionNotFound => GpuValue.NotSupported,
-        _ => GpuValue.Failed,
+        NotSupported or FunctionNotFound => SourceValue.NotSupported,
+        _ => SourceValue.Failed,
     };
 
     /// <summary>Prueba las funciones en orden, porque algunos nombres cambian según la versión del controlador.</summary>
-    public static GpuValue Call<T>(Func<T, decimal> convert, params Query<T>[] functions)
+    public static SourceValue Call<T>(Func<T, decimal> convert, params Query<T>[] functions)
     {
         foreach (var function in functions)
         {
@@ -74,7 +74,7 @@ public static class Nvml
             }
         }
 
-        return GpuValue.NotSupported;
+        return SourceValue.NotSupported;
     }
 
     // shortcut: en GPU Ada o posteriores, NVIDIA recomienda nvmlDeviceGetFieldValues para los límites; añadirlo al probar una.

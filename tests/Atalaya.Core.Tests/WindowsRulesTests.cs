@@ -72,7 +72,7 @@ public sealed class WindowsRulesTests : IDisposable
         }),
         [PluginNames.Battery] = PluginOutput.ToJson(new List<BatteryInput> { new("BATERIA-PRUEBA", 100, 90, 12) }),
         [PluginNames.Gpu] = PluginOutput.ToJson(new GpuPluginResult(
-            [new("GPU-PRUEBA", "MODELO", 60, 90, 100, 50, 0, 0, GpuValue.NotSupported, 0, 0, 0, GpuValue.Failed)], 1)),
+            [new("GPU-PRUEBA", "MODELO", 60, 90, 100, 50, 0, 0, SourceValue.NotSupported, 0, 0, 0, SourceValue.Failed)], 1)),
         [PluginNames.Disks] = PluginOutput.ToJson(new List<WindowsDiskInput>
         {
             new("MODELO:A", "MODELO", 0, false),
@@ -97,6 +97,6 @@ public sealed class WindowsRulesTests : IDisposable
         }),
         [PluginNames.Battery] = PluginOutput.ToJson(new List<BatteryInput> { new(null, 100, 40, null) }),
         [PluginNames.Gpu] = PluginOutput.ToJson(new GpuPluginResult(
-            [new("GPU-PRUEBA", "MODELO", 101, 90, 100, 50, 1, 1, GpuValue.Failed, 1, 1, 1, 8)], 0)),
+            [new("GPU-PRUEBA", "MODELO", 101, 90, 100, 50, 1, 1, SourceValue.Failed, 1, 1, 1, 8)], 0)),
     };
 }

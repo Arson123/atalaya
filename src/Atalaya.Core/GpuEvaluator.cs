@@ -1,41 +1,19 @@
 namespace Atalaya.Core;
 
-/// <summary>Valor leído, dato no soportado o fallo de lectura. El valor predeterminado es un fallo.</summary>
-public readonly record struct GpuValue
-{
-    private GpuValue(decimal? value, bool isNotSupported)
-    {
-        Value = value;
-        IsNotSupported = isNotSupported;
-    }
-
-    public static GpuValue NotSupported { get; } = new(null, true);
-
-    public static GpuValue Failed => default;
-
-    public decimal? Value { get; }
-
-    public bool IsNotSupported { get; }
-
-    internal UnknownReason Reason => IsNotSupported ? UnknownReason.NotSupported : UnknownReason.ReadFailed;
-
-    public static implicit operator GpuValue(decimal value) => new(value, false);
-}
-
 public sealed record GpuInput(
     string? Id,
     string? Model,
-    GpuValue TemperatureC,
-    GpuValue SlowdownC,
-    GpuValue ShutdownC,
-    GpuValue PowerWatts,
-    GpuValue CorrectedEcc,
-    GpuValue UncorrectedEcc,
-    GpuValue RetiredPages,
-    GpuValue RemappedRows,
-    GpuValue RemapPending,
-    GpuValue RemapFailed,
-    GpuValue ClockReasons);
+    SourceValue TemperatureC,
+    SourceValue SlowdownC,
+    SourceValue ShutdownC,
+    SourceValue PowerWatts,
+    SourceValue CorrectedEcc,
+    SourceValue UncorrectedEcc,
+    SourceValue RetiredPages,
+    SourceValue RemappedRows,
+    SourceValue RemapPending,
+    SourceValue RemapFailed,
+    SourceValue ClockReasons);
 
 public sealed class GpuEvaluator
 {
@@ -140,9 +118,9 @@ public sealed class GpuEvaluator
             AddUnknown(metric);
     }
 
-    private static bool IsUsableLimit(GpuValue limit) => limit.IsNotSupported || limit.Value is > 0 and <= 150;
+    private static bool IsUsableLimit(SourceValue limit) => limit.IsNotSupported || limit.Value is > 0 and <= 150;
 
-    private void EvaluateGrowth(string rawMetric, GpuValue value)
+    private void EvaluateGrowth(string rawMetric, SourceValue value)
     {
         var growthMetric = $"{rawMetric}.growth";
         if (SaveCounter(rawMetric, growthMetric, value) is null)
@@ -151,14 +129,14 @@ public sealed class GpuEvaluator
         _readings.Add(GrowthReading.Create(_context, rawMetric, growthMetric, _config, _history));
     }
 
-    private void EvaluateFlag(string metric, GpuValue value, Threshold threshold, string detail)
+    private void EvaluateFlag(string metric, SourceValue value, Threshold threshold, string detail)
     {
         if (SaveCounter(metric, metric, value) is { } flag)
             _readings.Add(Reading.Measured(_context, metric, flag, null, threshold, null, detail));
     }
 
     /// <summary>Guarda el contador. Si no es válido, añade Unknown a la métrica y devuelve null.</summary>
-    private decimal? SaveCounter(string rawMetric, string resultMetric, GpuValue value)
+    private decimal? SaveCounter(string rawMetric, string resultMetric, SourceValue value)
     {
         if (value.Value is { } count and >= 0)
         {
@@ -173,7 +151,7 @@ public sealed class GpuEvaluator
         return null;
     }
 
-    private void AddInformation(string metric, GpuValue value, string? unit)
+    private void AddInformation(string metric, SourceValue value, string? unit)
     {
         if (value.Value is { } known and >= 0)
             _readings.Add(Reading.Information(_context, metric, known, unit));
