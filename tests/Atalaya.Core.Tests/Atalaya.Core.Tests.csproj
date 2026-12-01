@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Atalaya.Core\Atalaya.Core.csproj" />
+    <ProjectReference Include="..\..\src\Atalaya.Linux\Atalaya.Linux.csproj" />
   </ItemGroup>
 
 </Project>
