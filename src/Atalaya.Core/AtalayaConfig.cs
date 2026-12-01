@@ -27,7 +27,8 @@ public sealed record AtalayaConfig(
         Converters = { new JsonStringEnumConverter<ThresholdOperator>(allowIntegerValues: false) },
     };
 
-    public static AtalayaConfig Parse(string json)
+    /// <param name="systemMetrics">Umbrales obligatorios del sistema. Si es null, se usan los de Windows.</param>
+    public static AtalayaConfig Parse(string json, IReadOnlyList<string>? systemMetrics = null)
     {
         AtalayaConfig? config;
         try
@@ -39,7 +40,7 @@ public sealed record AtalayaConfig(
             throw new InvalidDataException($"Configuración no válida: {e.Message}", e);
         }
 
-        var problem = config is null ? "está vacía." : config.FindProblem();
+        var problem = config is null ? "está vacía." : config.FindProblem(systemMetrics ?? WindowsRules.RequiredMetrics);
         return problem is null
             ? config!
             : throw new InvalidDataException($"Configuración no válida: {problem}");
@@ -52,7 +53,7 @@ public sealed record AtalayaConfig(
             ? threshold
             : Thresholds.GetValueOrDefault(metric);
 
-    private string? FindProblem()
+    private string? FindProblem(IReadOnlyList<string> systemMetrics)
     {
         if (FastIntervalSeconds is < 10 or > 60)
             return "fastIntervalSeconds debe estar entre 10 y 60.";
@@ -67,7 +68,7 @@ public sealed record AtalayaConfig(
             return "thresholds no puede estar vacío.";
         string[] required =
         [
-            .. SmartctlEvaluator.RequiredMetrics, .. WindowsRules.RequiredMetrics,
+            .. SmartctlEvaluator.RequiredMetrics, .. systemMetrics,
             .. NetworkEvaluator.RequiredMetrics, .. BatteryEvaluator.RequiredMetrics, .. GpuEvaluator.RequiredMetrics,
             .. WindowsDiskEvaluator.RequiredMetrics,
         ];

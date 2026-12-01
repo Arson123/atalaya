@@ -8,6 +8,8 @@ public static class PluginNames
     public const string Battery = "battery";
     public const string Gpu = "gpu";
     public const string Disks = "disks";
+    public const string Sensors = "sensors";
+    public const string Throttling = "throttling";
 }
 
 /// <param name="Nvidia">Null si falló la lectura.</param>
@@ -127,7 +129,7 @@ public sealed class CollectorCycle(
             if (reading.Indicator is not { } indicator)
                 continue;
 
-            var key = Key(reading);
+            var key = reading.Key;
             // Si hay varias lecturas con la misma clave, no deben contar como varios ciclos.
             if (!current.Add(key))
                 continue;
@@ -178,7 +180,7 @@ public sealed class CollectorCycle(
             if (reading.Indicator is not { } indicator)
                 continue;
 
-            var key = Key(reading);
+            var key = reading.Key;
             if (_logged.TryGetValue(key, out var previous) && previous == indicator)
                 continue;
 
@@ -199,7 +201,4 @@ public sealed class CollectorCycle(
             JsonLog.DeleteBefore(logDirectory, cutoff);
         _lastCleanup = today;
     }
-
-    private static (string Id, string Metric) Key(Reading reading) =>
-        (reading.Context.StableId ?? reading.Context.Component, reading.Metric);
 }

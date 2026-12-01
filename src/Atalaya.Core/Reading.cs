@@ -23,6 +23,9 @@ public sealed record Reading
 
     public string Metric { get; }
 
+    /// <summary>Identifica la alerta de esta lectura.</summary>
+    internal (string Id, string Metric) Key => (Context.StableId ?? Context.Component, Metric);
+
     public decimal? Value { get; private init; }
 
     public string? Unit { get; private init; }
@@ -58,6 +61,25 @@ public sealed record Reading
                 : Explain(context, metric, value, unit, result) + (detail is null ? "" : $"; {detail}"),
         };
     }
+
+    /// <summary>Estado que informa el propio dispositivo, sin compararlo con un límite.</summary>
+    /// <param name="value">Null si no se pudo leer el valor.</param>
+    public static Reading Reported(
+        ReadingContext context,
+        string metric,
+        HealthStatus status,
+        decimal? value,
+        string? unit,
+        string cause,
+        string? detail = null) =>
+        new(context, metric, new Indicator(status))
+        {
+            Value = value,
+            Unit = unit,
+            Explanation = status == HealthStatus.Ok
+                ? null
+                : $"{metric}: {cause}; fuente: {context.DataSource}" + (detail is null ? "" : $"; {detail}"),
+        };
 
     public static Reading Information(ReadingContext context, string metric, decimal value, string? unit) =>
         new(context, metric, null) { Value = value, Unit = unit };
