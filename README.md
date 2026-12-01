@@ -15,6 +15,7 @@ Atalaya vigila la salud del hardware de un computador de forma continua y en sol
 - [Instalar, actualizar y desinstalar](#instalar-actualizar-y-desinstalar)
 - [Uso](#uso)
 - [Configuración](#configuración)
+- [Linux (en desarrollo)](#linux-en-desarrollo)
 - [Seguridad y privacidad](#seguridad-y-privacidad)
 - [Limitaciones](#limitaciones)
 - [Solución de problemas](#solución-de-problemas)
@@ -29,7 +30,7 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 | Plataforma | Estado |
 |---|---|
 | Windows 11 x64 | En pruebas, en un solo PC |
-| Linux | Pendiente |
+| Linux | **En desarrollo:** solo CPU y sensores, probados con datos simulados. [No se puede instalar](#linux-en-desarrollo) |
 | macOS | Pendiente; la telemetría será más limitada |
 | Servidores con BMC | Pendiente |
 | Máquinas virtuales | Sin vigilancia del hardware; salen en Unknown. Falta probarlo en una máquina virtual real |
@@ -149,7 +150,7 @@ App Avalonia (sin administrador): ventana e icono en la bandeja
 - Si otro programa ocupa el nombre del canal local, la app muestra Unknown, pero la vigilancia continúa.
 - Si el servicio no responde o los datos son antiguos, la app muestra Unknown, nunca el último OK.
 - Cada informe SMART cuenta una sola vez: repetirlo no equivale a otra lectura ni puede cerrar una alerta.
-- La base común no usa bibliotecas exclusivas de Windows, pero sus reglas de RAM y CPU todavía usan eventos de Windows. Habrá que separarlas para Linux y macOS.
+- Las reglas de red, batería, GPU y discos, el historial y las alertas son comunes. Las de RAM, CPU y sensores están separadas para Windows y Linux. Sus lectores empiezan a la vez que los comunes.
 
 Tecnologías: C#, .NET 10 LTS, Avalonia 12 y SQLite. Los datos SMART se leen con [smartmontools](https://www.smartmontools.org/), que se instala aparte y no se distribuye con Atalaya.
 
@@ -176,6 +177,16 @@ Necesitas:
    dotnet build -c Release
    dotnet test -c Release
    ```
+
+En Windows se omiten las pruebas que solo funcionan en Linux.
+
+En Linux, por ahora solo se pueden compilar y probar la base común y los lectores de Linux. Necesitas Git y el SDK de .NET 10. Clona el repositorio y ejecuta este comando desde su carpeta, **sin usar `root`**:
+
+```bash
+dotnet test tests/Atalaya.Core.Tests -c Release
+```
+
+Al subir cambios a la rama `etapa-2-linux`, GitHub ejecuta estas pruebas en Ubuntu 24.04 con [este archivo](.github/workflows/linux.yml). Es una máquina virtual, así que **no sirve para probar sensores reales**.
 
 Para esto no hace falta ser administrador ni instalar smartmontools. Algunas pruebas leen datos del equipo, pero no cambian su hardware ni su configuración.
 
@@ -322,6 +333,40 @@ Para indicar la velocidad de un adaptador, usa su GUID. Puedes verlo con `Get-Ne
 
 La configuración puede ser más estricta que los límites del fabricante, **pero no más permisiva**.
 
+## Linux (en desarrollo)
+
+**Todavía no hay un servicio, una ventana ni un instalador para Linux, así que no protege ningún equipo.** Los lectores y las reglas de CPU y sensores solo se han probado con datos simulados. Los lectores solo leen archivos de `/sys` y `/proc`: no abren programas, no cargan controladores y no cambian nada.
+
+La RAM y los errores Machine Check salen como «sin vigilancia». La RAM no puede salir en OK. Los discos, la batería, la GPU y la red todavía no tienen lectores en Linux.
+
+| Dato | Resultado |
+|---|---|
+| Temperatura igual o superior a `crit` o `emergency`, o alarma de esos límites | **Critical** |
+| Temperatura igual o superior a `max`, o alarma general o de `max` | **Warning** |
+| Voltaje igual o superior a `crit`, igual o inferior a `lcrit`, o alarma de esos límites | **Critical** |
+| Ventilador o voltaje por debajo de `min` o por encima de `max`, o alarma general o de esos límites | **Warning** |
+| Reducción de velocidad de la CPU por temperatura (*throttling*) en 3 lecturas o más durante 1 hora | **Warning** |
+| Fallo del sensor, o un valor, límite o alarma que no se puede leer o no es válido | **Unknown** |
+| Sin límites ni alarmas, o con `min` y `max` en 0 y sin límites críticos | Solo se muestra el valor, **nunca OK** |
+
+- **Límites y alarmas:** son los del chip. Un dato no válido impide el OK, pero no oculta una alarma ni un límite superado. La excepción es un fallo del sensor (`fault`): se descarta su valor y solo cuentan las alarmas críticas. En los ventiladores, un límite de 0 significa que no está configurado; en los voltajes, también si `lcrit` y `crit` son 0.
+- **Alarmas sin límites configurados:** si `min` y `max` son 0, sus alarmas se muestran sin cambiar el estado. La alarma general se trata igual, salvo que haya un límite crítico configurado. Las alarmas críticas siempre cuentan. **Falta comprobar esta regla con hardware real.**
+- **CPU:** se identifica por el chip y la etiqueta, nunca por el número de `hwmon` o `temp`. En Intel (`coretemp`) se usan `Package id`, `Physical id` y `Core`; en AMD (`k10temp`), `Tdie` y `Tccd`. `Tctl` no es una temperatura real, así que se muestra como valor de control. Los demás sensores de esos chips se muestran, pero no cuentan como temperatura de la CPU.
+- **Sin nada que evaluar:** si se reconoce la CPU, pero el chip no ofrece su temperatura con límites o alarmas, ese dato sale como no soportado. Si no se reconoce ningún sensor de la CPU, sale como fallo, porque puede faltar el controlador. Los demás sensores salen como no soportados si la lista se puede leer, pero no hay ninguno que se pueda evaluar. En los tres casos baja la cobertura, pero **solo el fallo de la CPU cambia el estado general a Unknown**, salvo que ya sea Warning o Critical.
+- **Sensores que faltan:** si un sensor con una dirección fiable desaparece o pierde sus límites y alarmas, sale en Unknown. Se deja de esperar cuando pasan los días de `historyDays`. Los sensores sin una dirección fiable, como los de USB, no se comparan con lecturas anteriores.
+- ***Throttling*:** solo se leen los contadores de Intel. Los contadores no se suman, porque el del procesador completo se repite en cada CPU. Cada lectura con algún aumento cuenta una vez y solo se comparan lecturas de la misma CPU y del mismo arranque. El aviso tiene en cuenta los últimos `alertWindowDays` días.
+- **Configuración:** los valores predeterminados están en [`config/atalaya.linux.json`](config/atalaya.linux.json). El límite de *throttling* es `cpu.throttling.count_1h`. La configuración de Windows no cambia.
+
+**Limitaciones conocidas:**
+
+- El voltaje mostrado es el que mide el chip y **puede no ser el real**, porque la conversión depende de la placa base.
+- Algunos chips dan la temperatura en milivoltios y Linux no indica cuáles. En ese caso, el valor mostrado no es una temperatura real.
+- La alarma crítica de Intel puede seguir activa aunque baje la temperatura, porque el controlador no la borra.
+- Los Ryzen no ofrecen el límite `max`, y solo algunos ofrecen `crit`. En los AMD anteriores, el sensor no tiene etiqueta y su valor es relativo. Por eso no cuenta como temperatura real, y la temperatura de la CPU sale en Unknown.
+- Si apagas un núcleo manualmente, Linux puede quitar su sensor y Atalaya lo mostrará en Unknown. Un sensor desactivado también sale en Unknown.
+
+Estas reglas se basan en la documentación y el código de Linux 6.8: [`hwmon`](https://www.kernel.org/doc/html/v6.8/hwmon/sysfs-interface.html), [`coretemp`](https://www.kernel.org/doc/html/v6.8/hwmon/coretemp.html), [`k10temp`](https://www.kernel.org/doc/html/v6.8/hwmon/k10temp.html) y [*throttling*](https://github.com/torvalds/linux/blob/v6.8/drivers/thermal/intel/therm_throt.c).
+
 ## Seguridad y privacidad
 
 - **Solo lectura:** la app no puede enviar comandos al servicio ni al hardware. Antes de aceptar los datos, comprueba que el canal pertenezca a la cuenta del servicio.
@@ -370,7 +415,7 @@ Además, en esta versión para Windows:
 ## Próximas etapas
 
 1. Base común y Windows (**en pruebas**)
-2. Linux
+2. Linux (**en desarrollo**)
 3. macOS
 4. Servidores con BMC y consola central
 5. Pruebas activas, siempre con autorización y posibilidad de cancelarlas
