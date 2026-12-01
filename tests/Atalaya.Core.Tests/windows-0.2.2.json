@@ -1,0 +1,2803 @@
+[
+  {
+    "status": "Unknown",
+    "read": 14,
+    "expected": 26,
+    "timestamp": "2026-06-30T12:00:00+00:00",
+    "collectorVersion": "0.2.2",
+    "components": [
+      {
+        "name": "memory",
+        "status": "Ok",
+        "read": 5,
+        "expected": 5,
+        "readings": [
+          {
+            "metric": "memory.module.DIMM_A.gb",
+            "stableId": "memory",
+            "model": null,
+            "value": 16,
+            "unit": "GB",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "memory.module.DIMM_B.gb",
+            "stableId": "memory",
+            "model": null,
+            "value": 16,
+            "unit": "GB",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "memory.missing_modules",
+            "stableId": "memory",
+            "model": null,
+            "value": 0,
+            "unit": "módulos",
+            "limit": "> 0",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "memory.missing_gb",
+            "stableId": "memory",
+            "model": null,
+            "value": 0,
+            "unit": "GB",
+            "limit": "> 0",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "memory.test.age_days",
+            "stableId": "memory",
+            "model": null,
+            "value": 1,
+            "unit": "días",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "MemoryDiagnostics-Results",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "memory.test.failed",
+            "stableId": "memory",
+            "model": null,
+            "value": 0,
+            "unit": null,
+            "limit": "> 0",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "MemoryDiagnostics-Results",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "memory.crashes",
+            "stableId": "memory",
+            "model": null,
+            "value": 0,
+            "unit": "pantallazos",
+            "limit": ">= 2",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "WER-SystemErrorReporting",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "whea.47.count_1h",
+            "stableId": "memory",
+            "model": null,
+            "value": 0,
+            "unit": "eventos",
+            "limit": ">= 5",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "cpu",
+        "status": "Ok",
+        "read": 2,
+        "expected": 4,
+        "readings": [
+          {
+            "metric": "cpu.temperature",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NotSupported",
+            "explanation": "cpu.temperature: el hardware o el sistema no ofrece este dato; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "cpu.throttling",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "cpu.throttling: sin vigilancia en esta versión; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "whea.18.count",
+            "stableId": "cpu",
+            "model": null,
+            "value": 0,
+            "unit": "eventos",
+            "limit": "> 0",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "whea.19.count_1h",
+            "stableId": "cpu",
+            "model": null,
+            "value": 0,
+            "unit": "eventos",
+            "limit": ">= 5",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "whea.17.count",
+            "stableId": "cpu",
+            "model": null,
+            "value": 1,
+            "unit": "eventos",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "network",
+        "status": "Unknown",
+        "read": 1,
+        "expected": 2,
+        "readings": [
+          {
+            "metric": "network.connected",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 1,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "network.link_mbps",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 1000,
+            "unit": "Mbps",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "network.speed_deficit_mbps",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 0,
+            "unit": "Mbps",
+            "limit": "> 0",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "network.full_duplex",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 1,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "network.receive_errors",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 1,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "network.send_errors",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 2,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "network.receive_discards",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 3,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "network.send_discards",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 4,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "network.crc.growth",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "AwaitingSecondReading",
+            "explanation": "network.crc.growth: falta una segunda lectura para comparar; fuente: NetAdapter",
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "battery",
+        "status": "Ok",
+        "read": 1,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "battery.health_percent",
+            "stableId": "BATERIA-PRUEBA",
+            "model": null,
+            "value": 90,
+            "unit": "%",
+            "limit": "< 80 / < 50",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "root\\WMI",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "battery.cycles",
+            "stableId": "BATERIA-PRUEBA",
+            "model": null,
+            "value": 12,
+            "unit": "ciclos",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "root\\WMI",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "gpu",
+        "status": "Unknown",
+        "read": 4,
+        "expected": 9,
+        "readings": [
+          {
+            "metric": "gpu.temperature",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 60,
+            "unit": "°C",
+            "limit": ">= 90 / >= 100",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "gpu.power_watts",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 50,
+            "unit": "W",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "gpu.clock_reasons",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "gpu.clock_reasons: no se pudo leer; fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "gpu.ecc.dbe",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 0,
+            "unit": "errores",
+            "limit": "> 0",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "gpu.ecc.sbe.growth",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "AwaitingSecondReading",
+            "explanation": "gpu.ecc.sbe.growth: falta una segunda lectura para comparar; fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "gpu.retired_pages.growth",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NotSupported",
+            "explanation": "gpu.retired_pages.growth: el hardware o el sistema no ofrece este dato; fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "gpu.remapped_rows.growth",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "AwaitingSecondReading",
+            "explanation": "gpu.remapped_rows.growth: falta una segunda lectura para comparar; fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "gpu.remap_pending",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 0,
+            "unit": null,
+            "limit": "> 0",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "gpu.remap_failed",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 0,
+            "unit": null,
+            "limit": "> 0",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "gpu.health",
+            "stableId": null,
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "gpu.health: sin vigilancia en esta versión; fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "sensors",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 3,
+        "readings": [
+          {
+            "metric": "sensors.fans",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.fans: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "sensors.voltages",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.voltages: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "sensors.board_temperature",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.board_temperature: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "disk",
+        "status": "Unknown",
+        "read": 1,
+        "expected": 2,
+        "readings": [
+          {
+            "metric": "disk.read",
+            "stableId": "MODELO:A",
+            "model": "MODELO",
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "disk.read: no se pudo leer; fuente: smartctl y Windows",
+            "dataSource": "smartctl y Windows",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "disk.windows_health",
+            "stableId": "MODELO:A",
+            "model": "MODELO",
+            "value": 0,
+            "unit": null,
+            "limit": ">= 1 / >= 2",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "MSFT_PhysicalDisk",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          }
+        ]
+      }
+    ],
+    "alerts": []
+  },
+  {
+    "status": "Unknown",
+    "read": 17,
+    "expected": 26,
+    "timestamp": "2026-06-30T12:01:00+00:00",
+    "collectorVersion": "0.2.2",
+    "components": [
+      {
+        "name": "memory",
+        "status": "Critical",
+        "read": 5,
+        "expected": 5,
+        "readings": [
+          {
+            "metric": "memory.module.DIMM_A.gb",
+            "stableId": "memory",
+            "model": null,
+            "value": 16,
+            "unit": "GB",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "memory.missing_modules",
+            "stableId": "memory",
+            "model": null,
+            "value": 1,
+            "unit": "módulos",
+            "limit": "> 0",
+            "status": "Warning",
+            "reason": null,
+            "explanation": "memory.missing_modules = 1 módulos; límite: > 0 (configuración); fuente: SMBIOS",
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "memory.missing_gb",
+            "stableId": "memory",
+            "model": null,
+            "value": 16.0,
+            "unit": "GB",
+            "limit": "> 0",
+            "status": "Warning",
+            "reason": null,
+            "explanation": "memory.missing_gb = 16 GB; límite: > 0 (configuración); fuente: SMBIOS",
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "memory.test.age_days",
+            "stableId": "memory",
+            "model": null,
+            "value": 0,
+            "unit": "días",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "MemoryDiagnostics-Results",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "memory.test.failed",
+            "stableId": "memory",
+            "model": null,
+            "value": 1,
+            "unit": null,
+            "limit": "> 0",
+            "status": "Critical",
+            "reason": null,
+            "explanation": "memory.test.failed = 1; límite: > 0 (configuración); fuente: MemoryDiagnostics-Results; el último diagnóstico con resultado encontró errores",
+            "dataSource": "MemoryDiagnostics-Results",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "memory.crashes",
+            "stableId": "memory",
+            "model": null,
+            "value": 2,
+            "unit": "pantallazos",
+            "limit": ">= 2",
+            "status": "Warning",
+            "reason": null,
+            "explanation": "memory.crashes = 2 pantallazos; límite: >= 2 (configuración); fuente: WER-SystemErrorReporting; no demuestran que falle la RAM; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo",
+            "dataSource": "WER-SystemErrorReporting",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "whea.47.count_1h",
+            "stableId": "memory",
+            "model": null,
+            "value": 5,
+            "unit": "eventos",
+            "limit": ">= 5",
+            "status": "Warning",
+            "reason": null,
+            "explanation": "whea.47.count_1h = 5 eventos; límite: >= 5 (configuración); fuente: WHEA-Logger; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "cpu",
+        "status": "Critical",
+        "read": 2,
+        "expected": 4,
+        "readings": [
+          {
+            "metric": "cpu.temperature",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NotSupported",
+            "explanation": "cpu.temperature: el hardware o el sistema no ofrece este dato; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "cpu.throttling",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "cpu.throttling: sin vigilancia en esta versión; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "whea.18.count",
+            "stableId": "cpu",
+            "model": null,
+            "value": 1,
+            "unit": "eventos",
+            "limit": "> 0",
+            "status": "Critical",
+            "reason": null,
+            "explanation": "whea.18.count = 1 eventos; límite: > 0 (configuración); fuente: WHEA-Logger; lo informa el procesador, pero la causa puede ser otra, como la RAM; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "whea.19.count_1h",
+            "stableId": "cpu",
+            "model": null,
+            "value": 5,
+            "unit": "eventos",
+            "limit": ">= 5",
+            "status": "Warning",
+            "reason": null,
+            "explanation": "whea.19.count_1h = 5 eventos; límite: >= 5 (configuración); fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "whea.17.count",
+            "stableId": "cpu",
+            "model": null,
+            "value": 1,
+            "unit": "eventos",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "network",
+        "status": "Warning",
+        "read": 2,
+        "expected": 2,
+        "readings": [
+          {
+            "metric": "network.connected",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 1,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "network.link_mbps",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 100,
+            "unit": "Mbps",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "network.speed_deficit_mbps",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 900.0,
+            "unit": "Mbps",
+            "limit": "> 0",
+            "status": "Warning",
+            "reason": null,
+            "explanation": "network.speed_deficit_mbps = 900 Mbps; límite: > 0 (configuración); fuente: NetAdapter; esperada: 1000 Mbps; negociada: 100 Mbps; revisa el cable, el transceptor o el puerto",
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "network.full_duplex",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 1,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "network.receive_errors",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 1,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "network.send_errors",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 2,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "network.receive_discards",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 3,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "network.send_discards",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 4,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "network.crc.growth",
+            "stableId": "RED-PRUEBA",
+            "model": null,
+            "value": 1.0,
+            "unit": null,
+            "limit": "> 0",
+            "status": "Warning",
+            "reason": null,
+            "explanation": "network.crc.growth = 1; límite: > 0 (configuración); fuente: NetAdapter; posible problema en el cable, el transceptor o el puerto",
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "battery",
+        "status": "Critical",
+        "read": 1,
+        "expected": 2,
+        "readings": [
+          {
+            "metric": "battery.health_percent",
+            "stableId": null,
+            "model": null,
+            "value": 40,
+            "unit": "%",
+            "limit": "< 80 / < 50",
+            "status": "Critical",
+            "reason": null,
+            "explanation": "battery.health_percent = 40 %; límite: < 50 (configuración); fuente: root\\WMI",
+            "dataSource": "root\\WMI",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "battery.cycles",
+            "stableId": null,
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "battery.cycles: no se pudo leer; fuente: root\\WMI",
+            "dataSource": "root\\WMI",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "gpu",
+        "status": "Critical",
+        "read": 6,
+        "expected": 7,
+        "readings": [
+          {
+            "metric": "gpu.temperature",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 101,
+            "unit": "°C",
+            "limit": ">= 90 / >= 100",
+            "status": "Critical",
+            "reason": null,
+            "explanation": "gpu.temperature = 101 °C; límite: >= 100 (fabricante); fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "gpu.power_watts",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 50,
+            "unit": "W",
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "gpu.clock_reasons",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 8,
+            "unit": null,
+            "limit": null,
+            "status": null,
+            "reason": null,
+            "explanation": null,
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "gpu.ecc.dbe",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 1,
+            "unit": "errores",
+            "limit": "> 0",
+            "status": "Critical",
+            "reason": null,
+            "explanation": "gpu.ecc.dbe = 1 errores; límite: > 0 (configuración); fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "gpu.ecc.sbe.growth",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 1.0,
+            "unit": null,
+            "limit": "> 0",
+            "status": "Warning",
+            "reason": null,
+            "explanation": "gpu.ecc.sbe.growth = 1; límite: > 0 (configuración); fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "gpu.retired_pages.growth",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "gpu.retired_pages.growth: no se pudo leer; fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "gpu.remapped_rows.growth",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 1.0,
+            "unit": null,
+            "limit": "> 0",
+            "status": "Warning",
+            "reason": null,
+            "explanation": "gpu.remapped_rows.growth = 1; límite: > 0 (configuración); fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "gpu.remap_pending",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 1,
+            "unit": null,
+            "limit": "> 0",
+            "status": "Warning",
+            "reason": null,
+            "explanation": "gpu.remap_pending = 1; límite: > 0 (fabricante); fuente: NVML; hay que reiniciar la GPU para aplicar la reasignación de memoria",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "gpu.remap_failed",
+            "stableId": "GPU-PRUEBA",
+            "model": "MODELO",
+            "value": 1,
+            "unit": null,
+            "limit": "> 0",
+            "status": "Critical",
+            "reason": null,
+            "explanation": "gpu.remap_failed = 1; límite: > 0 (fabricante); fuente: NVML; ejecuta el diagnóstico de NVIDIA: si confirma el fallo, es un criterio para sustituir la GPU",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "sensors",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 3,
+        "readings": [
+          {
+            "metric": "sensors.fans",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.fans: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "sensors.voltages",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.voltages: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          },
+          {
+            "metric": "sensors.board_temperature",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.board_temperature: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "disk",
+        "status": "Unknown",
+        "read": 1,
+        "expected": 2,
+        "readings": [
+          {
+            "metric": "disk.read",
+            "stableId": "MODELO:A",
+            "model": "MODELO",
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "disk.read: no se pudo leer; fuente: smartctl y Windows",
+            "dataSource": "smartctl y Windows",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "disk.windows_health",
+            "stableId": "MODELO:A",
+            "model": "MODELO",
+            "value": 0,
+            "unit": null,
+            "limit": ">= 1 / >= 2",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "MSFT_PhysicalDisk",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "machine",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "machine.type",
+            "stableId": "machine",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "VirtualMachine",
+            "explanation": "machine.type: el hardware de una máquina virtual no es real; fuente: Atalaya",
+            "dataSource": "Atalaya",
+            "timestamp": "2026-06-30T12:01:00+00:00"
+          }
+        ]
+      }
+    ],
+    "alerts": [
+      {
+        "id": 1,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.missing_modules",
+        "severity": "Warning",
+        "explanation": "memory.missing_modules = 1 módulos; límite: > 0 (configuración); fuente: SMBIOS"
+      },
+      {
+        "id": 2,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.missing_gb",
+        "severity": "Warning",
+        "explanation": "memory.missing_gb = 16 GB; límite: > 0 (configuración); fuente: SMBIOS"
+      },
+      {
+        "id": 3,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.test.failed",
+        "severity": "Critical",
+        "explanation": "memory.test.failed = 1; límite: > 0 (configuración); fuente: MemoryDiagnostics-Results; el último diagnóstico con resultado encontró errores"
+      },
+      {
+        "id": 4,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.crashes",
+        "severity": "Warning",
+        "explanation": "memory.crashes = 2 pantallazos; límite: >= 2 (configuración); fuente: WER-SystemErrorReporting; no demuestran que falle la RAM; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 5,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "whea.47.count_1h",
+        "severity": "Warning",
+        "explanation": "whea.47.count_1h = 5 eventos; límite: >= 5 (configuración); fuente: WHEA-Logger; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 6,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "cpu",
+        "stableId": "cpu",
+        "metric": "whea.18.count",
+        "severity": "Critical",
+        "explanation": "whea.18.count = 1 eventos; límite: > 0 (configuración); fuente: WHEA-Logger; lo informa el procesador, pero la causa puede ser otra, como la RAM; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 7,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "cpu",
+        "stableId": "cpu",
+        "metric": "whea.19.count_1h",
+        "severity": "Warning",
+        "explanation": "whea.19.count_1h = 5 eventos; límite: >= 5 (configuración); fuente: WHEA-Logger"
+      },
+      {
+        "id": 8,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "network",
+        "stableId": "RED-PRUEBA",
+        "metric": "network.speed_deficit_mbps",
+        "severity": "Warning",
+        "explanation": "network.speed_deficit_mbps = 900 Mbps; límite: > 0 (configuración); fuente: NetAdapter; esperada: 1000 Mbps; negociada: 100 Mbps; revisa el cable, el transceptor o el puerto"
+      },
+      {
+        "id": 9,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "network",
+        "stableId": "RED-PRUEBA",
+        "metric": "network.crc.growth",
+        "severity": "Warning",
+        "explanation": "network.crc.growth = 1; límite: > 0 (configuración); fuente: NetAdapter; posible problema en el cable, el transceptor o el puerto"
+      },
+      {
+        "id": 10,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "battery",
+        "stableId": null,
+        "metric": "battery.health_percent",
+        "severity": "Critical",
+        "explanation": "battery.health_percent = 40 %; límite: < 50 (configuración); fuente: root\\WMI"
+      },
+      {
+        "id": 11,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.temperature",
+        "severity": "Critical",
+        "explanation": "gpu.temperature = 101 °C; límite: >= 100 (fabricante); fuente: NVML"
+      },
+      {
+        "id": 12,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.ecc.dbe",
+        "severity": "Critical",
+        "explanation": "gpu.ecc.dbe = 1 errores; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 13,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.ecc.sbe.growth",
+        "severity": "Warning",
+        "explanation": "gpu.ecc.sbe.growth = 1; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 14,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remapped_rows.growth",
+        "severity": "Warning",
+        "explanation": "gpu.remapped_rows.growth = 1; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 15,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remap_pending",
+        "severity": "Warning",
+        "explanation": "gpu.remap_pending = 1; límite: > 0 (fabricante); fuente: NVML; hay que reiniciar la GPU para aplicar la reasignación de memoria"
+      },
+      {
+        "id": 16,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remap_failed",
+        "severity": "Critical",
+        "explanation": "gpu.remap_failed = 1; límite: > 0 (fabricante); fuente: NVML; ejecuta el diagnóstico de NVIDIA: si confirma el fallo, es un criterio para sustituir la GPU"
+      }
+    ]
+  },
+  {
+    "status": "Unknown",
+    "read": 1,
+    "expected": 19,
+    "timestamp": "2026-06-30T12:02:00+00:00",
+    "collectorVersion": "0.2.2",
+    "components": [
+      {
+        "name": "memory",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 5,
+        "readings": [
+          {
+            "metric": "memory.missing_modules",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.missing_modules: no se pudo leer; fuente: SMBIOS",
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          },
+          {
+            "metric": "memory.missing_gb",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.missing_gb: no se pudo leer; fuente: SMBIOS",
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          },
+          {
+            "metric": "memory.test.failed",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.test.failed: no se pudo leer; fuente: MemoryDiagnostics-Results",
+            "dataSource": "MemoryDiagnostics-Results",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          },
+          {
+            "metric": "memory.crashes",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.crashes: no se pudo leer; fuente: WER-SystemErrorReporting",
+            "dataSource": "WER-SystemErrorReporting",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          },
+          {
+            "metric": "whea.47.count_1h",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "whea.47.count_1h: no se pudo leer; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "cpu",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 5,
+        "readings": [
+          {
+            "metric": "cpu.temperature",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NotSupported",
+            "explanation": "cpu.temperature: el hardware o el sistema no ofrece este dato; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          },
+          {
+            "metric": "cpu.throttling",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "cpu.throttling: sin vigilancia en esta versión; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          },
+          {
+            "metric": "whea.18.count",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "whea.18.count: no se pudo leer; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          },
+          {
+            "metric": "whea.19.count_1h",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "whea.19.count_1h: no se pudo leer; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          },
+          {
+            "metric": "events.subscription",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "events.subscription: no se pudo leer; fuente: suscripción a eventos",
+            "dataSource": "suscripción a eventos",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "network",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "network.read",
+            "stableId": null,
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "network.read: no se pudo leer; fuente: NetAdapter",
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "battery",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "battery.read",
+            "stableId": null,
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "battery.read: no se pudo leer; fuente: root\\WMI",
+            "dataSource": "root\\WMI",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "gpu",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "gpu.read",
+            "stableId": null,
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "gpu.read: no se pudo leer; fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "sensors",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 3,
+        "readings": [
+          {
+            "metric": "sensors.fans",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.fans: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          },
+          {
+            "metric": "sensors.voltages",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.voltages: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          },
+          {
+            "metric": "sensors.board_temperature",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.board_temperature: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "disk",
+        "status": "Unknown",
+        "read": 1,
+        "expected": 2,
+        "readings": [
+          {
+            "metric": "disk.read",
+            "stableId": "MODELO:A",
+            "model": "MODELO",
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "disk.read: no se pudo leer; fuente: smartctl y Windows",
+            "dataSource": "smartctl y Windows",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "disk.windows_health",
+            "stableId": "MODELO:A",
+            "model": "MODELO",
+            "value": 0,
+            "unit": null,
+            "limit": ">= 1 / >= 2",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "MSFT_PhysicalDisk",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "machine",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "machine.type",
+            "stableId": "machine",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "machine.type: no se pudo leer; fuente: Atalaya",
+            "dataSource": "Atalaya",
+            "timestamp": "2026-06-30T12:02:00+00:00"
+          }
+        ]
+      }
+    ],
+    "alerts": [
+      {
+        "id": 1,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.missing_modules",
+        "severity": "Warning",
+        "explanation": "memory.missing_modules = 1 módulos; límite: > 0 (configuración); fuente: SMBIOS"
+      },
+      {
+        "id": 2,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.missing_gb",
+        "severity": "Warning",
+        "explanation": "memory.missing_gb = 16 GB; límite: > 0 (configuración); fuente: SMBIOS"
+      },
+      {
+        "id": 3,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.test.failed",
+        "severity": "Critical",
+        "explanation": "memory.test.failed = 1; límite: > 0 (configuración); fuente: MemoryDiagnostics-Results; el último diagnóstico con resultado encontró errores"
+      },
+      {
+        "id": 4,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.crashes",
+        "severity": "Warning",
+        "explanation": "memory.crashes = 2 pantallazos; límite: >= 2 (configuración); fuente: WER-SystemErrorReporting; no demuestran que falle la RAM; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 5,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "whea.47.count_1h",
+        "severity": "Warning",
+        "explanation": "whea.47.count_1h = 5 eventos; límite: >= 5 (configuración); fuente: WHEA-Logger; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 6,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "cpu",
+        "stableId": "cpu",
+        "metric": "whea.18.count",
+        "severity": "Critical",
+        "explanation": "whea.18.count = 1 eventos; límite: > 0 (configuración); fuente: WHEA-Logger; lo informa el procesador, pero la causa puede ser otra, como la RAM; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 7,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "cpu",
+        "stableId": "cpu",
+        "metric": "whea.19.count_1h",
+        "severity": "Warning",
+        "explanation": "whea.19.count_1h = 5 eventos; límite: >= 5 (configuración); fuente: WHEA-Logger"
+      },
+      {
+        "id": 8,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "network",
+        "stableId": "RED-PRUEBA",
+        "metric": "network.speed_deficit_mbps",
+        "severity": "Warning",
+        "explanation": "network.speed_deficit_mbps = 900 Mbps; límite: > 0 (configuración); fuente: NetAdapter; esperada: 1000 Mbps; negociada: 100 Mbps; revisa el cable, el transceptor o el puerto"
+      },
+      {
+        "id": 9,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "network",
+        "stableId": "RED-PRUEBA",
+        "metric": "network.crc.growth",
+        "severity": "Warning",
+        "explanation": "network.crc.growth = 1; límite: > 0 (configuración); fuente: NetAdapter; posible problema en el cable, el transceptor o el puerto"
+      },
+      {
+        "id": 10,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "battery",
+        "stableId": null,
+        "metric": "battery.health_percent",
+        "severity": "Critical",
+        "explanation": "battery.health_percent = 40 %; límite: < 50 (configuración); fuente: root\\WMI"
+      },
+      {
+        "id": 11,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.temperature",
+        "severity": "Critical",
+        "explanation": "gpu.temperature = 101 °C; límite: >= 100 (fabricante); fuente: NVML"
+      },
+      {
+        "id": 12,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.ecc.dbe",
+        "severity": "Critical",
+        "explanation": "gpu.ecc.dbe = 1 errores; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 13,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.ecc.sbe.growth",
+        "severity": "Warning",
+        "explanation": "gpu.ecc.sbe.growth = 1; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 14,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remapped_rows.growth",
+        "severity": "Warning",
+        "explanation": "gpu.remapped_rows.growth = 1; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 15,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remap_pending",
+        "severity": "Warning",
+        "explanation": "gpu.remap_pending = 1; límite: > 0 (fabricante); fuente: NVML; hay que reiniciar la GPU para aplicar la reasignación de memoria"
+      },
+      {
+        "id": 16,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remap_failed",
+        "severity": "Critical",
+        "explanation": "gpu.remap_failed = 1; límite: > 0 (fabricante); fuente: NVML; ejecuta el diagnóstico de NVIDIA: si confirma el fallo, es un criterio para sustituir la GPU"
+      }
+    ]
+  },
+  {
+    "status": "Unknown",
+    "read": 1,
+    "expected": 19,
+    "timestamp": "2026-06-30T12:03:00+00:00",
+    "collectorVersion": "0.2.2",
+    "components": [
+      {
+        "name": "memory",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 5,
+        "readings": [
+          {
+            "metric": "memory.missing_modules",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.missing_modules: no se pudo leer; fuente: SMBIOS",
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          },
+          {
+            "metric": "memory.missing_gb",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.missing_gb: no se pudo leer; fuente: SMBIOS",
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          },
+          {
+            "metric": "memory.test.failed",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.test.failed: no se pudo leer; fuente: MemoryDiagnostics-Results",
+            "dataSource": "MemoryDiagnostics-Results",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          },
+          {
+            "metric": "memory.crashes",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.crashes: no se pudo leer; fuente: WER-SystemErrorReporting",
+            "dataSource": "WER-SystemErrorReporting",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          },
+          {
+            "metric": "whea.47.count_1h",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "whea.47.count_1h: no se pudo leer; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "cpu",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 5,
+        "readings": [
+          {
+            "metric": "cpu.temperature",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NotSupported",
+            "explanation": "cpu.temperature: el hardware o el sistema no ofrece este dato; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          },
+          {
+            "metric": "cpu.throttling",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "cpu.throttling: sin vigilancia en esta versión; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          },
+          {
+            "metric": "whea.18.count",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "whea.18.count: no se pudo leer; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          },
+          {
+            "metric": "whea.19.count_1h",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "whea.19.count_1h: no se pudo leer; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          },
+          {
+            "metric": "events.subscription",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "events.subscription: no se pudo leer; fuente: suscripción a eventos",
+            "dataSource": "suscripción a eventos",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "network",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "network.read",
+            "stableId": null,
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "network.read: no se pudo leer; fuente: NetAdapter",
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "battery",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "battery.read",
+            "stableId": null,
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "battery.read: no se pudo leer; fuente: root\\WMI",
+            "dataSource": "root\\WMI",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "gpu",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "gpu.read",
+            "stableId": null,
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "gpu.read: no se pudo leer; fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "sensors",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 3,
+        "readings": [
+          {
+            "metric": "sensors.fans",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.fans: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          },
+          {
+            "metric": "sensors.voltages",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.voltages: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          },
+          {
+            "metric": "sensors.board_temperature",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.board_temperature: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "disk",
+        "status": "Unknown",
+        "read": 1,
+        "expected": 2,
+        "readings": [
+          {
+            "metric": "disk.read",
+            "stableId": "MODELO:A",
+            "model": "MODELO",
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "disk.read: no se pudo leer; fuente: smartctl y Windows",
+            "dataSource": "smartctl y Windows",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "disk.windows_health",
+            "stableId": "MODELO:A",
+            "model": "MODELO",
+            "value": 0,
+            "unit": null,
+            "limit": ">= 1 / >= 2",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "MSFT_PhysicalDisk",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "machine",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "machine.type",
+            "stableId": "machine",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "machine.type: no se pudo leer; fuente: Atalaya",
+            "dataSource": "Atalaya",
+            "timestamp": "2026-06-30T12:03:00+00:00"
+          }
+        ]
+      }
+    ],
+    "alerts": [
+      {
+        "id": 1,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.missing_modules",
+        "severity": "Warning",
+        "explanation": "memory.missing_modules = 1 módulos; límite: > 0 (configuración); fuente: SMBIOS"
+      },
+      {
+        "id": 2,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.missing_gb",
+        "severity": "Warning",
+        "explanation": "memory.missing_gb = 16 GB; límite: > 0 (configuración); fuente: SMBIOS"
+      },
+      {
+        "id": 3,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.test.failed",
+        "severity": "Critical",
+        "explanation": "memory.test.failed = 1; límite: > 0 (configuración); fuente: MemoryDiagnostics-Results; el último diagnóstico con resultado encontró errores"
+      },
+      {
+        "id": 4,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.crashes",
+        "severity": "Warning",
+        "explanation": "memory.crashes = 2 pantallazos; límite: >= 2 (configuración); fuente: WER-SystemErrorReporting; no demuestran que falle la RAM; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 5,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "whea.47.count_1h",
+        "severity": "Warning",
+        "explanation": "whea.47.count_1h = 5 eventos; límite: >= 5 (configuración); fuente: WHEA-Logger; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 6,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "cpu",
+        "stableId": "cpu",
+        "metric": "whea.18.count",
+        "severity": "Critical",
+        "explanation": "whea.18.count = 1 eventos; límite: > 0 (configuración); fuente: WHEA-Logger; lo informa el procesador, pero la causa puede ser otra, como la RAM; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 7,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "cpu",
+        "stableId": "cpu",
+        "metric": "whea.19.count_1h",
+        "severity": "Warning",
+        "explanation": "whea.19.count_1h = 5 eventos; límite: >= 5 (configuración); fuente: WHEA-Logger"
+      },
+      {
+        "id": 8,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "network",
+        "stableId": "RED-PRUEBA",
+        "metric": "network.speed_deficit_mbps",
+        "severity": "Warning",
+        "explanation": "network.speed_deficit_mbps = 900 Mbps; límite: > 0 (configuración); fuente: NetAdapter; esperada: 1000 Mbps; negociada: 100 Mbps; revisa el cable, el transceptor o el puerto"
+      },
+      {
+        "id": 9,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "network",
+        "stableId": "RED-PRUEBA",
+        "metric": "network.crc.growth",
+        "severity": "Warning",
+        "explanation": "network.crc.growth = 1; límite: > 0 (configuración); fuente: NetAdapter; posible problema en el cable, el transceptor o el puerto"
+      },
+      {
+        "id": 10,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "battery",
+        "stableId": null,
+        "metric": "battery.health_percent",
+        "severity": "Critical",
+        "explanation": "battery.health_percent = 40 %; límite: < 50 (configuración); fuente: root\\WMI"
+      },
+      {
+        "id": 11,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.temperature",
+        "severity": "Critical",
+        "explanation": "gpu.temperature = 101 °C; límite: >= 100 (fabricante); fuente: NVML"
+      },
+      {
+        "id": 12,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.ecc.dbe",
+        "severity": "Critical",
+        "explanation": "gpu.ecc.dbe = 1 errores; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 13,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.ecc.sbe.growth",
+        "severity": "Warning",
+        "explanation": "gpu.ecc.sbe.growth = 1; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 14,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remapped_rows.growth",
+        "severity": "Warning",
+        "explanation": "gpu.remapped_rows.growth = 1; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 15,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remap_pending",
+        "severity": "Warning",
+        "explanation": "gpu.remap_pending = 1; límite: > 0 (fabricante); fuente: NVML; hay que reiniciar la GPU para aplicar la reasignación de memoria"
+      },
+      {
+        "id": 16,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remap_failed",
+        "severity": "Critical",
+        "explanation": "gpu.remap_failed = 1; límite: > 0 (fabricante); fuente: NVML; ejecuta el diagnóstico de NVIDIA: si confirma el fallo, es un criterio para sustituir la GPU"
+      },
+      {
+        "id": 17,
+        "time": "2026-06-30T12:03:00+00:00",
+        "component": "machine",
+        "stableId": "machine",
+        "metric": "machine.type",
+        "severity": "Unknown",
+        "explanation": "machine.type: no se pudo leer; fuente: Atalaya"
+      }
+    ]
+  },
+  {
+    "status": "Unknown",
+    "read": 1,
+    "expected": 19,
+    "timestamp": "2026-06-30T12:04:00+00:00",
+    "collectorVersion": "0.2.2",
+    "components": [
+      {
+        "name": "memory",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 5,
+        "readings": [
+          {
+            "metric": "memory.missing_modules",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.missing_modules: no se pudo leer; fuente: SMBIOS",
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          },
+          {
+            "metric": "memory.missing_gb",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.missing_gb: no se pudo leer; fuente: SMBIOS",
+            "dataSource": "SMBIOS",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          },
+          {
+            "metric": "memory.test.failed",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.test.failed: no se pudo leer; fuente: MemoryDiagnostics-Results",
+            "dataSource": "MemoryDiagnostics-Results",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          },
+          {
+            "metric": "memory.crashes",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "memory.crashes: no se pudo leer; fuente: WER-SystemErrorReporting",
+            "dataSource": "WER-SystemErrorReporting",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          },
+          {
+            "metric": "whea.47.count_1h",
+            "stableId": "memory",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "whea.47.count_1h: no se pudo leer; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "cpu",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 5,
+        "readings": [
+          {
+            "metric": "cpu.temperature",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NotSupported",
+            "explanation": "cpu.temperature: el hardware o el sistema no ofrece este dato; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          },
+          {
+            "metric": "cpu.throttling",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "cpu.throttling: sin vigilancia en esta versión; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          },
+          {
+            "metric": "whea.18.count",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "whea.18.count: no se pudo leer; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          },
+          {
+            "metric": "whea.19.count_1h",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "whea.19.count_1h: no se pudo leer; fuente: WHEA-Logger",
+            "dataSource": "WHEA-Logger",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          },
+          {
+            "metric": "events.subscription",
+            "stableId": "cpu",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "events.subscription: no se pudo leer; fuente: suscripción a eventos",
+            "dataSource": "suscripción a eventos",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "network",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "network.read",
+            "stableId": null,
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "network.read: no se pudo leer; fuente: NetAdapter",
+            "dataSource": "NetAdapter",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "battery",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "battery.read",
+            "stableId": null,
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "battery.read: no se pudo leer; fuente: root\\WMI",
+            "dataSource": "root\\WMI",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "gpu",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "gpu.read",
+            "stableId": null,
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "gpu.read: no se pudo leer; fuente: NVML",
+            "dataSource": "NVML",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "sensors",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 3,
+        "readings": [
+          {
+            "metric": "sensors.fans",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.fans: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          },
+          {
+            "metric": "sensors.voltages",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.voltages: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          },
+          {
+            "metric": "sensors.board_temperature",
+            "stableId": "sensors",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "NoReader",
+            "explanation": "sensors.board_temperature: sin vigilancia en esta versión; fuente: sin lector",
+            "dataSource": "sin lector",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "disk",
+        "status": "Unknown",
+        "read": 1,
+        "expected": 2,
+        "readings": [
+          {
+            "metric": "disk.read",
+            "stableId": "MODELO:A",
+            "model": "MODELO",
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "disk.read: no se pudo leer; fuente: smartctl y Windows",
+            "dataSource": "smartctl y Windows",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          },
+          {
+            "metric": "disk.windows_health",
+            "stableId": "MODELO:A",
+            "model": "MODELO",
+            "value": 0,
+            "unit": null,
+            "limit": ">= 1 / >= 2",
+            "status": "Ok",
+            "reason": null,
+            "explanation": null,
+            "dataSource": "MSFT_PhysicalDisk",
+            "timestamp": "2026-06-30T12:00:00+00:00"
+          }
+        ]
+      },
+      {
+        "name": "machine",
+        "status": "Unknown",
+        "read": 0,
+        "expected": 1,
+        "readings": [
+          {
+            "metric": "machine.type",
+            "stableId": "machine",
+            "model": null,
+            "value": null,
+            "unit": null,
+            "limit": null,
+            "status": "Unknown",
+            "reason": "ReadFailed",
+            "explanation": "machine.type: no se pudo leer; fuente: Atalaya",
+            "dataSource": "Atalaya",
+            "timestamp": "2026-06-30T12:04:00+00:00"
+          }
+        ]
+      }
+    ],
+    "alerts": [
+      {
+        "id": 1,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.missing_modules",
+        "severity": "Warning",
+        "explanation": "memory.missing_modules = 1 módulos; límite: > 0 (configuración); fuente: SMBIOS"
+      },
+      {
+        "id": 2,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.missing_gb",
+        "severity": "Warning",
+        "explanation": "memory.missing_gb = 16 GB; límite: > 0 (configuración); fuente: SMBIOS"
+      },
+      {
+        "id": 3,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.test.failed",
+        "severity": "Critical",
+        "explanation": "memory.test.failed = 1; límite: > 0 (configuración); fuente: MemoryDiagnostics-Results; el último diagnóstico con resultado encontró errores"
+      },
+      {
+        "id": 4,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.crashes",
+        "severity": "Warning",
+        "explanation": "memory.crashes = 2 pantallazos; límite: >= 2 (configuración); fuente: WER-SystemErrorReporting; no demuestran que falle la RAM; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 5,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "whea.47.count_1h",
+        "severity": "Warning",
+        "explanation": "whea.47.count_1h = 5 eventos; límite: >= 5 (configuración); fuente: WHEA-Logger; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 6,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "cpu",
+        "stableId": "cpu",
+        "metric": "whea.18.count",
+        "severity": "Critical",
+        "explanation": "whea.18.count = 1 eventos; límite: > 0 (configuración); fuente: WHEA-Logger; lo informa el procesador, pero la causa puede ser otra, como la RAM; se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo"
+      },
+      {
+        "id": 7,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "cpu",
+        "stableId": "cpu",
+        "metric": "whea.19.count_1h",
+        "severity": "Warning",
+        "explanation": "whea.19.count_1h = 5 eventos; límite: >= 5 (configuración); fuente: WHEA-Logger"
+      },
+      {
+        "id": 8,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "network",
+        "stableId": "RED-PRUEBA",
+        "metric": "network.speed_deficit_mbps",
+        "severity": "Warning",
+        "explanation": "network.speed_deficit_mbps = 900 Mbps; límite: > 0 (configuración); fuente: NetAdapter; esperada: 1000 Mbps; negociada: 100 Mbps; revisa el cable, el transceptor o el puerto"
+      },
+      {
+        "id": 9,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "network",
+        "stableId": "RED-PRUEBA",
+        "metric": "network.crc.growth",
+        "severity": "Warning",
+        "explanation": "network.crc.growth = 1; límite: > 0 (configuración); fuente: NetAdapter; posible problema en el cable, el transceptor o el puerto"
+      },
+      {
+        "id": 10,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "battery",
+        "stableId": null,
+        "metric": "battery.health_percent",
+        "severity": "Critical",
+        "explanation": "battery.health_percent = 40 %; límite: < 50 (configuración); fuente: root\\WMI"
+      },
+      {
+        "id": 11,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.temperature",
+        "severity": "Critical",
+        "explanation": "gpu.temperature = 101 °C; límite: >= 100 (fabricante); fuente: NVML"
+      },
+      {
+        "id": 12,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.ecc.dbe",
+        "severity": "Critical",
+        "explanation": "gpu.ecc.dbe = 1 errores; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 13,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.ecc.sbe.growth",
+        "severity": "Warning",
+        "explanation": "gpu.ecc.sbe.growth = 1; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 14,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remapped_rows.growth",
+        "severity": "Warning",
+        "explanation": "gpu.remapped_rows.growth = 1; límite: > 0 (configuración); fuente: NVML"
+      },
+      {
+        "id": 15,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remap_pending",
+        "severity": "Warning",
+        "explanation": "gpu.remap_pending = 1; límite: > 0 (fabricante); fuente: NVML; hay que reiniciar la GPU para aplicar la reasignación de memoria"
+      },
+      {
+        "id": 16,
+        "time": "2026-06-30T12:01:00+00:00",
+        "component": "gpu",
+        "stableId": "GPU-PRUEBA",
+        "metric": "gpu.remap_failed",
+        "severity": "Critical",
+        "explanation": "gpu.remap_failed = 1; límite: > 0 (fabricante); fuente: NVML; ejecuta el diagnóstico de NVIDIA: si confirma el fallo, es un criterio para sustituir la GPU"
+      },
+      {
+        "id": 17,
+        "time": "2026-06-30T12:03:00+00:00",
+        "component": "machine",
+        "stableId": "machine",
+        "metric": "machine.type",
+        "severity": "Unknown",
+        "explanation": "machine.type: no se pudo leer; fuente: Atalaya"
+      },
+      {
+        "id": 18,
+        "time": "2026-06-30T12:04:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.missing_modules",
+        "severity": "Unknown",
+        "explanation": "memory.missing_modules: no se pudo leer; fuente: SMBIOS"
+      },
+      {
+        "id": 19,
+        "time": "2026-06-30T12:04:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.missing_gb",
+        "severity": "Unknown",
+        "explanation": "memory.missing_gb: no se pudo leer; fuente: SMBIOS"
+      },
+      {
+        "id": 20,
+        "time": "2026-06-30T12:04:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.test.failed",
+        "severity": "Unknown",
+        "explanation": "memory.test.failed: no se pudo leer; fuente: MemoryDiagnostics-Results"
+      },
+      {
+        "id": 21,
+        "time": "2026-06-30T12:04:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "memory.crashes",
+        "severity": "Unknown",
+        "explanation": "memory.crashes: no se pudo leer; fuente: WER-SystemErrorReporting"
+      },
+      {
+        "id": 22,
+        "time": "2026-06-30T12:04:00+00:00",
+        "component": "memory",
+        "stableId": "memory",
+        "metric": "whea.47.count_1h",
+        "severity": "Unknown",
+        "explanation": "whea.47.count_1h: no se pudo leer; fuente: WHEA-Logger"
+      },
+      {
+        "id": 23,
+        "time": "2026-06-30T12:04:00+00:00",
+        "component": "cpu",
+        "stableId": "cpu",
+        "metric": "whea.18.count",
+        "severity": "Unknown",
+        "explanation": "whea.18.count: no se pudo leer; fuente: WHEA-Logger"
+      },
+      {
+        "id": 24,
+        "time": "2026-06-30T12:04:00+00:00",
+        "component": "cpu",
+        "stableId": "cpu",
+        "metric": "whea.19.count_1h",
+        "severity": "Unknown",
+        "explanation": "whea.19.count_1h: no se pudo leer; fuente: WHEA-Logger"
+      },
+      {
+        "id": 25,
+        "time": "2026-06-30T12:04:00+00:00",
+        "component": "network",
+        "stableId": null,
+        "metric": "network.read",
+        "severity": "Unknown",
+        "explanation": "network.read: no se pudo leer; fuente: NetAdapter"
+      },
+      {
+        "id": 26,
+        "time": "2026-06-30T12:04:00+00:00",
+        "component": "battery",
+        "stableId": null,
+        "metric": "battery.read",
+        "severity": "Unknown",
+        "explanation": "battery.read: no se pudo leer; fuente: root\\WMI"
+      },
+      {
+        "id": 27,
+        "time": "2026-06-30T12:04:00+00:00",
+        "component": "gpu",
+        "stableId": null,
+        "metric": "gpu.read",
+        "severity": "Unknown",
+        "explanation": "gpu.read: no se pudo leer; fuente: NVML"
+      },
+      {
+        "id": 28,
+        "time": "2026-06-30T12:04:00+00:00",
+        "component": "cpu",
+        "stableId": "cpu",
+        "metric": "events.subscription",
+        "severity": "Unknown",
+        "explanation": "events.subscription: no se pudo leer; fuente: suscripción a eventos"
+      }
+    ]
+  }
+]

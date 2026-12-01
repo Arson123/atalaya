@@ -16,6 +16,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <None Include="..\..\config\atalaya.json" Link="atalaya.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="windows-0.2.2.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
