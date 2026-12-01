@@ -37,7 +37,7 @@ public sealed class WindowsRulesTests : IDisposable
         using var history = new HistoryStore(Path.Combine(_directory, "history.db"));
         var cycle = new CollectorCycle(
             config, history, smartPath, Path.Combine(_directory, "logs"), "0.2.2",
-            (name, _) => Task.FromResult(plugins.GetValueOrDefault(name)));
+            new WindowsRules(config, history, "0.2.2"), (name, _) => Task.FromResult(plugins.GetValueOrDefault(name)));
 
         var snapshots = new JsonArray();
         async Task Run(double minutes, bool subscribed = true)

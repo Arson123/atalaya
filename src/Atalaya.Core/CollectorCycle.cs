@@ -14,6 +14,7 @@ public static class PluginNames
 public sealed record GpuPluginResult(IReadOnlyList<GpuInput>? Nvidia, int Others);
 
 /// <summary>Coordina los lectores, las reglas, el historial y las alertas. No admite llamadas simultáneas.</summary>
+/// <param name="rules">Lectores y reglas del sistema operativo.</param>
 /// <param name="runPlugin">Ejecuta un lector aislado y devuelve su salida, o null si falla.</param>
 public sealed class CollectorCycle(
     AtalayaConfig config,
@@ -21,6 +22,7 @@ public sealed class CollectorCycle(
     string smartReportPath,
     string logDirectory,
     string collectorVersion,
+    ISystemRules rules,
     Func<string, CancellationToken, Task<string?>> runPlugin)
 {
     private const string LastReportSetting = "smart.last_report";
@@ -30,6 +32,7 @@ public sealed class CollectorCycle(
 
     private static readonly Indicator Recovered = new(HealthStatus.Ok);
 
+    private readonly PluginReader _plugins = new(runPlugin);
     private readonly DiskTracker _disks = new(config, history, collectorVersion);
     private readonly Dictionary<(string Id, string Metric), Indicator> _logged = [];
     private IReadOnlyList<Reading> _diskReadings = [];
@@ -43,26 +46,24 @@ public sealed class CollectorCycle(
         cancellationToken.ThrowIfCancellationRequested();
 
         // Los lectores son independientes; solo las reglas y el historial se procesan en orden.
-        var machineTask = RunAsync<bool?>(PluginNames.Machine, cancellationToken);
-        var memoryTask = RunAsync<MemoryInput>(PluginNames.Memory, cancellationToken);
-        var networkTask = RunAsync<List<NetworkAdapterInput>>(PluginNames.Network, cancellationToken);
-        var batteryTask = RunAsync<List<BatteryInput>>(PluginNames.Battery, cancellationToken);
-        var gpuTask = RunAsync<GpuPluginResult>(PluginNames.Gpu, cancellationToken);
-        await Task.WhenAll(machineTask, memoryTask, networkTask, batteryTask, gpuTask);
+        var machineTask = _plugins.ReadAsync<bool?>(PluginNames.Machine, cancellationToken);
+        var systemTask = rules.ReadAsync(_plugins, cancellationToken);
+        var networkTask = _plugins.ReadAsync<List<NetworkAdapterInput>>(PluginNames.Network, cancellationToken);
+        var batteryTask = _plugins.ReadAsync<List<BatteryInput>>(PluginNames.Battery, cancellationToken);
+        var gpuTask = _plugins.ReadAsync<GpuPluginResult>(PluginNames.Gpu, cancellationToken);
+        await Task.WhenAll(machineTask, systemTask, networkTask, batteryTask, gpuTask);
 
-        var memory = EventHistory.Merge(
-            (await memoryTask)?.Value ?? new MemoryInput(null, null, null, null, null, null), history);
+        var system = (await systemTask)(now);
         var gpu = (await gpuTask)?.Value;
 
         var readings = new List<Reading>();
-        readings.AddRange(MemoryEvaluator.Evaluate(memory, now, collectorVersion, config));
-        readings.AddRange(CpuEvaluator.Evaluate(memory.WheaEvents, now, collectorVersion, config));
+        readings.AddRange(system.MemoryAndCpu);
         readings.AddRange(NetworkEvaluator.Evaluate(
             (await networkTask)?.Value, now, collectorVersion, config, history));
         readings.AddRange(BatteryEvaluator.Evaluate((await batteryTask)?.Value, now, collectorVersion, config));
         readings.AddRange(GpuEvaluator.Evaluate(
             gpu?.Nvidia, gpu?.Others ?? 0, now, collectorVersion, config, history));
-        readings.AddRange(SensorEvaluator.Evaluate(now, collectorVersion));
+        readings.AddRange(system.Sensors);
         if (!isSubscribed)
         {
             readings.Add(Reading.Unknown(
@@ -101,7 +102,7 @@ public sealed class CollectorCycle(
             return (report.Time, false);
 
         // Windows solo consulta los discos cuando hay un informe nuevo, para reducir el riesgo de despertarlos.
-        var windows = (await RunAsync<List<WindowsDiskInput>>(PluginNames.Disks, cancellationToken))?.Value;
+        var windows = (await _plugins.ReadAsync<List<WindowsDiskInput>>(PluginNames.Disks, cancellationToken))?.Value;
         _diskReadings = _disks.Evaluate(report.Results, windows, report.Time);
         // Si falla la consulta a Windows, se repite en el siguiente ciclo.
         _diskReportTime = windows is null ? null : report.Time;
@@ -116,19 +117,6 @@ public sealed class CollectorCycle(
         }
 
         return (report.Time, isNew);
-    }
-
-    private async Task<PluginOutput<T>?> RunAsync<T>(string name, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await runPlugin(name, cancellationToken) is { } json ? PluginOutput.Parse<T>(json) : null;
-        }
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            // Un fallo en un lector, sea cual sea, no debe detener a los demás; sus datos salen en Unknown.
-            return null;
-        }
     }
 
     private void ProcessAlerts(IReadOnlyList<Reading> readings, DateTimeOffset diskTime, bool isNewDiskData)

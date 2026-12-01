@@ -1,0 +1,24 @@
+namespace Atalaya.Core;
+
+public sealed class WindowsRules(AtalayaConfig config, HistoryStore history, string collectorVersion) : ISystemRules
+{
+    internal static readonly string[] RequiredMetrics =
+        [.. CpuEvaluator.RequiredMetrics, .. MemoryEvaluator.RequiredMetrics];
+
+    public async Task<Func<DateTimeOffset, SystemReadings>> ReadAsync(
+        PluginReader plugins, CancellationToken cancellationToken)
+    {
+        var output = await plugins.ReadAsync<MemoryInput>(PluginNames.Memory, cancellationToken);
+        return now =>
+        {
+            var memory = EventHistory.Merge(
+                output?.Value ?? new MemoryInput(null, null, null, null, null, null), history);
+            return new(
+                [
+                    .. MemoryEvaluator.Evaluate(memory, now, collectorVersion, config),
+                    .. CpuEvaluator.Evaluate(memory.WheaEvents, now, collectorVersion, config),
+                ],
+                SensorEvaluator.Evaluate(now, collectorVersion));
+        };
+    }
+}

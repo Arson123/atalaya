@@ -32,7 +32,7 @@ public sealed record MemoryInput(
     IReadOnlyList<DateTimeOffset>? Crashes,
     IReadOnlyList<WheaEvent>? WheaEvents);
 
-// shortcut: solo contempla las fuentes de Windows; separarlas al añadir Linux (etapa 2).
+/// <summary>Reglas de RAM para las fuentes de Windows.</summary>
 public sealed class MemoryEvaluator
 {
     internal static readonly string[] RequiredMetrics =

@@ -48,7 +48,8 @@ public sealed class CollectorCycleTests : IDisposable
     private (HistoryStore, CollectorCycle) Create()
     {
         var history = new HistoryStore(Path.Combine(_directory, "history.db"));
-        return (history, new CollectorCycle(Config, history, SmartPath, LogDirectory, "0.1.0", (name, _) =>
+        var rules = new WindowsRules(Config, history, "0.1.0");
+        return (history, new CollectorCycle(Config, history, SmartPath, LogDirectory, "0.1.0", rules, (name, _) =>
         {
             lock (_calls)
                 _calls.Add(name);
@@ -316,6 +317,25 @@ public sealed class CollectorCycleTests : IDisposable
         _plugins[PluginNames.Machine] = () => Output<bool?>(true);
 
         Assert.Equal(HealthStatus.Unknown, (await Run(31)).Status);
+    }
+
+    [Fact]
+    public async Task CA05_SystemAndCommonReaders_StartTogether()
+    {
+        var release = new TaskCompletionSource<string?>();
+        foreach (var name in _plugins.Keys)
+            _plugins[name] = () => release.Task;
+
+        var cycle = Run(0);
+        lock (_calls)
+        {
+            Assert.Equal(
+                [PluginNames.Battery, PluginNames.Gpu, PluginNames.Machine, PluginNames.Memory, PluginNames.Network],
+                _calls.Order(StringComparer.Ordinal));
+        }
+
+        release.SetResult(null);
+        Assert.Equal(HealthStatus.Unknown, (await cycle).Status);
     }
 
     [Fact]

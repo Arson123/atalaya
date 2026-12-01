@@ -67,7 +67,7 @@ public sealed record AtalayaConfig(
             return "thresholds no puede estar vacío.";
         string[] required =
         [
-            .. SmartctlEvaluator.RequiredMetrics, .. CpuEvaluator.RequiredMetrics, .. MemoryEvaluator.RequiredMetrics,
+            .. SmartctlEvaluator.RequiredMetrics, .. WindowsRules.RequiredMetrics,
             .. NetworkEvaluator.RequiredMetrics, .. BatteryEvaluator.RequiredMetrics, .. GpuEvaluator.RequiredMetrics,
             .. WindowsDiskEvaluator.RequiredMetrics,
         ];

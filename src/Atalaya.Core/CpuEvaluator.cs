@@ -1,6 +1,6 @@
 namespace Atalaya.Core;
 
-// shortcut: solo contempla las fuentes de Windows; separarlas al añadir Linux (etapa 2).
+/// <summary>Reglas de CPU para las fuentes de Windows.</summary>
 public static class CpuEvaluator
 {
     internal static readonly string[] RequiredMetrics = ["whea.18.count", "whea.19.count_1h"];
