@@ -1,0 +1,58 @@
+using System.Diagnostics;
+using Atalaya.Service.Linux;
+
+if (!OperatingSystem.IsLinux())
+{
+    Console.Error.WriteLine("Este programa solo funciona en Linux.");
+    return 2;
+}
+
+return args switch
+{
+    [] => await Service.RunCollectorAsync(),
+    ["--reader"] => await Service.RunReaderAsync(),
+    ["--plugin", var name] => Plugins.Run(name),
+    ["--status"] => await Status.ShowAsync(),
+    ["--usage"] => await Status.ShowUsageAsync(),
+    ["--memory-test", var result, var date] => AsServiceUser(() => AdminCommands.RegisterMemoryTest(result, date)),
+    ["--accept-memory"] => AsServiceUser(AdminCommands.AcceptMemory),
+    ["--missing-disks"] => AsServiceUser(AdminCommands.ShowMissingDisks),
+    ["--forget-disk", var id] => AsServiceUser(() => AdminCommands.ForgetDisk(id)),
+    _ => ShowUsage(),
+};
+
+// Los comandos que cambian el historial se ejecutan con la cuenta del servicio, para no cambiar sus permisos.
+int AsServiceUser(Func<int> command)
+{
+    if (Environment.UserName == LinuxPaths.ServiceUser)
+        return command();
+    if (Environment.UserName != "root")
+    {
+        Console.Error.WriteLine("Este comando necesita permisos de administrador: usa sudo.");
+        return 1;
+    }
+
+    using var process = Process.Start(new ProcessStartInfo(
+        "/usr/sbin/runuser", ["-u", LinuxPaths.ServiceUser, "--", Environment.ProcessPath!, .. args])
+    {
+        UseShellExecute = false,
+    })!;
+    process.WaitForExit();
+    return process.ExitCode;
+}
+
+static int ShowUsage()
+{
+    Console.Error.WriteLine(
+        """
+        Uso:
+          atalaya --status                                Muestra el estado del equipo.
+          atalaya --usage                                 Muestra el consumo de los servicios.
+        Comandos para administradores (con sudo):
+          atalaya --memory-test passed|failed AAAA-MM-DD  Registra el resultado de Memtest86+ o MemTest86.
+          atalaya --accept-memory                         Acepta los módulos de RAM actuales como referencia.
+          atalaya --missing-disks                         Muestra los discos conocidos que ya no están.
+          atalaya --forget-disk <ID>                      Deja de esperar un disco que se retiró.
+        """);
+    return 2;
+}

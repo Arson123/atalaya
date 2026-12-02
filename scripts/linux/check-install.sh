@@ -1,0 +1,46 @@
+#!/bin/bash
+# Comprueba una instalación real de Atalaya en una máquina de pruebas. Lo usa GitHub Actions; no hace falta en un equipo.
+# Debe ejecutarlo un usuario normal con sudo. Desinstala Atalaya al final.
+set -euo pipefail
+
+FAILED=0
+check() { if eval "$2"; then echo "OK    $1"; else echo "FALLO $1"; FAILED=1; fi; }
+wait_for() { for _ in $(seq 1 60); do if eval "$1"; then return 0; fi; sleep 2; done; return 1; }
+
+[ "$(id -u)" -ne 0 ] || { echo "Ejecútalo como usuario normal."; exit 1; }
+PUBLISHED="${1:?Indica la carpeta publicada}"
+
+check "el estado se puede leer como usuario normal" "wait_for 'atalaya --status >/tmp/estado.txt 2>&1'"
+check "el estado incluye la cobertura" "grep -q 'cobertura:' /tmp/estado.txt"
+cat /tmp/estado.txt
+
+check "el socket es de atalaya y solo sirve para conectarse" "[ \"\$(stat -c '%U %a' /run/atalaya/snapshot.sock)\" = 'atalaya 666' ]"
+check "el historial es solo de atalaya" "[ \"\$(sudo stat -c '%U %a' /var/lib/atalaya)\" = 'atalaya 700' ]"
+check "un usuario normal no puede leer el historial" "! cat /var/lib/atalaya/history.db >/dev/null 2>&1"
+check "el informe del lector solo lo lee el grupo atalaya" "[ \"\$(sudo stat -c '%U %G %a' /var/lib/atalaya-reader)\" = 'atalaya-reader atalaya 750' ]"
+check "el lector dejó su informe y el de SMART" "wait_for 'sudo test -s /var/lib/atalaya-reader/reader.json && sudo test -s /var/lib/atalaya-reader/smart.json'"
+check "solo root puede modificar el programa" "[ \"\$(stat -c '%U %a' /opt/atalaya/atalaya)\" = 'root 755' ]"
+
+MAIN="$(systemctl show -p MainPID --value atalaya.service)"
+READER="$(systemctl show -p MainPID --value atalaya-reader.service)"
+check "el servicio principal no tiene ningún permiso especial" "[ \"\$(ps -o user= -p $MAIN)\" = atalaya ] && grep -q '^CapEff:\s*0000000000000000$' /proc/$MAIN/status"
+# CAP_DAC_READ_SEARCH (2), CAP_SYS_RAWIO (17) y CAP_SYS_ADMIN (21).
+check "el lector solo tiene sus tres permisos" "[ \"\$(ps -o user= -p $READER)\" = atalaya-reader ] && grep -q '^CapEff:\s*0000000000220004$' /proc/$READER/status"
+grep -E '^Cap(Eff|Bnd|Amb):' "/proc/$READER/status" || true
+
+TODAY="$(date +%F)"
+check "un usuario normal no puede registrar pruebas de memoria" "! atalaya --memory-test passed $TODAY >/dev/null 2>&1"
+check "una fecha futura se rechaza" "! sudo atalaya --memory-test passed 2999-01-01 >/dev/null 2>&1"
+check "se registra una prueba de memoria" "sudo atalaya --memory-test passed $TODAY"
+check "el historial sigue siendo solo de atalaya" "[ -z \"\$(sudo find /var/lib/atalaya ! -user atalaya)\" ]"
+
+check "el servicio se reinicia tras un cierre forzado" "sudo systemctl kill -s KILL atalaya.service && sleep 15 && systemctl is-active --quiet atalaya.service && [ \"\$(systemctl show -p NRestarts --value atalaya.service)\" -ge 1 ]"
+check "tras el reinicio, el estado vuelve" "wait_for 'atalaya --status >/dev/null 2>&1'"
+atalaya --usage || true
+systemd-analyze security atalaya.service atalaya-reader.service --no-pager | tail -3 || true
+
+check "desinstalar conserva los datos" "sudo bash scripts/linux/uninstall.sh && sudo test -d /var/lib/atalaya && ! test -e /opt/atalaya && id atalaya >/dev/null"
+check "reinstalar conserva el historial" "sudo bash scripts/linux/install.sh $PUBLISHED && wait_for 'atalaya --status >/dev/null 2>&1'"
+check "borrar los datos deja el sistema limpio" "sudo bash scripts/linux/uninstall.sh --delete-data && ! sudo test -e /var/lib/atalaya && ! sudo test -e /etc/atalaya && ! id atalaya >/dev/null 2>&1 && ! id atalaya-reader >/dev/null 2>&1"
+
+[ "$FAILED" -eq 0 ] && echo "TODO CORRECTO" || { echo "HAY FALLOS"; exit 1; }

@@ -1,0 +1,16 @@
+namespace Atalaya.Service.Linux;
+
+/// <summary>Rutas que crea scripts/linux/install.sh. Solo root puede modificar el programa y la configuración.</summary>
+public static class LinuxPaths
+{
+    public const string ServiceUser = "atalaya";
+    public const string ReaderUser = "atalaya-reader";
+    public const string Program = "/opt/atalaya/atalaya";
+    public const string Config = "/etc/atalaya/atalaya.json";
+    public const string History = "/var/lib/atalaya/history.db";
+    public const string Logs = "/var/lib/atalaya/logs";
+    public const string SmartReport = "/var/lib/atalaya-reader/smart.json";
+    public const string ReaderReport = "/var/lib/atalaya-reader/reader.json";
+    public const string Socket = "/run/atalaya/snapshot.sock";
+    public const string Smartctl = "/usr/sbin/smartctl";
+}

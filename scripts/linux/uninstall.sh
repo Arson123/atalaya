@@ -1,0 +1,30 @@
+#!/bin/bash
+# Desinstala Atalaya para Linux. Necesita root.
+# Uso: sudo bash scripts/linux/uninstall.sh [--delete-data]
+# Sin --delete-data conserva la configuración, el historial y las cuentas, para poder reinstalar sin perder datos.
+set -euo pipefail
+
+fail() { echo "ERROR: $*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || fail "Necesita permisos de administrador: usa sudo."
+case "${1:-}" in
+    "") DELETE=0 ;;
+    --delete-data) DELETE=1 ;;
+    *) fail "Uso: sudo bash scripts/linux/uninstall.sh [--delete-data]" ;;
+esac
+
+systemctl disable --now atalaya.service atalaya-reader.service 2>/dev/null || true
+rm -f /etc/systemd/system/atalaya.service /etc/systemd/system/atalaya-reader.service
+systemctl daemon-reload
+if [ "$(readlink /usr/local/bin/atalaya 2>/dev/null)" = /opt/atalaya/atalaya ]; then rm -f /usr/local/bin/atalaya; fi
+rm -rf /opt/atalaya
+
+if [ "$DELETE" -eq 1 ]; then
+    rm -rf /etc/atalaya /var/lib/atalaya /var/lib/atalaya-reader
+    id atalaya-reader >/dev/null 2>&1 && userdel atalaya-reader
+    id atalaya >/dev/null 2>&1 && userdel atalaya
+    getent group atalaya >/dev/null && groupdel atalaya
+    echo "Atalaya desinstalado. Se borraron la configuración, el historial y las cuentas."
+else
+    echo "Atalaya desinstalado. Se conservan /etc/atalaya, /var/lib/atalaya y /var/lib/atalaya-reader."
+fi

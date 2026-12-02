@@ -27,3 +27,20 @@ jobs:
       # Muestra los mensajes de rasdaemon de esta máquina temporal, para comprobar su formato real.
       - run: journalctl --unit=rasdaemon.service --no-pager --output=short-iso
         if: always()
+
+  # Instala Atalaya de verdad, solo en esta máquina temporal, y comprueba cuentas, permisos, canal y reinicio.
+  instalacion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends smartmontools rasdaemon
+      - run: test "$(id -u)" -ne 0
+      - run: dotnet publish src/Atalaya.Service.Linux -c Release -r linux-x64 --self-contained -o publicado
+      - run: sudo bash scripts/linux/install.sh publicado
+      - run: bash scripts/linux/check-install.sh publicado
+      - run: sudo journalctl --unit=atalaya.service --unit=atalaya-reader.service --no-pager --output=short-iso | tail -60
+        if: always()

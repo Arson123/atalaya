@@ -1,0 +1,38 @@
+[Unit]
+Description=Atalaya: lector de SMART, SMBIOS y rasdaemon
+Documentation=https://github.com/Arson123/atalaya
+
+[Service]
+Type=exec
+ExecStart=/opt/atalaya/atalaya --reader
+User=atalaya-reader
+# El grupo permite que el servicio principal lea el informe, pero no modificarlo.
+Group=atalaya
+SupplementaryGroups=systemd-journal
+Restart=on-failure
+RestartSec=10
+StateDirectory=atalaya-reader
+StateDirectoryMode=0750
+# Solo los permisos necesarios: SMART de SATA (RAWIO), salud de NVMe (SYS_ADMIN) y la tabla SMBIOS (DAC_READ_SEARCH).
+CapabilityBoundingSet=CAP_SYS_RAWIO CAP_SYS_ADMIN CAP_DAC_READ_SEARCH
+AmbientCapabilities=CAP_SYS_RAWIO CAP_SYS_ADMIN CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
