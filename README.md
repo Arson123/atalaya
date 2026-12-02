@@ -30,7 +30,7 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 | Plataforma | Estado |
 |---|---|
 | Windows 11 x64 | En pruebas, en un solo PC |
-| Linux | **En desarrollo:** solo CPU y sensores, probados con datos simulados. [No se puede instalar](#linux-en-desarrollo) |
+| Linux | **En desarrollo:** CPU, sensores, RAM y errores Machine Check, probados con datos simulados. [No se puede instalar](#linux-en-desarrollo) |
 | macOS | Pendiente; la telemetría será más limitada |
 | Servidores con BMC | Pendiente |
 | Máquinas virtuales | Sin vigilancia del hardware; salen en Unknown. Falta probarlo en una máquina virtual real |
@@ -335,9 +335,11 @@ La configuración puede ser más estricta que los límites del fabricante, **per
 
 ## Linux (en desarrollo)
 
-**Todavía no hay un servicio, una ventana ni un instalador para Linux, así que no protege ningún equipo.** Los lectores y las reglas de CPU y sensores solo se han probado con datos simulados. Los lectores solo leen archivos de `/sys` y `/proc`: no abren programas, no cargan controladores y no cambian nada.
+**Todavía no hay un servicio, una ventana ni un instalador para Linux, así que no protege ningún equipo.** Los lectores y las reglas de CPU, sensores y RAM solo se han probado con datos simulados. Los lectores leen archivos de `/sys` y `/proc`, y solo consultan `systemctl` y `journalctl`: no cargan controladores ni cambian nada.
 
-La RAM y los errores Machine Check salen como «sin vigilancia». La RAM no puede salir en OK. Los discos, la batería, la GPU y la red todavía no tienen lectores en Linux.
+Los discos, la batería, la GPU y la red todavía no tienen lectores en Linux.
+
+### CPU y sensores
 
 | Dato | Resultado |
 |---|---|
@@ -365,7 +367,35 @@ La RAM y los errores Machine Check salen como «sin vigilancia». La RAM no pued
 - Los Ryzen no ofrecen el límite `max`, y solo algunos ofrecen `crit`. En los AMD anteriores, el sensor no tiene etiqueta y su valor es relativo. Por eso no cuenta como temperatura real, y la temperatura de la CPU sale en Unknown.
 - Si apagas un núcleo manualmente, Linux puede quitar su sensor y Atalaya lo mostrará en Unknown. Un sensor desactivado también sale en Unknown.
 
-Estas reglas se basan en la documentación y el código de Linux 6.8: [`hwmon`](https://www.kernel.org/doc/html/v6.8/hwmon/sysfs-interface.html), [`coretemp`](https://www.kernel.org/doc/html/v6.8/hwmon/coretemp.html), [`k10temp`](https://www.kernel.org/doc/html/v6.8/hwmon/k10temp.html) y [*throttling*](https://github.com/torvalds/linux/blob/v6.8/drivers/thermal/intel/therm_throt.c).
+### RAM y errores Machine Check
+
+| Dato | Resultado |
+|---|---|
+| Error de RAM no corregido (`ue_count` de EDAC) o error Machine Check no corregido | **Critical** durante `alertWindowDays` días |
+| 10 errores de RAM corregidos o más en 24 horas, por módulo o sin ubicación | **Warning** durante `alertWindowDays` días |
+| 5 errores Machine Check corregidos o más en 1 hora | **Warning** durante `alertWindowDays` días |
+| Faltan módulos o memoria respecto a la referencia | **Warning** |
+| No hay una prueba de memoria de los últimos `memoryTestValidDays` días | **Unknown** |
+| La última prueba con resultado encontró errores | **Critical** hasta que haya una prueba limpia posterior |
+| Contador ilegible, módulo o controlador de EDAC que desaparece, error Machine Check sin gravedad conocida o `rasdaemon` sin confirmar | **Unknown** |
+
+- **EDAC:** son los contadores de errores de RAM de Linux. Solo existen con RAM ECC y un controlador compatible. Si hay ECC, o no se puede confirmar que no lo hay, y faltan los contadores, sale como fallo. Si SMBIOS confirma que no hay ECC, se indica que no hay detección en tiempo real.
+- **Reinicios:** los contadores de EDAC empiezan en 0 al cargar su controlador. Por eso cuentan los errores de la primera lectura y los que aparecen tras un reinicio. Si Atalaya estuvo parado, todos los errores nuevos cuentan en su siguiente lectura.
+- **Ubicación:** se muestra la etiqueta del módulo. Si es una posición lógica (contiene `#`), se indica «ubicación física desconocida». **Atalaya no adivina qué ranura corresponde a cada contador.** Antes de cambiar un módulo, comprueba la etiqueta con el manual de la placa.
+- **Límite de errores corregidos:** 10 en 24 horas es el valor predeterminado de [`mcelog`](https://github.com/andikleen/mcelog/blob/master/mcelog.conf), pensado para DDR3 de servidor de 2009 y 2010. Se puede cambiar con `memory.ce_24h`. Los demás límites son `memory.ue`, `cpu.mce.uncorrected` y `cpu.mce.corrected_1h`.
+- **Pruebas de memoria:** Linux no recibe el resultado de Memtest86+ ni de MemTest86. Un administrador deberá registrarlo a mano, y la app indicará que se registró así. **Atalaya no puede comprobar que el resultado sea cierto.** El comando llegará con el servicio de Linux. Hasta entonces, la RAM no puede salir en OK.
+- **Errores Machine Check:** se leen los mensajes de `rasdaemon` en el registro del sistema, no su base de datos: según el código de su versión 0.8.0, bloquearla puede hacer que pierda errores. Solo cuentan los mensajes que el sistema marca como de `rasdaemon.service`, de `root` y de su salida. Se usa el código de estado del error, no su descripción. Aparecen en la CPU porque los informa el procesador, aunque la causa puede ser otra, como la RAM. No se asignan a ningún módulo.
+- **`rasdaemon` debe estar activo** y su arranque actual debe indicar que recibe los errores Machine Check. Si no, sale como fallo. Atalaya no lo instala ni cambia su configuración.
+
+> **⚠️ Antes de instalar `rasdaemon`:** según su configuración, puede dejar de usar zonas de la RAM con errores. La configuración de ejemplo de su versión 0.8.0 usa `PAGE_CE_ACTION="soft"`. Revisa la del paquete de tu distribución.
+
+**Limitaciones de la RAM y los errores Machine Check:**
+
+- Un error grave puede detener el equipo antes de que se guarde, por ejemplo con `panic_on_ue`.
+- Si el registro del sistema no se guarda en el disco, se pierde al reiniciar. Con muchos mensajes, `systemd` también puede descartar algunos.
+- Los módulos se identifican por su posición en EDAC. Si cambias uno, su alerta puede seguir hasta que pasen `alertWindowDays` días.
+
+Estas reglas se basan en la documentación y el código de Linux 6.8: [`hwmon`](https://www.kernel.org/doc/html/v6.8/hwmon/sysfs-interface.html), [`coretemp`](https://www.kernel.org/doc/html/v6.8/hwmon/coretemp.html), [`k10temp`](https://www.kernel.org/doc/html/v6.8/hwmon/k10temp.html) y [*throttling*](https://github.com/torvalds/linux/blob/v6.8/drivers/thermal/intel/therm_throt.c) y [EDAC](https://www.kernel.org/doc/html/v6.8/admin-guide/ras.html). También en el [código de `rasdaemon`](https://github.com/mchehab/rasdaemon) 0.8.0 y 1.0.1.
 
 ## Seguridad y privacidad
 
