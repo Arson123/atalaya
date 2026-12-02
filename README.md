@@ -30,7 +30,7 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 | Plataforma | Estado |
 |---|---|
 | Windows 11 x64 | En pruebas, en un solo PC |
-| Linux | **En desarrollo:** el servicio se puede [instalar desde el código](#instalar-en-linux) y se ha probado en máquinas virtuales de GitHub. Los lectores también se probaron en [un PC real sin instalar Linux](#prueba-en-un-pc-real). Todavía no hay ventana |
+| Linux | **En desarrollo:** el servicio se puede [instalar desde el código](#instalar-en-linux) y se ha probado en máquinas virtuales de GitHub. Los lectores también se probaron en [un PC real sin instalar Linux](#prueba-en-un-pc-real). La app de Linux solo se ha probado sin escritorio real |
 | macOS | Pendiente; la telemetría será más limitada |
 | Servidores con BMC | Pendiente |
 | Máquinas virtuales | Sin vigilancia del hardware; salen en Unknown. Falta probarlo en una máquina virtual real |
@@ -335,7 +335,7 @@ La configuración puede ser más estricta que los límites del fabricante, **per
 
 ## Linux (en desarrollo)
 
-**En pruebas.** El servicio se ha instalado y probado en máquinas virtuales con Ubuntu 24.04. Los lectores de CPU, sensores y RAM también se probaron una vez en un PC real, arrancando Ubuntu desde una memoria USB, pero **el servicio completo todavía no se ha instalado en un equipo real**. No hay ventana ni avisos en el escritorio: el estado se consulta con `atalaya --status`. Solo se ha probado Ubuntu 24.04 en x64.
+**En pruebas.** El servicio se ha instalado y probado en máquinas virtuales con Ubuntu 24.04. Los lectores de CPU, sensores y RAM también se probaron una vez en un PC real, arrancando Ubuntu desde una memoria USB, pero **el servicio completo todavía no se ha instalado en un equipo real**. La app de Linux solo se ha probado en una pantalla virtual, sin escritorio real. Solo se ha probado Ubuntu 24.04 en x64.
 
 ### Instalar en Linux
 
@@ -347,6 +347,7 @@ git clone https://github.com/Arson123/atalaya.git Atalaya
 cd Atalaya
 git switch etapa-2-linux
 dotnet publish src/Atalaya.Service.Linux -c Release -r linux-x64 --self-contained -o publish-linux
+dotnet publish src/Atalaya.App.Linux -c Release -r linux-x64 --self-contained -o publish-linux/app
 sudo bash scripts/linux/install.sh publish-linux
 atalaya --status
 ```
@@ -356,6 +357,15 @@ atalaya --status
 - **Comandos:** `atalaya --status` y `atalaya --usage` funcionan como usuario normal. Con `sudo`: `--memory-test passed|failed AAAA-MM-DD` (registra el resultado de Memtest86+ o MemTest86), `--accept-memory`, `--missing-disks` y `--forget-disk <ID>`. Estos comandos se ejecutan con la cuenta del servicio, para no cambiar los permisos del historial.
 - **Configuración:** `/etc/atalaya/atalaya.json`, que solo puede modificar `root`. Después de editarla, reinicia el servicio con `sudo systemctl restart atalaya.service atalaya-reader.service`.
 - **Registro:** `journalctl -u atalaya.service -u atalaya-reader.service`.
+- **App:** si publicas también `publish-linux/app`, `install.sh` la instala con un acceso en el menú de aplicaciones y la inicia en la bandeja al iniciar sesión, para todos los usuarios. Es la misma app que en Windows y no necesita permisos especiales. Sin la app, el estado se consulta con `atalaya --status`.
+
+### La app en Linux
+
+- **Escritorio soportado:** solo **Ubuntu 24.04 con GNOME**, y todavía sin probar en un equipo real. Otros escritorios se añadirán cuando se prueben.
+- **Bandeja:** usa StatusNotifierItem, que Ubuntu incluye. En GNOME sin la extensión AppIndicator no hay icono, pero la app sigue funcionando: los avisos llegan igual y la ventana se abre desde el menú.
+- **Avisos:** usa `notify-send` (paquete `libnotify-bin`, incluido en Ubuntu), sin shell, con argumentos fijos y con el texto escapado. Si falta, el aviso no se pierde: sigue pendiente y se ve en la ventana.
+- **Una sola copia por sesión:** si la abres otra vez, se muestra la misma ventana. Usa un socket en `$XDG_RUNTIME_DIR`, que solo puede usar tu usuario.
+- **Lector de pantalla:** la ventana está preparada para Orca mediante AT-SPI2, pero todavía no se ha probado con Orca.
 
 | Parte | Cuenta | Permisos |
 |---|---|---|
