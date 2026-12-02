@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Atalaya.Service.Linux;
+using Atalaya.Linux;
 
 if (!OperatingSystem.IsLinux())
 {

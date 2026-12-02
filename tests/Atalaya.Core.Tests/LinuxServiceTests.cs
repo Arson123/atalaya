@@ -1,5 +1,6 @@
 using System.Net.Sockets;
 using Atalaya.Core;
+using Atalaya.Linux;
 using Atalaya.Service.Linux;
 
 namespace Atalaya.Tests;

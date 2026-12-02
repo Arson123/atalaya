@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net.Sockets;
 using System.Text;
 
-namespace Atalaya.Service.Linux;
+namespace Atalaya.Linux;
 
 /// <summary>Socket Unix por el que el servicio solo envía el estado. Nunca lee nada del cliente.</summary>
 public static class SnapshotSocket

@@ -1,4 +1,4 @@
-namespace Atalaya.Service.Linux;
+namespace Atalaya.Linux;
 
 /// <summary>Rutas que crea scripts/linux/install.sh. Solo root puede modificar el programa y la configuración.</summary>
 public static class LinuxPaths
