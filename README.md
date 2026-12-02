@@ -30,7 +30,7 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 | Plataforma | Estado |
 |---|---|
 | Windows 11 x64 | En pruebas, en un solo PC |
-| Linux | **En desarrollo:** CPU, sensores, RAM y errores Machine Check, probados con datos simulados y en [un PC real sin instalar Linux](#prueba-en-un-pc-real). [No se puede instalar](#linux-en-desarrollo) |
+| Linux | **En desarrollo:** el servicio se puede [instalar desde el código](#instalar-en-linux) y se ha probado en máquinas virtuales de GitHub. Los lectores también se probaron en [un PC real sin instalar Linux](#prueba-en-un-pc-real). Todavía no hay ventana |
 | macOS | Pendiente; la telemetría será más limitada |
 | Servidores con BMC | Pendiente |
 | Máquinas virtuales | Sin vigilancia del hardware; salen en Unknown. Falta probarlo en una máquina virtual real |
@@ -180,13 +180,13 @@ Necesitas:
 
 En Windows se omiten las pruebas que solo funcionan en Linux.
 
-En Linux, por ahora solo se pueden compilar y probar la base común y los lectores de Linux. Necesitas Git y el SDK de .NET 10. Clona el repositorio y ejecuta este comando desde su carpeta, **sin usar `root`**:
+En Linux se pueden compilar y probar la base común, los lectores y el servicio de Linux. Necesitas Git y el SDK de .NET 10. Clona el repositorio y ejecuta este comando desde su carpeta, **sin usar `root`**:
 
 ```bash
 dotnet test tests/Atalaya.Core.Tests -c Release
 ```
 
-Al subir cambios a la rama `etapa-2-linux`, GitHub ejecuta estas pruebas en Ubuntu 24.04 con [este archivo](.github/workflows/linux.yml). Es una máquina virtual, así que **no sirve para probar sensores reales**.
+Al subir cambios a la rama `etapa-2-linux`, GitHub ejecuta estas pruebas en Ubuntu 24.04 con [este archivo](.github/workflows/linux.yml). En otra máquina temporal instala Atalaya y comprueba sus cuentas, permisos, canal, comandos, reinicio y desinstalación con [`check-install.sh`](scripts/linux/check-install.sh). Son máquinas virtuales, así que **no sirven para probar sensores reales**.
 
 Para esto no hace falta ser administrador ni instalar smartmontools. Algunas pruebas leen datos del equipo, pero no cambian su hardware ni su configuración.
 
@@ -335,9 +335,47 @@ La configuración puede ser más estricta que los límites del fabricante, **per
 
 ## Linux (en desarrollo)
 
-**Todavía no hay un servicio, una ventana ni un instalador para Linux, así que no protege ningún equipo.** Los lectores y las reglas de CPU, sensores y RAM se han probado con datos simulados y una vez en un PC real, arrancando Ubuntu desde una memoria USB. Los lectores leen archivos de `/sys` y `/proc`, y solo consultan `systemctl` y `journalctl`: no cargan controladores ni cambian nada.
+**En pruebas.** El servicio se ha instalado y probado en máquinas virtuales con Ubuntu 24.04. Los lectores de CPU, sensores y RAM también se probaron una vez en un PC real, arrancando Ubuntu desde una memoria USB, pero **el servicio completo todavía no se ha instalado en un equipo real**. No hay ventana ni avisos en el escritorio: el estado se consulta con `atalaya --status`. Solo se ha probado Ubuntu 24.04 en x64.
 
-Los discos, la batería, la GPU y la red todavía no tienen lectores en Linux.
+### Instalar en Linux
+
+Necesitas `systemd`, Git y el SDK de .NET 10. Es recomendable instalar también `smartmontools` y `rasdaemon`; sin ellos, los discos y los errores Machine Check salen en Unknown. Lee antes el aviso sobre `rasdaemon` en [RAM y errores Machine Check](#ram-y-errores-machine-check).
+
+```bash
+sudo apt install smartmontools rasdaemon
+git clone https://github.com/Arson123/atalaya.git Atalaya
+cd Atalaya
+git switch etapa-2-linux
+dotnet publish src/Atalaya.Service.Linux -c Release -r linux-x64 --self-contained -o publish-linux
+sudo bash scripts/linux/install.sh publish-linux
+atalaya --status
+```
+
+- **Actualizar:** publica la nueva versión y vuelve a ejecutar `install.sh`. Conserva la configuración y el historial.
+- **Desinstalar:** `sudo bash scripts/linux/uninstall.sh` conserva la configuración, el historial y las cuentas. Con `--delete-data` también los borra.
+- **Comandos:** `atalaya --status` y `atalaya --usage` funcionan como usuario normal. Con `sudo`: `--memory-test passed|failed AAAA-MM-DD` (registra el resultado de Memtest86+ o MemTest86), `--accept-memory`, `--missing-disks` y `--forget-disk <ID>`. Estos comandos se ejecutan con la cuenta del servicio, para no cambiar los permisos del historial.
+- **Configuración:** `/etc/atalaya/atalaya.json`, que solo puede modificar `root`. Después de editarla, reinicia el servicio con `sudo systemctl restart atalaya.service atalaya-reader.service`.
+- **Registro:** `journalctl -u atalaya.service -u atalaya-reader.service`.
+
+| Parte | Cuenta | Permisos |
+|---|---|---|
+| `atalaya.service` | `atalaya` | **Ninguno.** Lee `/sys`, `/proc`, NVML, el informe del lector y su historial en `/var/lib/atalaya` |
+| `atalaya-reader.service` | `atalaya-reader` | `CAP_SYS_RAWIO` (SMART de SATA), `CAP_SYS_ADMIN` (salud de NVMe, según el código de Linux) y `CAP_DAC_READ_SEARCH` (tabla SMBIOS), más el grupo `systemd-journal` (mensajes de `rasdaemon`). No es `root` |
+
+- Los dos servicios usan las protecciones de `systemd`: sin red, sin poder ganar permisos, con el sistema de archivos en solo lectura y sin acceso a las carpetas personales. Si fallan, `systemd` los reinicia.
+- El lector no recibe órdenes y solo ejecuta `smartctl` si solo `root` puede modificarlo, igual que en Windows. Su informe solo contiene datos; el servicio principal lo valida y lo rechaza si es antiguo.
+- **`CAP_SYS_ADMIN` y `CAP_DAC_READ_SEARCH` son permisos amplios.** Se dan solo al lector por eso: sin ellos, la salud de los NVMe y los módulos de RAM saldrían en Unknown.
+- El estado se envía por `/run/atalaya/snapshot.sock`. **Cualquier usuario local puede leerlo**, como en Windows: incluye el estado, los modelos y los identificadores de los discos. El servicio nunca lee lo que le envía un cliente, y `atalaya --status` comprueba con el kernel que el socket pertenece a la cuenta `atalaya`.
+
+### Otros componentes en Linux
+
+| Componente | Fuente |
+|---|---|
+| Discos | `smartctl`, en el lector. La lista de discos y su ID (`modelo:serie`) salen de udev. Un disco sin datos SMART sale en Unknown |
+| Batería | `/sys/class/power_supply`. No se cuentan las baterías de otros aparatos, como un ratón |
+| Red | `/sys/class/net`, solo adaptadores físicos. El ID es su posición física, no la dirección MAC |
+| GPU NVIDIA | NVML (`libnvidia-ml.so.1`), solo si hay una GPU de NVIDIA. Las demás salen como «sin vigilancia» |
+| Máquina virtual | Fabricante y modelo de `/sys/class/dmi/id` |
 
 ### CPU y sensores
 
