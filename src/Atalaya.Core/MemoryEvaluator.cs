@@ -41,15 +41,20 @@ public sealed class MemoryEvaluator
         "whea.47.count_1h",
     ];
 
+    private const string WindowsTestSource = "MemoryDiagnostics-Results";
+
     internal const string TestAdvice = "se recomienda el diagnóstico de memoria de Windows (mdsched.exe), que reinicia el equipo";
 
     private readonly DateTimeOffset _now;
     private readonly string _collectorVersion;
     private readonly AtalayaConfig _config;
     private readonly List<Reading> _readings = [];
+    private readonly string _testSource;
 
-    private MemoryEvaluator(DateTimeOffset now, string collectorVersion, AtalayaConfig config)
+    private MemoryEvaluator(
+        DateTimeOffset now, string collectorVersion, AtalayaConfig config, string testSource = WindowsTestSource)
     {
+        _testSource = testSource;
         _now = now;
         _collectorVersion = collectorVersion;
         _config = config;
@@ -63,6 +68,16 @@ public sealed class MemoryEvaluator
         evaluator.EvaluateTests(input.Tests);
         evaluator.EvaluateCrashes(input.Crashes, input.Tests);
         evaluator.EvaluateWhea(input.WheaEvents, input.HasEcc);
+        return evaluator._readings;
+    }
+
+    /// <summary>Evalúa solo los módulos y las pruebas de memoria, por ejemplo en Linux.</summary>
+    internal static IReadOnlyList<Reading> EvaluateModulesAndTests(
+        MemoryInput input, DateTimeOffset now, string collectorVersion, AtalayaConfig config, string testSource)
+    {
+        var evaluator = new MemoryEvaluator(now, collectorVersion, config, testSource);
+        evaluator.EvaluateModules(input.Modules, input.Baseline);
+        evaluator.EvaluateTests(input.Tests);
         return evaluator._readings;
     }
 
@@ -88,7 +103,7 @@ public sealed class MemoryEvaluator
 
     private void EvaluateTests(IReadOnlyList<MemoryTest>? tests)
     {
-        const string source = "MemoryDiagnostics-Results";
+        var source = _testSource;
         const string metric = "memory.test.failed";
         if (tests is null)
         {

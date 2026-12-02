@@ -36,7 +36,6 @@ public sealed partial class LinuxSensorEvaluator
     private const string CpuControl = "cpu.control";
     private const string CpuRead = $"{CpuTemperature}.read";
     private const string SensorsRead = "sensors.read";
-    private const string KnownSetting = "linux.sensors";
 
     // Los discos y las GPU tienen sus propios lectores.
     private static readonly string[] ExcludedChips = ["nvme", "drivetemp", "amdgpu", "radeon", "nouveau"];
@@ -46,7 +45,7 @@ public sealed partial class LinuxSensorEvaluator
 
     private readonly DateTimeOffset _now;
     private readonly string _collectorVersion;
-    private readonly TimeSpan _maxAge;
+    private readonly AtalayaConfig _config;
     private readonly List<Reading> _readings = [];
     private readonly List<Reading> _unconfiguredAlarms = [];
 
@@ -54,18 +53,8 @@ public sealed partial class LinuxSensorEvaluator
     {
         _now = now;
         _collectorVersion = collectorVersion;
-        _maxAge = TimeSpan.FromDays(config.HistoryDays);
+        _config = config;
     }
-
-    /// <param name="Seen">Última vez que apareció el sensor.</param>
-    /// <param name="Evaluated">Última vez que tuvo un estado válido, o null si nunca lo tuvo.</param>
-    private sealed record KnownSensor(
-        string Component,
-        string StableId,
-        string? Model,
-        string Metric,
-        DateTimeOffset Seen,
-        DateTimeOffset? Evaluated);
 
     /// <param name="chips">Null si falló la lectura de la lista; vacío si Linux no ofrece ningún chip.</param>
     public static IReadOnlyList<Reading> Evaluate(
@@ -88,7 +77,8 @@ public sealed partial class LinuxSensorEvaluator
 
         return
         [
-            .. evaluator.AddSummaries(evaluator.CompareWithKnown(KeepMostSevere(evaluator._readings), history)),
+            .. evaluator.AddSummaries(KnownReadings.Compare(
+                KeepMostSevere(evaluator._readings), "linux.sensors", now, collectorVersion, config, history)),
             .. evaluator._unconfiguredAlarms,
         ];
     }
@@ -287,59 +277,6 @@ public sealed partial class LinuxSensorEvaluator
             .ToHashSet<Reading>(ReferenceEqualityComparer.Instance);
         return [.. readings.Where(r => r.Indicator is null || kept.Contains(r))];
     }
-
-    /// <summary>
-    /// Pasa a Unknown los sensores que desaparecen o pierden sus límites y alarmas. Deja de esperarlos cuando pasa el
-    /// periodo del historial. Solo compara los que tienen una dirección fiable.
-    /// </summary>
-    private List<Reading> CompareWithKnown(List<Reading> readings, HistoryStore history)
-    {
-        var saved = history.ReadSetting(KnownSetting) ?? "[]";
-        var known = new Dictionary<(string, string), KnownSensor>();
-        foreach (var sensor in StrictJson.Parse<List<KnownSensor>>(saved) ?? [])
-        {
-            if (IsRecent(sensor.Seen))
-                known[(sensor.StableId, sensor.Metric)] = sensor;
-        }
-
-        var result = new List<Reading>();
-        var updated = new List<KnownSensor>();
-        foreach (var reading in readings)
-        {
-            if (reading.Context.StableId is not { } id)
-            {
-                result.Add(reading);
-                continue;
-            }
-
-            known.Remove((id, reading.Metric), out var previous);
-            var lostLimits = reading.Indicator is null && previous?.Evaluated is { } last && IsRecent(last);
-            result.Add(lostLimits
-                ? Reading.Unknown(reading.Context, reading.Metric, UnknownReason.ReadFailed)
-                : reading);
-
-            var isEvaluated = reading.Indicator is { Status: not HealthStatus.Unknown };
-            updated.Add(new(
-                reading.Context.Component, id, reading.Context.Model, reading.Metric,
-                LinuxRules.RefreshDaily(previous?.Seen, _now),
-                isEvaluated ? LinuxRules.RefreshDaily(previous?.Evaluated, _now) : previous?.Evaluated));
-        }
-
-        foreach (var sensor in known.Values)
-        {
-            result.Add(Reading.Unknown(
-                new(sensor.Component, sensor.StableId, sensor.Model, Source, _now, _collectorVersion),
-                sensor.Metric, UnknownReason.ReadFailed));
-            updated.Add(sensor);
-        }
-
-        var json = StrictJson.Serialize(updated);
-        if (json != saved)
-            history.SaveSetting(KnownSetting, json);
-        return result;
-    }
-
-    private bool IsRecent(DateTimeOffset time) => _now - time <= _maxAge;
 
     /// <summary>Los datos sin límites ni alarmas no bastan para que un componente salga en OK.</summary>
     private List<Reading> AddSummaries(List<Reading> readings)
