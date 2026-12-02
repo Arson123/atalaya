@@ -2,12 +2,21 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Atalaya.Core;
 
+#if LINUX
+namespace Atalaya.Linux;
+#else
 namespace Atalaya.Windows;
+#endif
 
 /// <summary>Acceso de solo lectura a NVML, incluida con el controlador de NVIDIA.</summary>
 public static class Nvml
 {
+#if LINUX
+    // Se carga desde las carpetas de bibliotecas del sistema, que solo root puede modificar.
+    private const string Library = "libnvidia-ml.so.1";
+#else
     private const string Library = "nvml.dll";
+#endif
     private const int Success = 0;
     private const int NotSupported = 3;
     private const int InsufficientSize = 7;

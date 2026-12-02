@@ -6,6 +6,12 @@ public sealed record SystemReadings(IReadOnlyList<Reading> MemoryAndCpu, IReadOn
 /// <summary>Lectores y reglas de RAM, CPU y sensores, que son distintos en cada sistema.</summary>
 public interface ISystemRules
 {
+    /// <summary>Nombre que se muestra como fuente, por ejemplo «smartctl y Linux».</summary>
+    string SystemName { get; }
+
+    /// <summary>Indica si el sistema da su propio estado de los discos, como Windows.</summary>
+    bool ReportsDiskHealth { get; }
+
     /// <summary>
     /// Inicia todos sus lectores a la vez y, cuando terminan, devuelve la función que aplica las reglas. Solo esa
     /// función puede usar el historial, porque los lectores se ejecutan a la vez que los comunes.

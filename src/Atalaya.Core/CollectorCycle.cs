@@ -38,7 +38,7 @@ public sealed class CollectorCycle(
     private static readonly Indicator Recovered = new(HealthStatus.Ok);
 
     private readonly PluginReader _plugins = new(runPlugin);
-    private readonly DiskTracker _disks = new(config, history, collectorVersion);
+    private readonly DiskTracker _disks = new(config, history, collectorVersion, rules.ReportsDiskHealth, rules.SystemName);
     private readonly Dictionary<(string Id, string Metric), Indicator> _logged = [];
     private IReadOnlyList<Reading> _diskReadings = [];
     private DateTimeOffset? _diskReportTime;

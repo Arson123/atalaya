@@ -2,6 +2,10 @@ namespace Atalaya.Core;
 
 public sealed class WindowsRules(AtalayaConfig config, HistoryStore history, string collectorVersion) : ISystemRules
 {
+    public string SystemName => "Windows";
+
+    public bool ReportsDiskHealth => true;
+
     internal static readonly string[] RequiredMetrics =
         [.. CpuEvaluator.RequiredMetrics, .. MemoryEvaluator.RequiredMetrics];
 

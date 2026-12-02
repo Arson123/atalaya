@@ -9,6 +9,10 @@ public sealed class LinuxRules(AtalayaConfig config, HistoryStore history, strin
             "memory.missing_modules", "memory.missing_gb", "memory.ue", "memory.ce_24h",
         ];
 
+    public string SystemName => "Linux";
+
+    public bool ReportsDiskHealth => false;
+
     public async Task<Func<DateTimeOffset, SystemReadings>> ReadAsync(
         PluginReader plugins, CancellationToken cancellationToken)
     {

@@ -4,7 +4,13 @@ namespace Atalaya.Core;
 /// Combina las lecturas de smartctl y de Windows. Un disco sin datos SMART nunca sale en OK solo porque Windows lo
 /// considere sano.
 /// </summary>
-public sealed class DiskTracker(AtalayaConfig config, HistoryStore history, string collectorVersion)
+/// <param name="reportsSystemHealth">Si el sistema da su propio estado de los discos, como Windows.</param>
+public sealed class DiskTracker(
+    AtalayaConfig config,
+    HistoryStore history,
+    string collectorVersion,
+    bool reportsSystemHealth = true,
+    string systemName = "Windows")
 {
     private const string ReadMetric = "disk.read";
 
@@ -48,7 +54,8 @@ public sealed class DiskTracker(AtalayaConfig config, HistoryStore history, stri
         if (smart is null && missing.Count == 0)
             readings.Add(Unreadable(null, null, now));
 
-        readings.AddRange(WindowsDiskEvaluator.Evaluate(windows, now, collectorVersion, config));
+        if (reportsSystemHealth)
+            readings.AddRange(WindowsDiskEvaluator.Evaluate(windows, now, collectorVersion, config));
         if (windows is not null)
             AddDisconnected(readings, windows, now);
         return readings;
@@ -118,7 +125,7 @@ public sealed class DiskTracker(AtalayaConfig config, HistoryStore history, stri
         Reading.Unknown(Context(id, model, now), ReadMetric, reason);
 
     private ReadingContext Context(string? id, string? model, DateTimeOffset now) =>
-        new("disk", id, model, "smartctl y Windows", now, collectorVersion);
+        new("disk", id, model, $"smartctl y {systemName}", now, collectorVersion);
 
     private sealed record SmartDisk(ReadingContext Context, IReadOnlyList<Reading> Readings, string Json);
 }

@@ -260,4 +260,19 @@ public sealed class DiskTrackerTests : IDisposable
 
         Assert.Equal(HealthStatus.Ok, Status(Evaluate(1, [Read("A")], DiskA)));
     }
+
+    [Fact]
+    public void Linux_HasNoSystemHealth_ButADiskWithoutSmartIsStillUnknown()
+    {
+        var tracker = new DiskTracker(Config, _history, "0.1.0", reportsSystemHealth: false, systemName: "Linux");
+        WindowsDiskInput Linux(WindowsDiskInput disk) => disk with { HealthStatus = null };
+
+        var healthy = tracker.Evaluate([Read("A")], [Linux(DiskA)], Now);
+        Assert.Equal(HealthStatus.Ok, Status(healthy));
+        Assert.DoesNotContain(healthy, r => r.Metric == "disk.windows_health");
+
+        var missing = tracker.Evaluate([Read("A")], [Linux(DiskA), Linux(DiskB)], Now.AddHours(1));
+        Assert.Equal(["MODELO:B"], Unreadable(missing));
+        Assert.All(missing.Where(r => r.Metric == "disk.read"), r => Assert.Equal("smartctl y Linux", r.Context.DataSource));
+    }
 }
