@@ -17,6 +17,7 @@ systemctl disable --now atalaya.service atalaya-reader.service 2>/dev/null || tr
 rm -f /etc/systemd/system/atalaya.service /etc/systemd/system/atalaya-reader.service
 systemctl daemon-reload
 if [ "$(readlink /usr/local/bin/atalaya 2>/dev/null)" = /opt/atalaya/atalaya ]; then rm -f /usr/local/bin/atalaya; fi
+rm -f /usr/share/applications/atalaya.desktop /etc/xdg/autostart/atalaya.desktop
 rm -rf /opt/atalaya
 
 if [ "$DELETE" -eq 1 ]; then

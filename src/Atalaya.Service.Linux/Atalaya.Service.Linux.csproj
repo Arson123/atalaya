@@ -20,6 +20,8 @@
     <None Include="../../config/atalaya.linux.json" Link="atalaya.linux.json" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../deploy/linux/atalaya.service" Link="atalaya.service" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../deploy/linux/atalaya-reader.service" Link="atalaya-reader.service" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../deploy/linux/atalaya.desktop" Link="atalaya.desktop" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../deploy/linux/atalaya-autostart.desktop" Link="atalaya-autostart.desktop" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

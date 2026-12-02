@@ -40,6 +40,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends smartmontools rasdaemon
       - run: test "$(id -u)" -ne 0
       - run: dotnet publish src/Atalaya.Service.Linux -c Release -r linux-x64 --self-contained -o publicado
+      - run: dotnet publish src/Atalaya.App.Linux -c Release -r linux-x64 --self-contained -o publicado/app
       - run: sudo bash scripts/linux/install.sh publicado
       - run: bash scripts/linux/check-install.sh publicado
       - run: sudo journalctl --unit=atalaya.service --unit=atalaya-reader.service --no-pager --output=short-iso | tail -60

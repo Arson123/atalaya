@@ -1,6 +1,7 @@
 #!/bin/bash
 # Instala o actualiza Atalaya para Linux desde una carpeta publicada. Necesita root.
 # Uso: sudo bash scripts/linux/install.sh <carpeta publicada>
+# Si la carpeta incluye la app en app/, también la instala con su acceso en el menú y el inicio con la sesión.
 # Conserva la configuración y el historial. No instala smartmontools ni rasdaemon.
 set -euo pipefail
 
@@ -36,6 +37,7 @@ cp -a "$SOURCE" /opt/atalaya.new
 chown -R root:root /opt/atalaya.new
 chmod -R u=rwX,go=rX /opt/atalaya.new
 chmod 0755 /opt/atalaya.new/atalaya
+if [ -f /opt/atalaya.new/app/atalaya-app ]; then chmod 0755 /opt/atalaya.new/app/atalaya-app; fi
 systemctl stop atalaya.service atalaya-reader.service 2>/dev/null || true
 rm -rf /opt/atalaya.old
 if [ -d /opt/atalaya ]; then mv /opt/atalaya /opt/atalaya.old; fi
@@ -48,6 +50,11 @@ if [ ! -e /etc/atalaya/atalaya.json ]; then
 fi
 install -o root -g root -m 0644 "$SOURCE/atalaya.service" "$SOURCE/atalaya-reader.service" /etc/systemd/system/
 ln -sfn /opt/atalaya/atalaya /usr/local/bin/atalaya
+if [ -f /opt/atalaya/app/atalaya-app ]; then
+    install -o root -g root -m 0644 "$SOURCE/atalaya.desktop" /usr/share/applications/atalaya.desktop
+    install -o root -g root -m 0644 "$SOURCE/atalaya-autostart.desktop" /etc/xdg/autostart/atalaya.desktop
+    echo "App instalada: ábrela desde el menú de aplicaciones. Se iniciará en la bandeja con cada sesión."
+fi
 
 systemctl daemon-reload
 systemctl enable --now atalaya-reader.service atalaya.service

@@ -20,6 +20,18 @@ check "un usuario normal no puede leer el historial" "! cat /var/lib/atalaya/his
 check "el informe del lector solo lo lee el grupo atalaya" "[ \"\$(sudo stat -c '%U %G %a' /var/lib/atalaya-reader)\" = 'atalaya-reader atalaya 750' ]"
 check "el lector dejó su informe y el de SMART" "wait_for 'sudo test -s /var/lib/atalaya-reader/reader.json && sudo test -s /var/lib/atalaya-reader/smart.json'"
 check "solo root puede modificar el programa" "[ \"\$(stat -c '%U %a' /opt/atalaya/atalaya)\" = 'root 755' ]"
+if [ -f /opt/atalaya/app/atalaya-app ]; then
+    check "solo root puede modificar la app" "[ \"\$(stat -c '%U %a' /opt/atalaya/app/atalaya-app)\" = 'root 755' ]"
+    check "la app está en el menú y se inicia con la sesión" "[ -f /usr/share/applications/atalaya.desktop ] && [ -f /etc/xdg/autostart/atalaya.desktop ]"
+    if command -v desktop-file-validate >/dev/null; then
+        check "los accesos de la app son válidos" "desktop-file-validate /usr/share/applications/atalaya.desktop /etc/xdg/autostart/atalaya.desktop"
+    fi
+    if command -v xvfb-run >/dev/null; then
+        # Sin escritorio real: solo se comprueba que la app arranca y sigue abierta; timeout la cierra con el código 124.
+        check "la app arranca y sigue abierta" "xvfb-run -a timeout 20 /opt/atalaya/app/atalaya-app >/tmp/app.txt 2>&1; [ \$? -eq 124 ]"
+        tail -5 /tmp/app.txt || true
+    fi
+fi
 
 MAIN="$(systemctl show -p MainPID --value atalaya.service)"
 READER="$(systemctl show -p MainPID --value atalaya-reader.service)"
@@ -41,6 +53,6 @@ systemd-analyze security atalaya.service atalaya-reader.service --no-pager | tai
 
 check "desinstalar conserva los datos" "sudo bash scripts/linux/uninstall.sh && sudo test -d /var/lib/atalaya && ! test -e /opt/atalaya && id atalaya >/dev/null"
 check "reinstalar conserva el historial" "sudo bash scripts/linux/install.sh $PUBLISHED && wait_for 'atalaya --status >/dev/null 2>&1'"
-check "borrar los datos deja el sistema limpio" "sudo bash scripts/linux/uninstall.sh --delete-data && ! sudo test -e /var/lib/atalaya && ! sudo test -e /etc/atalaya && ! id atalaya >/dev/null 2>&1 && ! id atalaya-reader >/dev/null 2>&1"
+check "borrar los datos deja el sistema limpio" "sudo bash scripts/linux/uninstall.sh --delete-data && ! sudo test -e /var/lib/atalaya && ! sudo test -e /etc/atalaya && ! id atalaya >/dev/null 2>&1 && ! id atalaya-reader >/dev/null 2>&1 && ! test -e /etc/xdg/autostart/atalaya.desktop"
 
 [ "$FAILED" -eq 0 ] && echo "TODO CORRECTO" || { echo "HAY FALLOS"; exit 1; }

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- App de Linux: comparte la ventana, el estado y los avisos con la de Windows; solo cambia lo propio del sistema. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>atalaya-app</AssemblyName>
+    <RootNamespace>Atalaya.App</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../Atalaya.App/AlertInbox.cs" Link="Compartido/AlertInbox.cs" />
+    <Compile Include="../Atalaya.App/AppController.cs" Link="Compartido/AppController.cs" />
+    <Compile Include="../Atalaya.App/AtalayaApp.cs" Link="Compartido/AtalayaApp.cs" />
+    <Compile Include="../Atalaya.App/DisplayState.cs" Link="Compartido/DisplayState.cs" />
+    <Compile Include="../Atalaya.App/IAppPlatform.cs" Link="Compartido/IAppPlatform.cs" />
+    <Compile Include="../Atalaya.App/MainWindow.cs" Link="Compartido/MainWindow.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Atalaya.Core/Atalaya.Core.csproj" />
+    <ProjectReference Include="../Atalaya.Linux/Atalaya.Linux.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Atalaya.Core.Tests" />
+  </ItemGroup>
+
+</Project>
