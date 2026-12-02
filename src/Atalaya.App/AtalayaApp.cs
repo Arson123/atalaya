@@ -19,7 +19,7 @@ public sealed class AtalayaApp : Application
         // En las pruebas no se crean la bandeja ni la conexión con el servicio.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            _controller = new AppController(this, desktop);
+            _controller = new AppController(this, desktop, Program.CreatePlatform);
             desktop.Exit += (_, _) => _controller.Dispose();
             _controller.Start(showWindow: desktop.Args?.Contains(Program.TrayArgument) != true);
         }

@@ -1,6 +1,5 @@
 using System.Globalization;
 using Atalaya.Core;
-using Atalaya.Windows;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -14,25 +13,25 @@ namespace Atalaya.App;
 internal sealed class AppController : IDisposable
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan NotificationDuration = TimeSpan.FromSeconds(15);
 
     private readonly IClassicDesktopStyleApplicationLifetime _desktop;
     private readonly MainWindow _window = new();
     private readonly TrayIcon _tray = new();
-    private readonly WindowsNotification _notification;
+    private readonly IAppPlatform _platform;
     private readonly DispatcherTimer _timer = new() { Interval = RefreshInterval };
-    private readonly RegisteredWaitHandle _showRequest;
     private readonly AlertInbox _inbox = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Atalaya", "avisos.txt"));
 
     private HealthStatus? _iconStatus;
     private bool _isRefreshing;
 
-    public AppController(Application app, IClassicDesktopStyleApplicationLifetime desktop)
+    /// <param name="createPlatform">Crea las piezas propias del sistema para esta ventana.</param>
+    public AppController(
+        Application app, IClassicDesktopStyleApplicationLifetime desktop, Func<Window, IAppPlatform> createPlatform)
     {
         _desktop = desktop;
-        _notification = new WindowsNotification(_window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero);
+        _platform = createPlatform(_window);
 
         var show = new NativeMenuItem("Mostrar Atalaya");
         show.Click += (_, _) => ShowWindow();
@@ -44,8 +43,7 @@ internal sealed class AppController : IDisposable
         TrayIcon.SetIcons(app, [_tray]);
 
         // Si se vuelve a abrir la app, se muestra esta ventana.
-        _showRequest = ThreadPool.RegisterWaitForSingleObject(
-            Program.ShowRequest, (_, _) => Dispatcher.UIThread.Post(ShowWindow), null, Timeout.Infinite, false);
+        _platform.OnShowRequest(ShowWindow);
         _timer.Tick += async (_, _) => await RefreshAsync();
     }
 
@@ -60,8 +58,7 @@ internal sealed class AppController : IDisposable
     public void Dispose()
     {
         _timer.Stop();
-        _showRequest.Unregister(null);
-        _notification.Dispose();
+        _platform.Dispose();
         _tray.Dispose();
     }
 
@@ -73,7 +70,7 @@ internal sealed class AppController : IDisposable
         _isRefreshing = true;
         try
         {
-            var snapshot = await Task.Run(ReadSnapshotAsync);
+            var snapshot = await Task.Run(_platform.ReadSnapshotAsync);
             var now = DateTimeOffset.UtcNow;
             Show(DisplayState.Create(snapshot, now));
             if (snapshot is not null && DisplayState.IsUsable(snapshot, now))
@@ -90,12 +87,6 @@ internal sealed class AppController : IDisposable
         }
     }
 
-    private static async Task<MachineSnapshot?> ReadSnapshotAsync() =>
-        SnapshotPipe.FindServiceSid() is { } owner
-        && await SnapshotPipe.ReadAsync(SnapshotPipe.DefaultName, owner, ReadTimeout) is { } json
-            ? MachineSnapshot.Parse(json)
-            : null;
-
     private void Show(DisplayState state)
     {
         _window.Update(state);
@@ -109,11 +100,11 @@ internal sealed class AppController : IDisposable
             return;
 
         var (title, text) = NotificationText.Create(pending);
-        if (!_notification.Show(title, text, pending.Any(a => a.Severity == HealthStatus.Critical)))
+        if (!_platform.ShowNotification(title, text, pending.Any(a => a.Severity == HealthStatus.Critical)))
             return;
 
         _inbox.MarkShown(pending);
-        DispatcherTimer.RunOnce(_notification.Hide, NotificationDuration);
+        DispatcherTimer.RunOnce(_platform.HideNotification, NotificationDuration);
     }
 
     private void UpdateTray(DisplayState state)

@@ -12,6 +12,9 @@ internal static class Program
     public static EventWaitHandle ShowRequest { get; } =
         new(false, EventResetMode.AutoReset, @"Local\Atalaya.App.Show");
 
+    /// <summary>Piezas de Windows para la app; Linux tiene las suyas.</summary>
+    public static IAppPlatform CreatePlatform(Window window) => new WindowsAppPlatform(window);
+
     [STAThread]
     public static int Main(string[] args)
     {
