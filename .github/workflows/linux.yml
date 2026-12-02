@@ -17,6 +17,10 @@ jobs:
           persist-credentials: false
       # La imagen incluye varias versiones de .NET; se usa la 10, como en Windows.
       - run: dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+      # Solo en esta máquina temporal: instala rasdaemon para comprobar sus mensajes reales. No provoca errores.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends rasdaemon
       # Las pruebas de permisos no sirven si se ejecutan como root.
       - run: test "$(id -u)" -ne 0
       - run: dotnet test tests/Atalaya.Core.Tests -c Release
+        env:
+          ATALAYA_RASDAEMON: "1"
