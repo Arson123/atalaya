@@ -10,6 +10,9 @@ public static class PluginNames
     public const string Disks = "disks";
     public const string Sensors = "sensors";
     public const string Throttling = "throttling";
+    public const string Edac = "edac";
+    public const string Smbios = "smbios";
+    public const string Rasdaemon = "rasdaemon";
 }
 
 /// <param name="Nvidia">Null si falló la lectura.</param>

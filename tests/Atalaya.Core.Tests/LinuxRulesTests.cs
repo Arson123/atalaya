@@ -13,6 +13,7 @@ public sealed class LinuxRulesTests : IDisposable
     private readonly Dictionary<string, Func<Task<string?>>> _plugins;
     private readonly List<string> _calls = [];
     private List<SensorChipInput> _chips = [Cpu(50, 50), Board(900)];
+    private RasdaemonInput _rasdaemon = new("invocacion-1", true, []);
     private HistoryStore _history;
     private CollectorCycle _cycle;
 
@@ -24,6 +25,9 @@ public sealed class LinuxRulesTests : IDisposable
             [PluginNames.Machine] = () => Output<bool?>(false),
             [PluginNames.Sensors] = () => Output(_chips),
             [PluginNames.Throttling] = () => Output(new ThrottleInput("arranque-1", [new(0, 5, 5)])),
+            [PluginNames.Edac] = () => Output(new EdacInput("arranque-1", [])),
+            [PluginNames.Smbios] = () => Output(new SmbiosMemoryInput([new("DIMM_A1", 16)], HasEcc: false)),
+            [PluginNames.Rasdaemon] = () => Output(_rasdaemon),
             [PluginNames.Network] = () => Output(new List<NetworkAdapterInput>()),
             [PluginNames.Battery] = () => Output(new List<BatteryInput>()),
             [PluginNames.Gpu] = () => Output(new GpuPluginResult([], 0)),
@@ -85,16 +89,18 @@ public sealed class LinuxRulesTests : IDisposable
         Assert.Equal(HealthStatus.Ok, Component(snapshot, "cpu").Status);
         Assert.Equal(HealthStatus.Ok, Component(snapshot, "sensors").Status);
 
+        // Sin una prueba de memoria, la RAM no puede salir en OK.
         var memory = Component(snapshot, "memory");
         Assert.Equal(HealthStatus.Unknown, memory.Status);
-        Assert.Equal(UnknownReason.NoReader, Assert.Single(memory.Readings).Reason);
         Assert.Equal(
-            UnknownReason.NoReader,
-            Component(snapshot, "cpu").Readings.Single(r => r.Metric == "cpu.machine_check").Reason);
+            UnknownReason.MemoryTestMissing, memory.Readings.Single(r => r.Metric == "memory.test.failed").Reason);
+        var all = snapshot.Components.SelectMany(c => c.Readings).ToList();
+        Assert.DoesNotContain(all, r => r.Reason == UnknownReason.NoReader);
         // No hay restos de las reglas de Windows.
         Assert.DoesNotContain(
-            snapshot.Components.SelectMany(c => c.Readings),
-            r => r.Metric.StartsWith("whea.", StringComparison.Ordinal) || r.DataSource == "SMBIOS");
+            all,
+            r => r.Metric.StartsWith("whea.", StringComparison.Ordinal) || r.Metric == "memory.crashes"
+                || r.DataSource == "MemoryDiagnostics-Results");
     }
 
     [Fact]
@@ -116,9 +122,27 @@ public sealed class LinuxRulesTests : IDisposable
         Assert.Equal(alerts, after.Alerts.Where(a => a.Severity == HealthStatus.Critical));
     }
 
+    [Fact]
+    public async Task ManualTest_AllowsOk_AndMachineCheckIsCriticalInTheNextCycle()
+    {
+        Assert.True(ManualMemoryTest.Register(_history, Now.AddDays(-1), MemoryTestOutcome.Passed, Now));
+        await Run(0);
+        var healthy = await Run(1);
+        Assert.Equal(HealthStatus.Ok, Component(healthy, "memory").Status);
+        Assert.Equal(HealthStatus.Ok, Component(healthy, "cpu").Status);
+
+        _rasdaemon = _rasdaemon with { Events = [new(Now.AddMinutes(1.5), MachineCheckKind.Uncorrected)] };
+        var snapshot = await Run(2);
+
+        Assert.Equal(HealthStatus.Critical, Component(snapshot, "cpu").Status);
+        Assert.Single(snapshot.Alerts, a => a.Metric == "cpu.mce.uncorrected");
+    }
+
     [Theory]
     [InlineData(PluginNames.Sensors, "cpu.temperature.read", "sensors.read")]
     [InlineData(PluginNames.Throttling, "cpu.throttling.count_1h", null)]
+    [InlineData(PluginNames.Rasdaemon, "cpu.mce.read", null)]
+    [InlineData(PluginNames.Smbios, "memory.missing_modules", "memory.edac.read")]
     public async Task CA07_FailedPlugin_OnlyAffectsItsData(string plugin, string metric, string? otherMetric)
     {
         await Run(0);
@@ -147,8 +171,9 @@ public sealed class LinuxRulesTests : IDisposable
         {
             Assert.Equal(
                 [
-                    PluginNames.Battery, PluginNames.Gpu, PluginNames.Machine, PluginNames.Network,
-                    PluginNames.Sensors, PluginNames.Throttling,
+                    PluginNames.Battery, PluginNames.Edac, PluginNames.Gpu, PluginNames.Machine,
+                    PluginNames.Network, PluginNames.Rasdaemon, PluginNames.Sensors, PluginNames.Smbios,
+                    PluginNames.Throttling,
                 ],
                 _calls.Order(StringComparer.Ordinal));
         }
