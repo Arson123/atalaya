@@ -124,6 +124,22 @@ public sealed class LinuxServiceTests : IDisposable
         await server.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
+    [Fact]
+    public void SmartctlLog_ExplainsEachProblem_WithoutSerialNumbers()
+    {
+        const string incomplete = """
+            { "smartctl": { "exit_status": 4, "messages": [ { "string": "Read SMART Data failed: Operation not permitted", "severity": "error" } ] },
+              "model_name": "MODELO", "serial_number": "SERIE-SECRETA" }
+            """;
+
+        Assert.Null(SmartLog.Describe(new(new("/dev/sda", "sat"), SmartctlOutcome.Read, """{ "smartctl": { "exit_status": 0 } }""")));
+        Assert.Equal(
+            "smartctl /dev/sda (sat): Read, código 4: Read SMART Data failed: Operation not permitted",
+            SmartLog.Describe(new(new("/dev/sda", "sat"), SmartctlOutcome.Read, incomplete)));
+        Assert.Equal("smartctl /dev/sdb (sat): Failed", SmartLog.Describe(new(new("/dev/sdb", "sat"), SmartctlOutcome.Failed, null)));
+        Assert.DoesNotContain("SERIE", SmartLog.Describe(new(new("/dev/sda", "sat"), SmartctlOutcome.Read, incomplete)));
+    }
+
     [LinuxFact]
     public async Task Socket_Missing_IsNull() =>
         Assert.Null(await SnapshotSocket.ReadAsync(File("no-existe.sock"), 0, TimeSpan.FromSeconds(1)));

@@ -91,7 +91,12 @@ internal static class Service
             return null;
         }
 
-        return await SmartctlRunner.ReadAllAsync(LinuxPaths.Smartctl, SmartTimeoutPerDevice, stop);
+        var results = await SmartctlRunner.ReadAllAsync(LinuxPaths.Smartctl, SmartTimeoutPerDevice, stop);
+        if (results is null)
+            Console.Error.WriteLine("smartctl no pudo detectar los discos.");
+        foreach (var problem in (results ?? []).Select(SmartLog.Describe).OfType<string>())
+            Console.Error.WriteLine(problem);
+        return results;
     }
 
     private static async Task<int> RunAsync(Func<AtalayaConfig, CancellationToken, Task> run)
