@@ -134,7 +134,8 @@ public static partial class Rasdaemon
             : MachineCheckKind.Corrected;
     }
 
-    [GeneratedRegex(@"\smce_record:?\s")]
+    // Los eventos llevan delante el proceso y la CPU, por ejemplo «<idle>-0 [003]»; los avisos de rasdaemon, no.
+    [GeneratedRegex(@"\[[0-9]{3,}\].*\smce_record:?\s")]
     private static partial Regex McePrefix();
 
     [GeneratedRegex("[ ,]status= ([0-9a-fA-F]{1,16})(?=,|$)")]

@@ -96,7 +96,11 @@ public sealed class RasdaemonTests
             Entry(message, transport: "journal"),
             Entry(message, transport: "syslog"),
             Entry("  kworker-1 [000] 0.0 mc_event 2026-06-30 1 Uncorrected error: (mc: 0)"),
-            Entry("rasdaemon: Listening to events for cpus 0 to 3"));
+            Entry("rasdaemon: Listening to events for cpus 0 to 3"),
+            // Mensajes reales del arranque de rasdaemon 0.8.0 en Ubuntu 24.04.
+            Entry("rasdaemon: Recording mce_record events"),
+            Entry("rasdaemon: mce:mce_record event enabled"),
+            Entry("rasdaemon: Enabled event mce:mce_record"));
 
         Assert.Empty(input.Events!);
     }
@@ -186,6 +190,8 @@ public sealed class RasdaemonTests
             Assert.NotNull(input.InvocationId);
             Assert.NotNull(input.Events);
             Assert.True(input.ConfirmsMce is not null, "rasdaemon no indicó si escucha los MCE.");
+            // La máquina de prueba no tiene errores: los mensajes de arranque no pueden contar como errores.
+            Assert.DoesNotContain(input.Events!, e => e.Kind == MachineCheckKind.Unreadable);
         }
     }
 }

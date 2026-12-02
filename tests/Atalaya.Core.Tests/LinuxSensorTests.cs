@@ -144,7 +144,6 @@ public sealed class LinuxSensorTests : IDisposable
     [InlineData("input=50 max=?")]
     [InlineData("input=50 max=80 crit=?")]
     [InlineData("input=50 max=80 crit=151")]
-    [InlineData("input=50 max=80 crit=0")]
     [InlineData("input=50 max=100 crit=90")]
     [InlineData("input=50 max=80 crit=100 emergency=95")]
     [InlineData("input=50 max=80 max_alarm=?")]
@@ -155,6 +154,38 @@ public sealed class LinuxSensorTests : IDisposable
         var reading = Single(Evaluate(Cpu(Temp(1, "Core 0", values))), "cpu.temperature.Core 0");
 
         Assert.Equal(new Indicator(HealthStatus.Unknown, UnknownReason.ReadFailed), reading.Indicator);
+    }
+
+    [Theory]
+    [InlineData("input=50 max=80 crit=0", HealthStatus.Ok)]
+    [InlineData("input=85 max=80 crit=0 crit_alarm=1", HealthStatus.Warning)]
+    [InlineData("input=50 max=0 crit=100", HealthStatus.Ok)]
+    [InlineData("input=50 max=0 crit=100 max_alarm=1", HealthStatus.Ok)]
+    public void TemperatureLimitAtZero_IsNotConfigured(string values, HealthStatus expected) =>
+        Assert.Equal(
+            expected,
+            Single(Evaluate(Cpu(Temp(1, "Core 0", values))), "cpu.temperature.Core 0").Indicator!.Status);
+
+    [Fact]
+    public void RealComputer_AmdAndRamSensorsWithoutLimits_AreNeverOkOrCritical()
+    {
+        // Datos reales de un Ryzen 7 3700X con dos módulos DDR4, leídos desde Ubuntu 24.04 (Linux 7.0).
+        const string json = """
+            {"value":[{"name":"k10temp","address":"pci0000:00/0000:00:18.3","sensors":[{"kind":"Temperature","channel":1,"label":"Tctl","values":{"input":{"value":40.625}}},{"kind":"Temperature","channel":3,"label":"Tccd1","values":{"input":{"value":38}}}]},{"name":"asus","address":"platform/eeepc-wmi","sensors":[]},{"name":"jc42","address":null,"sensors":[{"kind":"Temperature","channel":1,"label":null,"values":{"crit":{"value":0},"min_alarm":{"value":0},"input":{"value":37.75},"crit_alarm":{"value":1},"min":{"value":0},"max_alarm":{"value":1},"max":{"value":0}}}]},{"name":"jc42","address":null,"sensors":[{"kind":"Temperature","channel":1,"label":null,"values":{"crit":{"value":0},"min_alarm":{"value":0},"input":{"value":35.75},"crit_alarm":{"value":1},"min":{"value":0},"max_alarm":{"value":1},"max":{"value":0}}}]}]}
+            """;
+        var chips = PluginOutput.Parse<List<SensorChipInput>>(json)!.Value!;
+
+        var readings = LinuxSensorEvaluator.Evaluate(chips, Now, "0.3.0", Config, _history);
+
+        AssertOnlyInformation(Single(readings, "cpu.control.Tctl"));
+        AssertOnlyInformation(Single(readings, "cpu.temperature.Tccd1"));
+        Assert.Equal(UnknownReason.NotSupported, Single(readings, "cpu.temperature.read").Indicator!.Reason);
+        // Los dos módulos tienen el mismo nombre y no tienen una dirección fiable: ninguno oculta al otro.
+        Assert.Equal(37.75m, Single(readings, "sensors.temperature.jc42.temp1").Value);
+        Assert.Equal(35.75m, Single(readings, "sensors.temperature.jc42.temp1 (2)").Value);
+        Assert.Equal(4, readings.Count(r => r.Unit == "alarma con límites sin configurar"));
+        Assert.DoesNotContain(readings, r => r.Indicator?.Status is HealthStatus.Critical or HealthStatus.Warning);
+        Assert.Equal(UnknownReason.NotSupported, Single(readings, "sensors.read").Indicator!.Reason);
     }
 
     [Theory]
@@ -209,6 +240,7 @@ public sealed class LinuxSensorTests : IDisposable
     [InlineData("input=3.3 min=0 max=0 crit=4 alarm=1", HealthStatus.Warning)]
     [InlineData("input=3.3 min=0 max=? alarm=1", HealthStatus.Warning)]
     [InlineData("input=3.3 min=0 max=0 crit=4", HealthStatus.Ok)]
+    [InlineData("input=3.3 min=3 max=3.6 crit=0 crit_alarm=1", HealthStatus.Ok)]
     public void UnconfiguredLimits_DoNotHideOtherLimitsOrCriticalAlarms(string values, HealthStatus expected) =>
         Assert.Equal(
             expected,
@@ -359,16 +391,28 @@ public sealed class LinuxSensorTests : IDisposable
     }
 
     [Fact]
-    public void SameKey_KeepsTheMostSevereReading()
+    public void SameNameWithoutAddress_IsNumberedInsteadOfHidden()
     {
         var readings = Evaluate(
             new SensorChipInput("usb", null, [Temp(1, "X", "input=40 max=80")]),
             new SensorChipInput("usb", null, [Temp(1, "X", "input=100 max=80 crit=90")]),
             new SensorChipInput("usb", null, [Temp(1, "X", "input=?")]));
 
-        var reading = Single(readings, "sensors.temperature.usb.X");
-        Assert.Equal(HealthStatus.Critical, reading.Indicator!.Status);
-        Assert.Null(reading.Context.StableId);
+        Assert.Equal(HealthStatus.Ok, Single(readings, "sensors.temperature.usb.X").Indicator!.Status);
+        Assert.Equal(HealthStatus.Critical, Single(readings, "sensors.temperature.usb.X (2)").Indicator!.Status);
+        Assert.Equal(HealthStatus.Unknown, Single(readings, "sensors.temperature.usb.X (3)").Indicator!.Status);
+        Assert.All(readings.Where(r => r.Metric.Contains(".usb.")), r => Assert.Null(r.Context.StableId));
+    }
+
+    [Fact]
+    public void SameKey_KeepsTheMostSevereReading()
+    {
+        var readings = Evaluate(
+            Board(Temp(1, "X", "input=40 max=80")),
+            Board(Temp(1, "X", "input=100 max=80 crit=90")),
+            Board(Temp(1, "X", "input=?")));
+
+        Assert.Equal(HealthStatus.Critical, Single(readings, "sensors.temperature.nct6775.X").Indicator!.Status);
     }
 
     [Fact]

@@ -30,7 +30,7 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 | Plataforma | Estado |
 |---|---|
 | Windows 11 x64 | En pruebas, en un solo PC |
-| Linux | **En desarrollo:** CPU, sensores, RAM y errores Machine Check, probados con datos simulados. [No se puede instalar](#linux-en-desarrollo) |
+| Linux | **En desarrollo:** CPU, sensores, RAM y errores Machine Check, probados con datos simulados y en [un PC real sin instalar Linux](#prueba-en-un-pc-real). [No se puede instalar](#linux-en-desarrollo) |
 | macOS | Pendiente; la telemetría será más limitada |
 | Servidores con BMC | Pendiente |
 | Máquinas virtuales | Sin vigilancia del hardware; salen en Unknown. Falta probarlo en una máquina virtual real |
@@ -335,7 +335,7 @@ La configuración puede ser más estricta que los límites del fabricante, **per
 
 ## Linux (en desarrollo)
 
-**Todavía no hay un servicio, una ventana ni un instalador para Linux, así que no protege ningún equipo.** Los lectores y las reglas de CPU, sensores y RAM solo se han probado con datos simulados. Los lectores leen archivos de `/sys` y `/proc`, y solo consultan `systemctl` y `journalctl`: no cargan controladores ni cambian nada.
+**Todavía no hay un servicio, una ventana ni un instalador para Linux, así que no protege ningún equipo.** Los lectores y las reglas de CPU, sensores y RAM se han probado con datos simulados y una vez en un PC real, arrancando Ubuntu desde una memoria USB. Los lectores leen archivos de `/sys` y `/proc`, y solo consultan `systemctl` y `journalctl`: no cargan controladores ni cambian nada.
 
 Los discos, la batería, la GPU y la red todavía no tienen lectores en Linux.
 
@@ -349,10 +349,11 @@ Los discos, la batería, la GPU y la red todavía no tienen lectores en Linux.
 | Ventilador o voltaje por debajo de `min` o por encima de `max`, o alarma general o de esos límites | **Warning** |
 | Reducción de velocidad de la CPU por temperatura (*throttling*) en 3 lecturas o más durante 1 hora | **Warning** |
 | Fallo del sensor, o un valor, límite o alarma que no se puede leer o no es válido | **Unknown** |
-| Sin límites ni alarmas, o con `min` y `max` en 0 y sin límites críticos | Solo se muestra el valor, **nunca OK** |
+| Sin límites ni alarmas, o con todos los límites sin configurar | Solo se muestra el valor, **nunca OK** |
 
-- **Límites y alarmas:** son los del chip. Un dato no válido impide el OK, pero no oculta una alarma ni un límite superado. La excepción es un fallo del sensor (`fault`): se descarta su valor y solo cuentan las alarmas críticas. En los ventiladores, un límite de 0 significa que no está configurado; en los voltajes, también si `lcrit` y `crit` son 0.
-- **Alarmas sin límites configurados:** si `min` y `max` son 0, sus alarmas se muestran sin cambiar el estado. La alarma general se trata igual, salvo que haya un límite crítico configurado. Las alarmas críticas siempre cuentan. **Falta comprobar esta regla con hardware real.**
+- **Límites y alarmas:** son los del chip. Un dato no válido impide el OK, pero no oculta una alarma ni un límite superado. La excepción es un fallo del sensor (`fault`): se descarta su valor y solo cuentan las alarmas críticas. En las temperaturas y los ventiladores, un límite de 0 significa que no está configurado. En los voltajes, solo si `min` y `max`, o `lcrit` y `crit`, son 0.
+- **Alarmas sin límites configurados:** si el límite de una alarma no está configurado, la alarma se muestra sin cambiar el estado, **también si es crítica**. La alarma general se trata igual, salvo que quede otro límite configurado. Esta regla se cambió tras la prueba en un PC real: los sensores de los módulos de RAM (`jc42`) tenían sus límites en 0 °C y sus alarmas activas.
+- **Chips sin dirección fiable:** si varios tienen el mismo nombre, como los sensores de cada módulo de RAM, se numeran (`(2)`, `(3)`…) para que ninguno oculte a otro. El número puede cambiar entre arranques.
 - **CPU:** se identifica por el chip y la etiqueta, nunca por el número de `hwmon` o `temp`. En Intel (`coretemp`) se usan `Package id`, `Physical id` y `Core`; en AMD (`k10temp`), `Tdie` y `Tccd`. `Tctl` no es una temperatura real, así que se muestra como valor de control. Los demás sensores de esos chips se muestran, pero no cuentan como temperatura de la CPU.
 - **Sin nada que evaluar:** si se reconoce la CPU, pero el chip no ofrece su temperatura con límites o alarmas, ese dato sale como no soportado. Si no se reconoce ningún sensor de la CPU, sale como fallo, porque puede faltar el controlador. Los demás sensores salen como no soportados si la lista se puede leer, pero no hay ninguno que se pueda evaluar. En los tres casos baja la cobertura, pero **solo el fallo de la CPU cambia el estado general a Unknown**, salvo que ya sea Warning o Critical.
 - **Sensores que faltan:** si un sensor con una dirección fiable desaparece o pierde sus límites y alarmas, sale en Unknown. Se deja de esperar cuando pasan los días de `historyDays`. Los sensores sin una dirección fiable, como los de USB, no se comparan con lecturas anteriores.
@@ -394,6 +395,15 @@ Los discos, la batería, la GPU y la red todavía no tienen lectores en Linux.
 - Un error grave puede detener el equipo antes de que se guarde, por ejemplo con `panic_on_ue`.
 - Si el registro del sistema no se guarda en el disco, se pierde al reiniciar. Con muchos mensajes, `systemd` también puede descartar algunos.
 - Los módulos se identifican por su posición en EDAC. Si cambias uno, su alerta puede seguir hasta que pasen `alertWindowDays` días.
+
+### Prueba en un PC real
+
+El 02/12/2026 se arrancó Ubuntu 24.04.5.1 (Linux 7.0) desde una memoria USB, sin instalarlo, en un PC con una placa ASUS PRIME X570-P, un Ryzen 7 3700X y dos módulos DDR4 sin ECC. Se ejecutaron los lectores y las reglas, y se instaló `rasdaemon` solo en esa sesión.
+
+- **CPU:** se leyeron `Tctl`, como valor de control, y `Tccd1`, como temperatura. Sin límites, la temperatura sale como no soportada. Linux no ofrece contadores de *throttling* en AMD.
+- **RAM:** SMBIOS indicó los dos módulos y que no hay ECC, y Linux no creó contadores de EDAC. `rasdaemon` confirmó que recibe los errores Machine Check; no hubo ninguno.
+- **Fallos corregidos:** los sensores de los módulos de RAM salían en Critical por tener sus límites en 0 °C, y uno ocultaba al otro. Además, un mensaje de inicio de `rasdaemon` contaba como error Machine Check sin gravedad conocida.
+- **No se probó:** los sensores de la placa (ventiladores y voltajes) no aparecieron, porque Linux no cargó su controlador, y no se cambió ninguna opción para forzarlo. Tampoco se probaron la RAM ECC, errores reales, Intel, discos, la batería ni la GPU.
 
 Estas reglas se basan en la documentación y el código de Linux 6.8: [`hwmon`](https://www.kernel.org/doc/html/v6.8/hwmon/sysfs-interface.html), [`coretemp`](https://www.kernel.org/doc/html/v6.8/hwmon/coretemp.html), [`k10temp`](https://www.kernel.org/doc/html/v6.8/hwmon/k10temp.html) y [*throttling*](https://github.com/torvalds/linux/blob/v6.8/drivers/thermal/intel/therm_throt.c) y [EDAC](https://www.kernel.org/doc/html/v6.8/admin-guide/ras.html). También en el [código de `rasdaemon`](https://github.com/mchehab/rasdaemon) 0.8.0 y 1.0.1.
 

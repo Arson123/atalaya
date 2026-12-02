@@ -49,6 +49,9 @@ public sealed partial class LinuxSensorEvaluator
     private readonly List<Reading> _readings = [];
     private readonly List<Reading> _unconfiguredAlarms = [];
 
+    // Cuántas veces aparece cada métrica de los chips sin una dirección fiable.
+    private readonly Dictionary<string, int> _withoutAddress = [];
+
     private LinuxSensorEvaluator(DateTimeOffset now, string collectorVersion, AtalayaConfig config)
     {
         _now = now;
@@ -108,6 +111,14 @@ public sealed partial class LinuxSensorEvaluator
                 : $"sensors.{sensor.Kind.ToString().ToLowerInvariant()}.{name}.{label}";
             var component = metric.StartsWith("cpu.", StringComparison.Ordinal) ? "cpu" : "sensors";
             var id = chip.Address is { } address ? $"{Source}:{name}:{address}" : null;
+            if (id is null)
+            {
+                // Por ejemplo, el sensor de cada módulo de RAM (jc42): se numeran para que uno no oculte a otro.
+                var count = _withoutAddress[metric] = _withoutAddress.GetValueOrDefault(metric) + 1;
+                if (count > 1)
+                    metric += $" ({count})";
+            }
+
             Evaluate(new(component, id, name, Source, _now, _collectorVersion), metric, sensor);
         }
     }
@@ -153,11 +164,7 @@ public sealed partial class LinuxSensorEvaluator
         var limits = new List<decimal>();
         foreach (var (name, limitOperator, severity) in limitRules)
         {
-            var isUnset = severity == HealthStatus.Warning ? isWarningUnset : isCriticalUnset;
-            if (isUnset || Read(name, v => IsPossibleLimit(sensor.Kind, v)) is not { } limit)
-                continue;
-            // En un ventilador, 0 significa que no hay límite.
-            if (sensor.Kind == SensorKind.Fan && limit == 0)
+            if (IsUnset(name, severity) || Read(name, v => IsPossibleLimit(sensor.Kind, v)) is not { } limit)
                 continue;
 
             limits.Add(limit);
@@ -174,8 +181,11 @@ public sealed partial class LinuxSensorEvaluator
             AddUnknown();
 
         foreach (var (name, _, severity) in limitRules)
-            CheckAlarm($"{name}_alarm", severity, severity == HealthStatus.Warning && isWarningUnset);
-        CheckAlarm("alarm", HealthStatus.Warning, isWarningUnset && limits.Count == 0);
+            CheckAlarm($"{name}_alarm", severity, IsUnset(name, severity));
+        // La alarma general solo cuenta si queda algún límite configurado o si el chip no tiene límites.
+        CheckAlarm(
+            "alarm", HealthStatus.Warning,
+            limits.Count == 0 && limitRules.Any(r => sensor.Values.ContainsKey(r.Name) && IsUnset(r.Name, r.Severity)));
 
         if (results.Count > 0)
             _readings.Add(MostSevere(results));
@@ -184,6 +194,11 @@ public sealed partial class LinuxSensorEvaluator
         return;
 
         void AddUnknown() => results.Add(Reading.Unknown(context, metric, UnknownReason.ReadFailed));
+
+        // Un límite de 0 °C o 0 RPM no está configurado; en un voltaje, solo si su pareja también está en 0.
+        bool IsUnset(string name, HealthStatus severity) =>
+            (severity == HealthStatus.Warning ? isWarningUnset : isCriticalUnset)
+            || (sensor.Kind != SensorKind.Voltage && sensor.Values.TryGetValue(name, out var limit) && limit.Value == 0);
 
         bool AreAllZero(params string[] names)
         {
@@ -219,7 +234,7 @@ public sealed partial class LinuxSensorEvaluator
                     : null;
                 results.Add(Reading.Reported(context, metric, severity, value, unit, $"alarma del chip ({name})", detail));
             }
-            else if (flag == 0 && !isWarningUnset)
+            else if (flag == 0 && !isUnset && !isWarningUnset)
             {
                 results.Add(Reading.Reported(context, metric, HealthStatus.Ok, value, unit, name));
             }
