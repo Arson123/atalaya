@@ -41,7 +41,8 @@ public sealed class NetworkEvaluator
         DateTimeOffset now,
         string collectorVersion,
         AtalayaConfig config,
-        HistoryStore history)
+        HistoryStore history,
+        string source = "NetAdapter")
     {
         if (adapters is null)
             return [Reading.Unknown(Context(null), "network.read", UnknownReason.ReadFailed)];
@@ -56,7 +57,7 @@ public sealed class NetworkEvaluator
 
         return readings;
 
-        ReadingContext Context(string? id) => new("network", id, null, "NetAdapter", now, collectorVersion);
+        ReadingContext Context(string? id) => new("network", id, null, source, now, collectorVersion);
     }
 
     private void Evaluate(NetworkAdapterInput adapter)

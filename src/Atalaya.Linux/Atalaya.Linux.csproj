@@ -4,10 +4,16 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Atalaya.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Mismo código de NVML que en Windows; solo cambia el nombre de la biblioteca. -->
+    <Compile Include="..\Atalaya.Windows\Nvml.cs" Link="Nvml.cs" />
   </ItemGroup>
 
   <ItemGroup>

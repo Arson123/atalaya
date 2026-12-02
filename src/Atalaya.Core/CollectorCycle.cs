@@ -64,8 +64,9 @@ public sealed class CollectorCycle(
         var readings = new List<Reading>();
         readings.AddRange(system.MemoryAndCpu);
         readings.AddRange(NetworkEvaluator.Evaluate(
-            (await networkTask)?.Value, now, collectorVersion, config, history));
-        readings.AddRange(BatteryEvaluator.Evaluate((await batteryTask)?.Value, now, collectorVersion, config));
+            (await networkTask)?.Value, now, collectorVersion, config, history, rules.NetworkSource));
+        readings.AddRange(BatteryEvaluator.Evaluate(
+            (await batteryTask)?.Value, now, collectorVersion, config, rules.BatterySource));
         readings.AddRange(GpuEvaluator.Evaluate(
             gpu?.Nvidia, gpu?.Others ?? 0, now, collectorVersion, config, history));
         readings.AddRange(system.Sensors);

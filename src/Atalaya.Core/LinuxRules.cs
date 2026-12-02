@@ -13,6 +13,10 @@ public sealed class LinuxRules(AtalayaConfig config, HistoryStore history, strin
 
     public bool ReportsDiskHealth => false;
 
+    public string BatterySource => "power_supply";
+
+    public string NetworkSource => "/sys/class/net";
+
     public async Task<Func<DateTimeOffset, SystemReadings>> ReadAsync(
         PluginReader plugins, CancellationToken cancellationToken)
     {

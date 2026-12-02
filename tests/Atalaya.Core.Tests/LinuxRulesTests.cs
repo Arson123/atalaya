@@ -160,6 +160,18 @@ public sealed class LinuxRulesTests : IDisposable
     }
 
     [Fact]
+    public async Task BatteryAndNetwork_ShowTheLinuxSource()
+    {
+        _plugins[PluginNames.Battery] = () => Output(new List<BatteryInput> { new("BAT0", 100, 90, 10) });
+        _plugins[PluginNames.Network] = () => Output(new List<NetworkAdapterInput> { new("net:x", true, true, 1000, true, 0, 0, 0, 0, 0) });
+
+        var readings = (await Run(0)).Components.SelectMany(c => c.Readings).ToList();
+
+        Assert.All(readings.Where(r => r.Metric.StartsWith("battery.", StringComparison.Ordinal)), r => Assert.Equal("power_supply", r.DataSource));
+        Assert.All(readings.Where(r => r.Metric.StartsWith("network.", StringComparison.Ordinal)), r => Assert.Equal("/sys/class/net", r.DataSource));
+    }
+
+    [Fact]
     public async Task CA05_SystemAndCommonReaders_StartTogether()
     {
         var release = new TaskCompletionSource<string?>();

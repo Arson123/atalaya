@@ -6,6 +6,10 @@ public sealed class WindowsRules(AtalayaConfig config, HistoryStore history, str
 
     public bool ReportsDiskHealth => true;
 
+    public string BatterySource => @"root\WMI";
+
+    public string NetworkSource => "NetAdapter";
+
     internal static readonly string[] RequiredMetrics =
         [.. CpuEvaluator.RequiredMetrics, .. MemoryEvaluator.RequiredMetrics];
 

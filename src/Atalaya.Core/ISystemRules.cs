@@ -12,6 +12,12 @@ public interface ISystemRules
     /// <summary>Indica si el sistema da su propio estado de los discos, como Windows.</summary>
     bool ReportsDiskHealth { get; }
 
+    /// <summary>Fuente que se muestra en la batería.</summary>
+    string BatterySource { get; }
+
+    /// <summary>Fuente que se muestra en la red.</summary>
+    string NetworkSource { get; }
+
     /// <summary>
     /// Inicia todos sus lectores a la vez y, cuando terminan, devuelve la función que aplica las reglas. Solo esa
     /// función puede usar el historial, porque los lectores se ejecutan a la vez que los comunes.

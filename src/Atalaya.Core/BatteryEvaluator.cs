@@ -10,14 +10,18 @@ public static class BatteryEvaluator
 
     /// <param name="batteries">Null si falló la lectura; vacío si se confirmó que no hay batería.</param>
     public static IReadOnlyList<Reading> Evaluate(
-        IReadOnlyList<BatteryInput>? batteries, DateTimeOffset now, string collectorVersion, AtalayaConfig config)
+        IReadOnlyList<BatteryInput>? batteries,
+        DateTimeOffset now,
+        string collectorVersion,
+        AtalayaConfig config,
+        string source = @"root\WMI")
     {
         if (batteries is null)
             return [Reading.Unknown(Context(null), "battery.read", UnknownReason.ReadFailed)];
 
         return [.. batteries.SelectMany(b => new[] { Health(b), Cycles(b) })];
 
-        ReadingContext Context(string? id) => new("battery", id, null, @"root\WMI", now, collectorVersion);
+        ReadingContext Context(string? id) => new("battery", id, null, source, now, collectorVersion);
 
         Reading Health(BatteryInput battery)
         {

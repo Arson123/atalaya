@@ -109,7 +109,7 @@ public static partial class LinuxSensors
     /// Solo acepta direcciones fijas de la placa o de PCI. Las de USB, I2C, los dispositivos virtuales y las que
     /// Linux numera automáticamente pueden cambiar.
     /// </summary>
-    /// <param name="devicePath">Ruta dentro de /sys/devices.</param>
+    /// <param name="devicePath">Ruta dentro de /sys/devices de un chip de hwmon o de un adaptador de red.</param>
     internal static string? ReliableAddress(string devicePath)
     {
         var match = DevicePath().Match(devicePath);
@@ -125,6 +125,6 @@ public static partial class LinuxSensors
 
     [GeneratedRegex(
         "^(?<address>platform/[^/]+|pci[0-9a-f]{4}:[0-9a-f]{2}(/[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\\.[0-7])+)"
-        + "/hwmon/hwmon[0-9]+$")]
+        + "/(hwmon/hwmon[0-9]+|net/[^/]+)$")]
     private static partial Regex DevicePath();
 }
