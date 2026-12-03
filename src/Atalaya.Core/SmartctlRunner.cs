@@ -22,8 +22,10 @@ public static partial class SmartctlRunner
     private const int CommandOrOpenFailed = 0b11;
 
     /// <summary>Lee todos los discos detectados. Devuelve null si falla la detección.</summary>
+    /// <param name="detectSata">Solo en Linux: ver <see cref="ReadArguments"/>.</param>
     public static async Task<IReadOnlyList<SmartctlResult>?> ReadAllAsync(
-        string smartctlPath, TimeSpan timeoutPerDevice, CancellationToken cancellationToken = default)
+        string smartctlPath, TimeSpan timeoutPerDevice, CancellationToken cancellationToken = default,
+        bool detectSata = false)
     {
         var scan = await ProcessRunner.RunAsync(
             smartctlPath, ["--scan", "-j"], timeoutPerDevice, cancellationToken: cancellationToken);
@@ -34,7 +36,7 @@ public static partial class SmartctlRunner
         foreach (var device in devices)
         {
             var result = await ProcessRunner.RunAsync(
-                smartctlPath, ReadArguments(device), timeoutPerDevice, cancellationToken: cancellationToken);
+                smartctlPath, ReadArguments(device, detectSata), timeoutPerDevice, cancellationToken: cancellationToken);
             var outcome = Classify(result);
             results.Add(new(device, outcome, outcome == SmartctlOutcome.Read ? result!.Output : null));
         }
@@ -78,10 +80,13 @@ public static partial class SmartctlRunner
 
     /// <summary>
     /// Se indica -d porque la detección automática del tipo podría despertar el disco. El código 3 distingue
-    /// un disco en reposo de uno que no se pudo abrir (2).
+    /// un disco en reposo de uno que no se pudo abrir (2). En Linux, la búsqueda muestra los discos SATA como «scsi»;
+    /// con «sat,auto», smartctl usa SATA solo si la consulta INQUIRY, que Linux responde sin acceder al disco, indica
+    /// que es ATA.
     /// </summary>
-    public static IReadOnlyList<string> ReadArguments(SmartctlDevice device) =>
-        ["-j", "-a", "-n", $"standby,{StandbyExitCode}", "-d", device.Type, device.Name];
+    public static IReadOnlyList<string> ReadArguments(SmartctlDevice device, bool detectSata = false) =>
+        ["-j", "-a", "-n", $"standby,{StandbyExitCode}",
+            "-d", detectSata && device.Type == "scsi" ? "sat,auto" : device.Type, device.Name];
 
     /// <summary>El código de salida es una máscara de bits: solo los dos primeros impiden usar el resultado.</summary>
     public static SmartctlOutcome Classify(ProcessResult? result) => result switch

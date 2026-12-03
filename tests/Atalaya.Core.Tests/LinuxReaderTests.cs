@@ -307,3 +307,20 @@ public sealed class LinuxReaderTests : IDisposable
         Assert.Null(ReadThrottling()!.BootId);
     }
 }
+
+public class LinuxSmartctlTests
+{
+    // Prueba en este PC (02/12/2026): Linux muestra los SSD SATA como «scsi» y, forzando ese tipo, smartctl no lee SMART.
+    [Theory]
+    [InlineData("scsi", "sat,auto")]
+    [InlineData("nvme", "nvme")]
+    [InlineData("sat", "sat")]
+    public void ReadArguments_OnLinux_DetectSataBehindScsi(string scanType, string readType) =>
+        Assert.Equal(
+            ["-j", "-a", "-n", "standby,3", "-d", readType, "/dev/sda"],
+            SmartctlRunner.ReadArguments(new SmartctlDevice("/dev/sda", scanType), detectSata: true));
+
+    [Fact]
+    public void ReadArguments_OnWindows_KeepTheScanType() =>
+        Assert.Equal("scsi", SmartctlRunner.ReadArguments(new SmartctlDevice("/dev/sda", "scsi"))[5]);
+}

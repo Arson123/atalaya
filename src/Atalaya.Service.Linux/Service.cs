@@ -91,7 +91,8 @@ internal static class Service
             return null;
         }
 
-        var results = await SmartctlRunner.ReadAllAsync(LinuxPaths.Smartctl, SmartTimeoutPerDevice, stop);
+        var results = await SmartctlRunner.ReadAllAsync(
+            LinuxPaths.Smartctl, SmartTimeoutPerDevice, stop, detectSata: true);
         if (results is null)
             Console.Error.WriteLine("smartctl no pudo detectar los discos.");
         foreach (var problem in (results ?? []).Select(SmartLog.Describe).OfType<string>())
