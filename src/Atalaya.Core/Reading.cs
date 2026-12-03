@@ -8,7 +8,8 @@ public sealed record ReadingContext(
     string? Model,
     string DataSource,
     DateTimeOffset Timestamp,
-    string CollectorVersion);
+    string CollectorVersion,
+    string? Firmware = null);
 
 public sealed record Reading
 {

@@ -18,7 +18,8 @@ public sealed record SnapshotReading(
     UnknownReason? Reason,
     string? Explanation,
     string DataSource,
-    DateTimeOffset Timestamp);
+    DateTimeOffset Timestamp,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Firmware = null);
 
 /// <param name="Status">Null si solo hay datos informativos, por ejemplo con el cable de red desconectado.</param>
 public sealed record ComponentSnapshot(
@@ -154,7 +155,8 @@ public sealed record MachineSnapshot(
         reading.Indicator?.Reason,
         reading.Explanation,
         reading.Context.DataSource,
-        reading.Context.Timestamp);
+        reading.Context.Timestamp,
+        reading.Context.Firmware);
 
     private static string? Describe(params Threshold?[] thresholds)
     {

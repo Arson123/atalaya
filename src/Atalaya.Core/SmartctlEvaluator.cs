@@ -61,6 +61,7 @@ public sealed class SmartctlEvaluator
     public static IReadOnlyList<Reading> Evaluate(
         string json, DateTimeOffset now, string collectorVersion, AtalayaConfig config, HistoryStore history)
     {
+        string? firmware = null;
         JsonDocument document;
         try
         {
@@ -75,6 +76,7 @@ public sealed class SmartctlEvaluator
         {
             var root = document.RootElement;
             var model = Text(Get(root, "model_name"));
+            firmware = Text(Get(root, "firmware_version"));
             var stableId = StableId(root, model);
             var protocol = Text(Get(root, "device", "protocol"));
             if (protocol is not ("ATA" or "NVMe"))
@@ -90,7 +92,7 @@ public sealed class SmartctlEvaluator
         }
 
         ReadingContext Context(string? stableId, string? model) =>
-            new("disk", stableId, model, "smartctl", now, collectorVersion);
+            new("disk", stableId, model, "smartctl", now, collectorVersion, firmware);
 
         Reading Unreadable(string? stableId, string? model) =>
             Reading.Unknown(Context(stableId, model), "disk.read", UnknownReason.ReadFailed);

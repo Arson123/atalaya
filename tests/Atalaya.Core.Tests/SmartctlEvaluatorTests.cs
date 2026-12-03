@@ -459,4 +459,20 @@ public sealed class SmartctlEvaluatorTests : IDisposable
 
         Assert.Equal(expected, Evaluate(json)["nvme.selftest.failed"].Indicator!.Status);
     }
+
+    [Fact]
+    public void Firmware_IsKeptInTheContext_AndInTheSnapshotOnlyWhenKnown()
+    {
+        var json = Ata((5, "Reallocated_Sector_Ct", 0));
+        json["firmware_version"] = "FW-1.2";
+
+        var reading = Evaluate(json).Values.First();
+        Assert.Equal("FW-1.2", reading.Context.Firmware);
+
+        var snapshot = MachineSnapshot.Create([reading], isVirtualMachine: false, Now, "0.3.0").ToJson();
+        Assert.Contains("\"firmware\":\"FW-1.2\"", snapshot);
+        var withoutFirmware = MachineSnapshot.Create(
+            [Evaluate(Ata((5, "Reallocated_Sector_Ct", 0))).Values.First()], isVirtualMachine: false, Now, "0.3.0").ToJson();
+        Assert.DoesNotContain("firmware", withoutFirmware);
+    }
 }

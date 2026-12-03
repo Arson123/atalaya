@@ -46,7 +46,10 @@ public static class RedfishEvaluator
 
     private static IEnumerable<Reading> EvaluateResource(RedfishResource resource, DateTimeOffset time, string version)
     {
-        var context = Context(Component(resource.Kind), resource.StableId, resource.Model, time, version);
+        var context = Context(Component(resource.Kind), resource.StableId, resource.Model, time, version) with
+        {
+            Firmware = resource.Firmware,
+        };
         var metric = $"bmc.{resource.Kind.ToString().ToLowerInvariant()}.{resource.Name}";
         var status = Status(resource.Health);
 

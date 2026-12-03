@@ -36,7 +36,7 @@ public class RedfishWalkerTests
         ["/redfish/v1/Systems/1/Storage"] = Collection("/redfish/v1/Systems/1/Storage/RAID"),
         ["/redfish/v1/Systems/1/Storage/RAID"] = """{ "Drives": [ { "@odata.id": "/redfish/v1/Systems/1/Storage/RAID/Drives/0" } ] }""",
         ["/redfish/v1/Systems/1/Storage/RAID/Drives/0"] =
-            Item("Disco 0", extra: """, "Model": "DISCO X", "SerialNumber": " S123 " """),
+            Item("Disco 0", extra: """, "Model": "DISCO X", "SerialNumber": " S123 ", "FirmwareVersion": "FW9" """),
         ["/redfish/v1/Chassis"] = Collection("/redfish/v1/Chassis/1"),
         ["/redfish/v1/Chassis/1"] = """
             { "Name": "Chasis", "Status": { "State": "Enabled", "Health": "OK", "HealthRollup": "OK" },
@@ -99,6 +99,7 @@ public class RedfishWalkerTests
         var walk = await Walk(Server());
 
         Assert.Equal("DISCO X:S123", walk.Resources.Single(r => r.Kind == RedfishKind.Drive).StableId);
+        Assert.Equal("FW9", walk.Resources.Single(r => r.Kind == RedfishKind.Drive).Firmware);
         Assert.Equal(
             "redfish:/redfish/v1/Systems/1/Processors/CPU0",
             walk.Resources.Single(r => r.Kind == RedfishKind.Processor).StableId);

@@ -24,7 +24,8 @@ public sealed record RedfishResource(
     string Name,
     string? State,
     string? Health,
-    string? HealthRollup);
+    string? HealthRollup,
+    string? Firmware = null);
 
 public sealed record RedfishLogEntry(DateTimeOffset? Created, string? Severity);
 
@@ -215,7 +216,7 @@ public sealed class RedfishWalker
         _resources.Add(new(
             kind, path, id, string.IsNullOrEmpty(model) ? null : model,
             Text(item, "Name") ?? Text(item, "Id") ?? path,
-            Text(status, "State"), Text(status, "Health"), Text(status, "HealthRollup")));
+            Text(status, "State"), Text(status, "Health"), Text(status, "HealthRollup"), Text(item, "FirmwareVersion")));
         return true;
     }
 
