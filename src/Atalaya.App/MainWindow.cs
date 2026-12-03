@@ -59,7 +59,7 @@ public sealed class MainWindow : Window
     {
         _state = state;
         _status.Text = $"Equipo: {state.StatusText}";
-        _statusBadge.Background = StatusColors.For(state.Status);
+        _statusBadge.Background = StatusColors.Badge(state.Status);
         _coverage.Text = $"Cobertura: {state.Coverage}";
         _age.Text = $"Última lectura: {state.Age}";
         SetOptional(_message, state.Message);
@@ -247,7 +247,7 @@ public sealed class MainWindow : Window
         public void Update(DisplayComponent component)
         {
             _status.Text = component.StatusText;
-            _badge.Background = StatusColors.For(component.Status);
+            _badge.Background = StatusColors.Badge(component.Status);
             _title.Text = $"{component.Name} ({component.Coverage})";
             _reason.Text = component.Summary;
             AutomationProperties.SetName(
@@ -255,21 +255,4 @@ public sealed class MainWindow : Window
                 $"{component.Name}: {component.StatusText}. Cobertura: {component.Coverage}. {component.Summary}");
         }
     }
-}
-
-/// <summary>Colores con buen contraste con texto blanco. El estado también se muestra siempre con texto.</summary>
-internal static class StatusColors
-{
-    private static readonly IBrush Ok = Brush.Parse("#1B7F3B");
-    private static readonly IBrush Warning = Brush.Parse("#8A5A00");
-    private static readonly IBrush Critical = Brush.Parse("#B3261E");
-    private static readonly IBrush Unknown = Brush.Parse("#5F6368");
-
-    public static IBrush For(HealthStatus? status) => status switch
-    {
-        HealthStatus.Ok => Ok,
-        HealthStatus.Warning => Warning,
-        HealthStatus.Critical => Critical,
-        _ => Unknown,
-    };
 }

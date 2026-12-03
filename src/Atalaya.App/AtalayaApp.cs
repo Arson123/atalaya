@@ -11,6 +11,8 @@ public sealed class AtalayaApp : Application
     public override void Initialize()
     {
         Name = "Atalaya";
+        // Claro u oscuro, como el sistema.
+        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Default;
         Styles.Add(new FluentTheme());
     }
 

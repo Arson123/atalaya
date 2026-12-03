@@ -125,7 +125,7 @@ internal sealed class AppController : IDisposable
         {
             HealthStatus.Ok => "✓",
             HealthStatus.Warning => "!",
-            HealthStatus.Critical => "X",
+            HealthStatus.Critical => "✕",
             _ => "?",
         };
         var text = new FormattedText(
@@ -135,7 +135,7 @@ internal sealed class AppController : IDisposable
         using var bitmap = new RenderTargetBitmap(new PixelSize(size, size));
         using (var context = bitmap.CreateDrawingContext())
         {
-            context.DrawRectangle(StatusColors.For(status), null, new Rect(0, 0, size, size), 6, 6);
+            context.DrawRectangle(StatusColors.Badge(status), null, new Rect(0, 0, size, size), 6, 6);
             context.DrawText(text, new Point((size - text.Width) / 2, (size - text.Height) / 2));
         }
 

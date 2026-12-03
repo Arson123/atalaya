@@ -19,6 +19,7 @@
     <Compile Include="../Atalaya.App/IAppPlatform.cs" Link="Compartido/IAppPlatform.cs" />
     <Compile Include="../Atalaya.App/MainWindow.cs" Link="Compartido/MainWindow.cs" />
     <Compile Include="../Atalaya.App/MetricText.cs" Link="Compartido/MetricText.cs" />
+    <Compile Include="../Atalaya.App/StatusColors.cs" Link="Compartido/StatusColors.cs" />
   </ItemGroup>
 
   <ItemGroup>

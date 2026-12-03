@@ -237,6 +237,36 @@ public sealed class AppTests : IDisposable
         Assert.Contains("primera", alerts[1]);
     }
 
+    [Theory]
+    [InlineData(HealthStatus.Ok)]
+    [InlineData(HealthStatus.Warning)]
+    [InlineData(HealthStatus.Critical)]
+    [InlineData(HealthStatus.Unknown)]
+    [InlineData(null)]
+    public void StatusColors_HaveEnoughContrastInBothThemes(HealthStatus? status)
+    {
+        static double Luminance(Avalonia.Media.Color c)
+        {
+            static double Channel(byte v) => v / 255.0 is var x && x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4);
+            return 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+        }
+
+        static double Contrast(Avalonia.Media.IBrush a, Avalonia.Media.IBrush b)
+        {
+            var (x, y) = (Luminance(((Avalonia.Media.ISolidColorBrush)a).Color), Luminance(((Avalonia.Media.ISolidColorBrush)b).Color));
+            return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+        }
+
+        // WCAG AA para texto normal; los fondos de Fluent son blanco y casi negro.
+        var white = Avalonia.Media.Brushes.White;
+        var darkWindow = Avalonia.Media.Brush.Parse("#1C1C1C");
+        Assert.True(Contrast(white, StatusColors.Badge(status)) >= 4.5, "blanco sobre la insignia");
+        Assert.True(Contrast(StatusColors.Accent(status, dark: false), StatusColors.Soft(status, dark: false)) >= 4.5, "claro: tarjeta");
+        Assert.True(Contrast(StatusColors.Accent(status, dark: false), white) >= 4.5, "claro: ventana");
+        Assert.True(Contrast(StatusColors.Accent(status, dark: true), StatusColors.Soft(status, dark: true)) >= 4.5, "oscuro: tarjeta");
+        Assert.True(Contrast(StatusColors.Accent(status, dark: true), darkWindow) >= 4.5, "oscuro: ventana");
+    }
+
     [Fact]
     public void AlertInbox_ForgetsNothingUntilShownAndDoesNotRepeatAfterRestart()
     {
