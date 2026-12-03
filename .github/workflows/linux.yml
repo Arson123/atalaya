@@ -46,6 +46,9 @@ jobs:
       - run: bash scripts/linux/check-bmc.sh
       # Métricas para Prometheus y reglas de aviso, con las herramientas oficiales.
       - run: bash scripts/linux/check-metrics.sh
+      # Consola central y envío del estado, en la misma máquina temporal.
+      - run: dotnet publish src/Atalaya.Console -c Release -r linux-x64 --self-contained -o publicado-consola
+      - run: bash scripts/linux/check-console.sh publicado-consola
       - run: bash scripts/linux/check-install.sh publicado
-      - run: sudo journalctl --unit=atalaya.service --unit=atalaya-reader.service --unit=atalaya-bmc.service --no-pager --output=short-iso | tail -60
+      - run: sudo journalctl --unit=atalaya.service --unit=atalaya-reader.service --unit=atalaya-bmc.service --unit=atalaya-uplink.service --unit=atalaya-console.service --no-pager --output=short-iso | tail -60
         if: always()

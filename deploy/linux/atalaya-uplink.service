@@ -1,0 +1,39 @@
+[Unit]
+Description=Atalaya: envío del estado a la consola central
+Documentation=https://github.com/Arson123/atalaya
+# Sin token guardado no se inicia: no hay nada que enviar.
+ConditionPathExists=/etc/atalaya/credentials/console.cred
+
+[Service]
+Type=exec
+ExecStart=/opt/atalaya/atalaya --uplink
+User=atalaya-uplink
+Group=atalaya-uplink
+Restart=on-failure
+RestartSec=30
+# systemd descifra el token solo para este servicio, en una carpeta propia en memoria.
+LoadCredentialEncrypted=console:/etc/atalaya/credentials/console.cred
+# Ningún permiso especial. Lee el estado por el canal local, como la app.
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+# --set-console añade IPAddressAllow con la IP de la consola; el resto de la red está bloqueado.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

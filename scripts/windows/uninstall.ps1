@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 $programs = Join-Path $env:ProgramFiles 'Atalaya'
 $dataRoot = Join-Path $env:ProgramData 'Atalaya'
 $reader = 'AtalayaSmartReader'
-$names = 'AtalayaCollector', $reader, 'AtalayaBmc'
+$names = 'AtalayaCollector', $reader, 'AtalayaBmc', 'AtalayaUplink'
 
 function Get-MemberSid($Group) {
     # IsMember no reconoce las cuentas de servicio por su SID, así que se leen los SID de todos los miembros.

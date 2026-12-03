@@ -16,6 +16,8 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\Atalaya.Core\Atalaya.Core.csproj" />
     <InternalsVisibleTo Include="Atalaya.Core.Tests" />
+    <None Include="../../config/atalaya-console.json" Link="atalaya-console.json" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../deploy/linux/atalaya-console.service" Link="atalaya-console.service" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

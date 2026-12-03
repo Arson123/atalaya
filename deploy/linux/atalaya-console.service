@@ -1,0 +1,39 @@
+[Unit]
+Description=Atalaya: consola central
+Documentation=https://github.com/Arson123/atalaya
+# Sin certificado TLS no se inicia: créalo con atalaya-console --create-certificate <IP>.
+ConditionPathExists=/etc/atalaya-console/key.pem
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+ExecStart=/opt/atalaya-console/atalaya-console
+User=atalaya-console
+Group=atalaya-console
+Restart=on-failure
+RestartSec=10
+StateDirectory=atalaya-console
+StateDirectoryMode=0700
+# Ningún permiso especial: escucha en un puerto mayor que 1023.
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

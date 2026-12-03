@@ -21,6 +21,7 @@ $dataRoot = Join-Path $env:ProgramData 'Atalaya'
 $collector = 'AtalayaCollector'
 $reader = 'AtalayaSmartReader'
 $bmc = 'AtalayaBmc'
+$uplink = 'AtalayaUplink'
 $services = @(
     @{ Name = $collector; Folder = 'Collector'; Exe = 'Atalaya.Collector.exe'; Display = 'Atalaya'
        Description = 'Vigila la salud del hardware en modo de solo lectura.' }
@@ -28,7 +29,10 @@ $services = @(
        Description = 'Lee los datos SMART con smartctl. No recibe órdenes ni usa la red.' }
     # Sin BMC configurado no se conecta a nada.
     @{ Name = $bmc; Folder = 'Collector'; Exe = 'Atalaya.Collector.exe'; Arguments = ' --bmc'; Display = 'Atalaya - BMC'
-       Description = 'Lee el BMC del servidor por Redfish, si se configura. Es el único servicio de Atalaya con red.' }
+       Description = 'Lee el BMC del servidor por Redfish, si se configura.' }
+    # Sin consola configurada no se conecta a nada.
+    @{ Name = $uplink; Folder = 'Collector'; Exe = 'Atalaya.Collector.exe'; Arguments = ' --uplink'; Display = 'Atalaya - Consola central'
+       Description = 'Envía el estado a la consola central, si se configura. Nunca recibe órdenes.' }
 )
 
 # SID, para que funcione con Windows en cualquier idioma.
@@ -190,20 +194,21 @@ if ((Get-MemberSid $group) -notcontains $readerSid.Value) {
 $collectorAccount = "NT SERVICE\$collector"
 $readerAccount = "NT SERVICE\$reader"
 $bmcAccount = "NT SERVICE\$bmc"
+$uplinkAccount = "NT SERVICE\$uplink"
 $full = @("${administrators}:(OI)(CI)F", "${system}:(OI)(CI)F")
 if (-not (Test-Path -LiteralPath $dataRoot)) { New-Item -ItemType Directory -Path $dataRoot | Out-Null }
 # Se comprueba otra vez: otra cuenta podría haber creado la carpeta después de la primera comprobación.
 Assert-SafeFolder $dataRoot
-Set-FolderPermission $dataRoot ($full + "${collectorAccount}:RX" + "${readerAccount}:RX" + "${bmcAccount}:RX")
+Set-FolderPermission $dataRoot ($full + "${collectorAccount}:RX" + "${readerAccount}:RX" + "${bmcAccount}:RX" + "${uplinkAccount}:RX")
 # Desde aquí, otras cuentas ya no pueden crear nada dentro, pero podrían haberlo hecho antes.
 foreach ($folder in $folders.Values) {
     if (-not (Test-Path -LiteralPath $folder)) { New-Item -ItemType Directory -Path $folder | Out-Null }
     Assert-SafeFolder $folder
 }
-Set-FolderPermission $folders['config'] ($full + "${collectorAccount}:(OI)(CI)RX" + "${readerAccount}:(OI)(CI)RX" + "${bmcAccount}:(OI)(CI)RX")
+Set-FolderPermission $folders['config'] ($full + "${collectorAccount}:(OI)(CI)RX" + "${readerAccount}:(OI)(CI)RX" + "${bmcAccount}:(OI)(CI)RX" + "${uplinkAccount}:(OI)(CI)RX")
 # Solo el servicio del BMC escribe su informe y solo él puede leer la credencial cifrada.
 Set-FolderPermission $folders['bmc'] ($full + "${bmcAccount}:(OI)(CI)M" + "${collectorAccount}:(OI)(CI)RX")
-Set-FolderPermission $folders['secrets'] ($full + "${bmcAccount}:(OI)(CI)R")
+Set-FolderPermission $folders['secrets'] ($full + "${bmcAccount}:(OI)(CI)R" + "${uplinkAccount}:(OI)(CI)R")
 # Métricas para windows_exporter, que se ejecuta como SYSTEM: solo las escribe el servicio principal.
 Set-FolderPermission $folders['metrics'] ($full + "${collectorAccount}:(OI)(CI)M")
 Set-FolderPermission $folders['data'] ($full + "${collectorAccount}:(OI)(CI)M")

@@ -53,6 +53,6 @@ systemd-analyze security atalaya.service atalaya-reader.service --no-pager | tai
 
 check "desinstalar conserva los datos" "sudo bash scripts/linux/uninstall.sh && sudo test -d /var/lib/atalaya && ! test -e /opt/atalaya && id atalaya >/dev/null"
 check "reinstalar conserva el historial" "sudo bash scripts/linux/install.sh $PUBLISHED && wait_for 'atalaya --status >/dev/null 2>&1'"
-check "borrar los datos deja el sistema limpio" "sudo bash scripts/linux/uninstall.sh --delete-data && ! sudo test -e /var/lib/atalaya && ! sudo test -e /etc/atalaya && ! id atalaya >/dev/null 2>&1 && ! id atalaya-reader >/dev/null 2>&1 && ! id atalaya-bmc >/dev/null 2>&1 && ! test -e /etc/xdg/autostart/atalaya.desktop"
+check "borrar los datos deja el sistema limpio" "sudo bash scripts/linux/uninstall.sh --delete-data && ! sudo test -e /var/lib/atalaya && ! sudo test -e /etc/atalaya && ! id atalaya >/dev/null 2>&1 && ! id atalaya-reader >/dev/null 2>&1 && ! id atalaya-bmc >/dev/null 2>&1 && ! id atalaya-uplink >/dev/null 2>&1 && ! test -e /etc/xdg/autostart/atalaya.desktop"
 
 [ "$FAILED" -eq 0 ] && echo "TODO CORRECTO" || { echo "HAY FALLOS"; exit 1; }
