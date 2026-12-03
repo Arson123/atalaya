@@ -485,6 +485,52 @@ El 02/12/2026 se arrancó Ubuntu 24.04.5.1 (Linux 7.0) desde una memoria USB, si
 
 Estas reglas se basan en la documentación y el código de Linux 6.8: [`hwmon`](https://www.kernel.org/doc/html/v6.8/hwmon/sysfs-interface.html), [`coretemp`](https://www.kernel.org/doc/html/v6.8/hwmon/coretemp.html), [`k10temp`](https://www.kernel.org/doc/html/v6.8/hwmon/k10temp.html) y [*throttling*](https://github.com/torvalds/linux/blob/v6.8/drivers/thermal/intel/therm_throt.c) y [EDAC](https://www.kernel.org/doc/html/v6.8/admin-guide/ras.html). También en el [código de `rasdaemon`](https://github.com/mchehab/rasdaemon) 0.8.0 y 1.0.1.
 
+## Servidores: BMC por Redfish (en desarrollo)
+
+**En pruebas.** Solo se ha probado con datos de ejemplo y con el [simulador oficial de DMTF](https://github.com/DMTF/Redfish-Mockup-Server), no con un servidor real.
+
+En un servidor, Atalaya puede leer el BMC (iDRAC, iLO, XCC…) por Redfish: el estado (`Status.State`, `Health` y `HealthRollup`) de sistemas, chasis, procesadores, memoria, discos, fuentes de alimentación, ventiladores y sensores, y el registro de eventos. Si el BMC no tiene `PowerSubsystem` o `ThermalSubsystem`, se usan `Power` y `Thermal`, sus versiones anteriores.
+
+### Configurar
+1. Comprueba la huella del certificado del BMC. Este comando conecta sin enviar credenciales:
+   ```
+   sudo atalaya --show-bmc-certificate https://192.0.2.10
+   ```
+   En Windows, como administrador: `"C:\Program Files\Atalaya\Collector\Atalaya.Collector.exe" --show-bmc-certificate https://192.0.2.10`. Compárala con la que muestra la interfaz del BMC.
+2. Guarda el BMC. Solo se acepta `https` con una dirección IP:
+   ```
+   sudo atalaya --set-bmc https://192.0.2.10 AB:CD:…
+   ```
+3. Guarda el usuario y la contraseña. Se piden sin mostrarlos y **nunca se aceptan como argumento**:
+   ```
+   sudo atalaya --set-bmc-credential
+   ```
+
+Para dejar de leerlo: `--forget-bmc` y `--forget-bmc-credential`. En la configuración, `bmc.intervalSeconds` (300 por defecto, entre 60 y 3600) fija cada cuánto se lee.
+
+### Seguridad
+- **Un servicio aparte** (`atalaya-bmc` en Linux, `AtalayaBmc` en Windows), sin permisos especiales, es el único de Atalaya con red y el único que recibe la contraseña. Deja un informe que el servicio principal valida; el servicio principal sigue sin red.
+- **La contraseña nunca está en la configuración, los registros, el informe ni la app.**
+  - En Linux se cifra con `systemd-creds` (TPM2 si existe y la clave de la máquina) y systemd solo la entrega a `atalaya-bmc`.
+  - En Windows se cifra con DPAPI de la máquina, en un archivo que solo pueden leer Administradores, SYSTEM y `AtalayaBmc`. **Límite:** DPAPI de máquina permite descifrarla a cualquier proceso que pueda leer el archivo; la protegen sus permisos.
+- **Certificado:** solo se acepta el que tiene la huella configurada. Si cambia, por ejemplo tras actualizar el firmware del BMC, Atalaya no se conecta, no envía la contraseña y lo muestra en Unknown.
+- **Red:** solo HTTPS, sin redirecciones, solo rutas `/redfish/v1` del mismo BMC, con 10 s por petición, 1 MB por respuesta y como máximo 2.000 recursos y 1.000 entradas de registro por lectura. En Linux, systemd bloquea la red del servicio salvo la IP del BMC. **En Windows no se limita**, porque exigiría cambiar el firewall.
+- **Autenticación básica** en cada petición. Un BMC que la tenga desactivada, como algunos iDRAC recientes, saldrá en Unknown con «credenciales rechazadas».
+
+### Reglas
+| Dato | Resultado |
+|---|---|
+| `Health` o `HealthRollup` = `Critical` | **Critical** |
+| `Health` = `Warning` | **Warning** |
+| `Health` = `OK` y el recurso activo | OK |
+| Ranura vacía (`State` = `Absent`) | No se espera |
+| Recurso apagado, de reserva o en pruebas | Se muestra, **nunca OK** |
+| `Health` ausente o desconocido | **Unknown** |
+| BMC sin respuesta, huella distinta, credenciales rechazadas o lectura incompleta | **Unknown**, con el motivo; los recursos ya conocidos también |
+| Eventos `Critical` en el registro en los últimos `alertWindowDays` días | **Warning**, para revisarlo (`bmc.log.critical_count`). Un evento antiguo no indica un fallo actual. Los eventos con fecha futura no cuentan |
+
+Cada dato aparece en su componente: procesadores en CPU, memoria en RAM, discos en Discos (con el mismo ID que SMART), ventiladores y sensores en Sensores, y fuentes de alimentación, sistemas, chasis y registro en **Alimentación**. Sin BMC configurado no aparece nada nuevo.
+
 ## Seguridad y privacidad
 
 - **Solo lectura:** la app no puede enviar comandos al servicio ni al hardware. Antes de aceptar los datos, comprueba que el canal pertenezca a la cuenta del servicio.
