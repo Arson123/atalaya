@@ -114,7 +114,10 @@ public sealed class CollectorCycle(
         _diskReportTime = windows is null ? null : report.Time;
 
         var ticks = report.Time.UtcTicks;
-        var isNew = !long.TryParse(history.ReadSetting(LastReportSetting), out var last) || ticks > last;
+        // Una fecha guardada posterior a la actual viene de un reloj adelantado: no debe bloquear los informes nuevos.
+        var isNew = !long.TryParse(history.ReadSetting(LastReportSetting), out var last)
+            || ticks > last
+            || (last > now.UtcTicks && ticks != last);
         if (isNew)
         {
             history.SaveSetting(LastReportSetting, ticks.ToString());

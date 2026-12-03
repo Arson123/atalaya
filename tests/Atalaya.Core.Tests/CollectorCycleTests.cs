@@ -310,6 +310,22 @@ public sealed class CollectorCycleTests : IDisposable
         Assert.Equal(updated, Assert.Single(_history.ReadUsage("0.1.0")).Sample);
     }
 
+    // Caso real (02/12/2026): al volver de Ubuntu, Windows arrancó con el reloj 5 h adelantado y lo corrigió
+    // minutos después. El informe de esos minutos no debe impedir guardar los siguientes.
+    [Fact]
+    public async Task ReportFromAClockAhead_DoesNotBlockLaterReports()
+    {
+        var usage = new UsageSample("0.1.0", Now.AddHours(5), 60, 1, 1000, 8);
+        SmartReport.Write(SmartPath, new(Now.AddHours(5), [], usage));
+        await Run(5 * 60);
+
+        var corrected = usage with { ActiveSeconds = 1860 };
+        SmartReport.Write(SmartPath, new(Now.AddMinutes(30), [], corrected));
+        await Run(30);
+
+        Assert.Equal(corrected, Assert.Single(_history.ReadUsage("0.1.0")).Sample);
+    }
+
     [Fact]
     public async Task VirtualMachine_IsUnknown()
     {
