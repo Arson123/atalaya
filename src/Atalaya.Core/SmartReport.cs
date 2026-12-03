@@ -14,39 +14,13 @@ public sealed record SmartReport(
     private static readonly TimeSpan ClockTolerance = TimeSpan.FromMinutes(1);
 
     /// <summary>Reemplaza el informe de una sola vez, para que nunca se lea a medias.</summary>
-    public static void Write(string path, SmartReport report)
-    {
-        var temporary = path + ".tmp";
-        using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
-        {
-            using (var writer = new StreamWriter(stream, leaveOpen: true))
-                writer.Write(StrictJson.Serialize(report));
-            // Guarda el contenido en el disco antes de reemplazar el informe anterior.
-            stream.Flush(flushToDisk: true);
-        }
-
-        File.Move(temporary, path, overwrite: true);
-    }
+    public static void Write(string path, SmartReport report) => ReportFile.Write(path, StrictJson.Serialize(report));
 
     /// <summary>Devuelve null si el informe falta, no es válido, es antiguo o tiene una fecha futura.</summary>
     public static SmartReport? Read(string path, DateTimeOffset now, TimeSpan maxAge)
     {
-        string json;
-        try
-        {
-            // FileShare.Delete permite reemplazar el informe mientras se lee.
-            using var stream = new FileStream(
-                path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (stream.Length > MaxBytes)
-                return null;
-
-            using var reader = new StreamReader(stream);
-            json = reader.ReadToEnd();
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
+        if (ReportFile.Read(path, MaxBytes) is not { } json)
             return null;
-        }
 
         return StrictJson.Parse<SmartReport>(json) is { } report
             && now - report.Time <= maxAge
