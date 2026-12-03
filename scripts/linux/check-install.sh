@@ -48,7 +48,7 @@ check "se registra una prueba de memoria" "sudo atalaya --memory-test passed $TO
 check "un usuario normal no puede pedir pruebas activas" "! atalaya --run-test smart-short </dev/null >/dev/null 2>&1"
 check "una prueba activa no activada se rechaza" "! sudo atalaya --run-test smart-short </dev/null"
 check "el rechazo queda registrado con la cuenta" "sudo tail -1 /var/lib/atalaya/active-tests.jsonl | grep -q '\"requestedBy\":\"$USER\".*\"outcome\":\"Rejected\"'"
-check "el historial sigue siendo solo de atalaya""[ -z \"\$(sudo find /var/lib/atalaya ! -user atalaya)\" ]"
+check "el historial sigue siendo solo de atalaya" "[ -z \"\$(sudo find /var/lib/atalaya ! -user atalaya)\" ]"
 
 check "el servicio se reinicia tras un cierre forzado" "sudo systemctl kill -s KILL atalaya.service && sleep 15 && systemctl is-active --quiet atalaya.service && [ \"\$(systemctl show -p NRestarts --value atalaya.service)\" -ge 1 ]"
 check "tras el reinicio, el estado vuelve" "wait_for 'atalaya --status >/dev/null 2>&1'"
