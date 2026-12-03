@@ -533,6 +533,57 @@ Para dejar de leerlo: `--forget-bmc` y `--forget-bmc-credential`. En la configur
 
 Cada dato aparece en su componente: procesadores en CPU, memoria en RAM, discos en Discos (con el mismo ID que SMART), ventiladores y sensores en Sensores, y fuentes de alimentación, sistemas, chasis y registro en **Alimentación**. Sin BMC configurado no aparece nada nuevo.
 
+## Consola central (en desarrollo)
+
+**En pruebas.** Solo se ha probado con la consola y un equipo en la misma máquina temporal del Ubuntu de GitHub, no con una flota real en red.
+
+Cada equipo puede enviar su estado a una consola central de la organización, que permite analizar la flota por **modelo, firmware y lote** (RNF-HIS-03).
+
+```text
+Equipo: servicio principal ─canal local─> atalaya-uplink ──HTTPS + token──> atalaya-console (Linux) ──> SQLite
+```
+
+- **En los equipos no se abre ningún puerto:** cada equipo envía su estado; la consola nunca pregunta ni **envía órdenes** (RNF-ARQ-04).
+- **Cada equipo se autentica** con un token propio de 32 bytes aleatorios. La consola **solo guarda su SHA-256**, lo compara en tiempo constante y puede revocarlo (RNF-SEG-06).
+- **El equipo comprueba la consola** con la huella fija de su certificado: si no coincide, no envía el token.
+- **El servicio de envío** (`atalaya-uplink` en Linux, `AtalayaUplink` en Windows) no tiene permisos especiales, lee el estado por el canal local, como la app, y es el único que tiene el token, cifrado como la contraseña del BMC. En Linux, su red solo llega a la IP de la consola.
+- **Qué se envía:** el mismo estado que ve la app, con los identificadores de hardware y el firmware de los discos (`smartctl`) y de los recursos del BMC (Redfish). **No incluye** el nombre del equipo ni el del usuario: la consola usa el nombre que le da el administrador.
+
+### Instalar la consola (Linux)
+```
+dotnet publish src/Atalaya.Console -c Release -r linux-x64 --self-contained -o publicado-consola
+sudo bash scripts/linux/install-console.sh publicado-consola
+sudo atalaya-console --create-certificate 192.0.2.20      # la IP con la que se conectarán los equipos
+sudo systemctl start atalaya-console
+sudo atalaya-console --add-agent servidor-1 --lote compra-2026-03   # muestra el token una sola vez
+```
+La consola escucha en el puerto 8443 de todas las direcciones (`/etc/atalaya-console/console.json`). **Protégela con el firewall de la organización**: solo los equipos deberían poder conectarse.
+
+### Configurar cada equipo
+```
+sudo atalaya --show-certificate https://192.0.2.20:8443   # compara la huella con la de la consola
+sudo atalaya --set-console https://192.0.2.20:8443 AB:CD:…
+sudo atalaya --set-console-token                           # pide el token sin mostrarlo
+```
+En Windows, los mismos comandos con `Atalaya.Collector.exe`, como administrador. Para dejar de enviar: `--forget-console`.
+
+### Consultar la flota
+| Comando | Uso |
+|---|---|
+| `atalaya-console --list-agents` | Equipos, lote, estado, cobertura y último envío |
+| `atalaya-console --report --by model` | Unidades (discos, módulos, GPU…) de cada modelo, con sus estados |
+| `atalaya-console --report --by firmware` | Lo mismo, separado por versión de firmware |
+| `atalaya-console --report --by lote` | Equipos de cada lote y sus estados |
+| `atalaya-console --revoke-agent <nombre>` | Revoca el token de un equipo |
+
+Todos admiten `--format text|csv|json`. **Un equipo sin envíos en los últimos 10 minutos sale «sin datos», nunca como OK.**
+
+**Límites:**
+- **Sin cola:** si la consola está caída, se pierden los estados de ese tiempo. Cada equipo sigue vigilando y avisando por su cuenta.
+- **Token robado:** permitiría enviar datos falsos de ese equipo, pero no leer nada ni dar órdenes; revócalo.
+- La consola guarda el último estado de cada equipo; la evolución está en el historial de cada equipo.
+- En Windows no se limita la red del servicio de envío. La consola solo funciona en Linux.
+
 ## Integraciones
 
 **En pruebas.** Las reglas y la configuración de ejemplo se comprueban con las herramientas oficiales de Prometheus, pero no se han probado con el Prometheus, el Alertmanager, el Zabbix o el SIEM de una organización.
@@ -588,7 +639,8 @@ Atalaya no reimplementa Dell SupportAssist, HPE ni Lenovo XClarity (RNF-LOG-05):
 - **Archivos protegidos:** un usuario normal no puede abrir la configuración, el historial, los registros ni los informes SMART.
 - **Identificadores visibles:** los usuarios que hayan iniciado sesión en el equipo pueden recibir el resumen del servicio, que incluye identificadores de hardware, como números de serie.
 - **Sin drivers propios ni de terceros:** WinRing0 está prohibido.
-- **Datos locales:** Atalaya no envía datos a otros equipos. El historial y los registros incluyen identificadores de hardware, pero no datos personales, contenido de archivos ni volcados de memoria.
+- **Datos locales:** por defecto, Atalaya no envía datos a otros equipos. El historial y los registros incluyen identificadores de hardware, pero no datos personales, contenido de archivos ni volcados de memoria.
+- **Consola central (opcional):** si se configura, el estado del equipo, **con sus identificadores de hardware y el firmware**, se envía a la consola de la organización, cifrado con TLS y con el token del equipo. No se envía el nombre del equipo ni el del usuario. Ver «Consola central».
 
 Antes de compartir registros, capturas o resultados de `smartctl`, **borra los números de serie, WWN, UUID, GUID, direcciones MAC y nombres de usuario**.
 

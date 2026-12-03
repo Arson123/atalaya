@@ -30,7 +30,8 @@ internal static class ConsoleServer
     public static WebApplication Build(
         ConsoleStore store, X509Certificate2 certificate, IPAddress address, int port, Func<DateTimeOffset> now)
     {
-        var builder = WebApplication.CreateSlimBuilder();
+        // Con una carpeta fija: si no, como servicio usaría «/» y vigilaría todo el disco al arrancar (minutos y 1 GB).
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(kestrel =>
         {

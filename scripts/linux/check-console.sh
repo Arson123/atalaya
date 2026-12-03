@@ -27,6 +27,7 @@ if ! curl -sk -o /dev/null "$URL/"; then
     curl -skv "$URL/" 2>&1 | tail -15 || true
 fi
 check "Atalaya muestra la misma huella que la consola" "atalaya --show-certificate $URL | grep -q '$FINGERPRINT'"
+check "la consola arranca sin consumir de más (menos de 300 MB)" "[ \"$(systemctl show -p MemoryPeak --value atalaya-console.service)\" -lt 300000000 ]"
 check "la consola no tiene ningún permiso especial" "[ \"\$(ps -o user= -p \$(systemctl show -p MainPID --value atalaya-console.service))\" = atalaya-console ] && grep -q '^CapEff:\s*0000000000000000$' /proc/\$(systemctl show -p MainPID --value atalaya-console.service)/status"
 check "no hay ninguna dirección para enviar órdenes" "[ \"\$(curl -sk -o /dev/null -w '%{http_code}' -X POST $URL/api/v1/command)\" = 404 ]"
 check "sin token, se rechaza" "[ \"\$(curl -sk -o /dev/null -w '%{http_code}' -X POST $URL/api/v1/snapshot -d '{}')\" = 401 ]"
