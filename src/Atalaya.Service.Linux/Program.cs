@@ -1,3 +1,4 @@
+using Atalaya.Core.Redfish;
 using System.Diagnostics;
 using Atalaya.Service.Linux;
 using Atalaya.Linux;
@@ -22,6 +23,9 @@ return args switch
     ["--forget-disk", var id] => AsServiceUser(() => AdminCommands.ForgetDisk(id)),
     ["--set-bmc-credential"] => AsRoot(BmcCommands.SetCredential),
     ["--forget-bmc-credential"] => AsRoot(BmcCommands.ForgetCredential),
+    ["--set-bmc", var url, var fingerprint] => AsRoot(() => BmcCommands.SetBmc(url, fingerprint)),
+    ["--forget-bmc"] => AsRoot(() => BmcCommands.SetBmc(null, null)),
+    ["--show-bmc-certificate", var url] => BmcCertificate.Show(url),
     _ => ShowUsage(),
 };
 
@@ -67,6 +71,9 @@ static int ShowUsage()
           atalaya --forget-disk <ID>                      Deja de esperar un disco que se retiró.
           atalaya --set-bmc-credential                    Guarda cifrados el usuario y la contraseña del BMC.
           atalaya --forget-bmc-credential                 Borra la credencial del BMC.
+          atalaya --show-bmc-certificate <https://IP>     Muestra la huella del certificado del BMC.
+          atalaya --set-bmc <https://IP> <huella>         Configura el BMC que se lee por Redfish.
+          atalaya --forget-bmc                            Deja de leer el BMC.
         """);
     return 2;
 }

@@ -11,6 +11,7 @@ internal static class BmcCommands
     private const string SystemdCreds = "/usr/bin/systemd-creds";
     private const string Systemctl = "/usr/bin/systemctl";
     private const string Service = "atalaya-bmc.service";
+    private const string AddressFile = "/etc/systemd/system/atalaya-bmc.service.d/bmc.conf";
 
     public static int SetCredential()
     {
@@ -48,9 +49,36 @@ internal static class BmcCommands
         }
 
         File.SetUnixFileMode(LinuxBmcSecret.EncryptedPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-        // La credencial se carga al iniciar el servicio.
-        Run(Systemctl, ["try-restart", Service]);
+        // La credencial se carga al iniciar el servicio, que antes no podía arrancar sin ella.
+        Run(Systemctl, ["restart", Service]);
         Console.WriteLine("Credencial del BMC guardada y cifrada.");
+        return 0;
+    }
+
+    /// <summary>Guarda el BMC y limita la red del servicio a su IP; con null deja de leerlo.</summary>
+    public static int SetBmc(string? url, string? fingerprint)
+    {
+        var settings = url is null ? null : new BmcSettings(url, fingerprint!);
+        if (BmcConfigFile.Update(LinuxPaths.Config, settings, LinuxRules.RequiredMetrics) is { } problem)
+            return Fail($"No se cambió la configuración: {problem}");
+
+        if (settings is null)
+        {
+            File.Delete(AddressFile);
+        }
+        else
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(AddressFile)!);
+            // Solo la IP del BMC: el resto de la red sigue bloqueada por IPAddressDeny=any en la unidad.
+            File.WriteAllText(AddressFile, $"[Service]\nIPAddressAllow={settings.Host}\n");
+        }
+
+        Run(Systemctl, ["daemon-reload"]);
+        // Sin credencial, la unidad no arranca y restart no hace nada.
+        Run(Systemctl, [settings is null ? "stop" : "restart", Service]);
+        Console.WriteLine(settings is null
+            ? "Atalaya deja de leer el BMC."
+            : "BMC configurado. Guarda su credencial con --set-bmc-credential si aún no lo has hecho.");
         return 0;
     }
 

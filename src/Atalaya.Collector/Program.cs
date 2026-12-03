@@ -1,3 +1,4 @@
+using Atalaya.Core.Redfish;
 using Atalaya.Collector;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -13,6 +14,9 @@ return args switch
     ["--usage"] => AdminCommands.ShowUsage(),
     ["--set-bmc-credential"] => AdminCommands.SetBmcCredential(),
     ["--forget-bmc-credential"] => AdminCommands.ForgetBmcCredential(),
+    ["--set-bmc", var url, var fingerprint] => AdminCommands.SetBmc(url, fingerprint),
+    ["--forget-bmc"] => AdminCommands.SetBmc(null, null),
+    ["--show-bmc-certificate", var url] => AdminCommands.ShowBmcCertificate(url),
     _ => ShowUsage(),
 };
 
@@ -48,6 +52,9 @@ static int ShowUsage()
           --usage              Muestra el consumo de esta versión de Atalaya.
           --set-bmc-credential     Guarda cifrados el usuario y la contraseña del BMC.
           --forget-bmc-credential  Borra la credencial del BMC.
+          --show-bmc-certificate <https://IP>   Muestra la huella del certificado del BMC, sin enviar credenciales.
+          --set-bmc <https://IP> <huella>       Configura el BMC que se lee por Redfish.
+          --forget-bmc                          Deja de leer el BMC.
         """);
     return 2;
 }

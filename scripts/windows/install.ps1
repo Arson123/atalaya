@@ -20,11 +20,15 @@ $programs = Join-Path $env:ProgramFiles 'Atalaya'
 $dataRoot = Join-Path $env:ProgramData 'Atalaya'
 $collector = 'AtalayaCollector'
 $reader = 'AtalayaSmartReader'
+$bmc = 'AtalayaBmc'
 $services = @(
     @{ Name = $collector; Folder = 'Collector'; Exe = 'Atalaya.Collector.exe'; Display = 'Atalaya'
        Description = 'Vigila la salud del hardware en modo de solo lectura.' }
     @{ Name = $reader; Folder = 'SmartReader'; Exe = 'Atalaya.SmartReader.exe'; Display = 'Atalaya - Lector SMART'
        Description = 'Lee los datos SMART con smartctl. No recibe órdenes ni usa la red.' }
+    # Sin BMC configurado no se conecta a nada.
+    @{ Name = $bmc; Folder = 'Collector'; Exe = 'Atalaya.Collector.exe'; Arguments = ' --bmc'; Display = 'Atalaya - BMC'
+       Description = 'Lee el BMC del servidor por Redfish, si se configura. Es el único servicio de Atalaya con red.' }
 )
 
 # SID, para que funcione con Windows en cualquier idioma.
@@ -106,7 +110,7 @@ foreach ($program in $services + $app) {
 $defaultConfig = Join-Path $PSScriptRoot '..\..\config\atalaya.json'
 if (-not (Test-Path -LiteralPath $defaultConfig -PathType Leaf)) { throw "Falta $defaultConfig." }
 $folders = @{}
-foreach ($name in 'config', 'data', 'smart') { $folders[$name] = Join-Path $dataRoot $name }
+foreach ($name in 'config', 'data', 'smart', 'bmc', 'secrets') { $folders[$name] = Join-Path $dataRoot $name }
 Assert-SafeFolder $dataRoot
 foreach ($folder in $folders.Values) { Assert-SafeFolder $folder }
 
@@ -153,7 +157,8 @@ foreach ($service in $services) {
     $exe = Join-Path (Join-Path $programs $service.Folder) $service.Exe
     if (-not (Get-Service -Name $service.Name -ErrorAction SilentlyContinue)) {
         # Las comillas evitan que Windows ejecute otro programa si la ruta tiene espacios.
-        New-Service -Name $service.Name -BinaryPathName "`"$exe`"" -DisplayName $service.Display `
+        $arguments = if ($service.ContainsKey('Arguments')) { $service.Arguments } else { '' }
+        New-Service -Name $service.Name -BinaryPathName "`"$exe`"$arguments" -DisplayName $service.Display `
             -Description $service.Description -StartupType Automatic | Out-Null
     }
 
@@ -184,17 +189,21 @@ if ((Get-MemberSid $group) -notcontains $readerSid.Value) {
 # 5. Datos: cada servicio solo puede escribir en su carpeta.
 $collectorAccount = "NT SERVICE\$collector"
 $readerAccount = "NT SERVICE\$reader"
+$bmcAccount = "NT SERVICE\$bmc"
 $full = @("${administrators}:(OI)(CI)F", "${system}:(OI)(CI)F")
 if (-not (Test-Path -LiteralPath $dataRoot)) { New-Item -ItemType Directory -Path $dataRoot | Out-Null }
 # Se comprueba otra vez: otra cuenta podría haber creado la carpeta después de la primera comprobación.
 Assert-SafeFolder $dataRoot
-Set-FolderPermission $dataRoot ($full + "${collectorAccount}:RX" + "${readerAccount}:RX")
+Set-FolderPermission $dataRoot ($full + "${collectorAccount}:RX" + "${readerAccount}:RX" + "${bmcAccount}:RX")
 # Desde aquí, otras cuentas ya no pueden crear nada dentro, pero podrían haberlo hecho antes.
 foreach ($folder in $folders.Values) {
     if (-not (Test-Path -LiteralPath $folder)) { New-Item -ItemType Directory -Path $folder | Out-Null }
     Assert-SafeFolder $folder
 }
-Set-FolderPermission $folders['config'] ($full + "${collectorAccount}:(OI)(CI)RX" + "${readerAccount}:(OI)(CI)RX")
+Set-FolderPermission $folders['config'] ($full + "${collectorAccount}:(OI)(CI)RX" + "${readerAccount}:(OI)(CI)RX" + "${bmcAccount}:(OI)(CI)RX")
+# Solo el servicio del BMC escribe su informe y solo él puede leer la credencial cifrada.
+Set-FolderPermission $folders['bmc'] ($full + "${bmcAccount}:(OI)(CI)M" + "${collectorAccount}:(OI)(CI)RX")
+Set-FolderPermission $folders['secrets'] ($full + "${bmcAccount}:(OI)(CI)R")
 Set-FolderPermission $folders['data'] ($full + "${collectorAccount}:(OI)(CI)M")
 Set-FolderPermission $folders['smart'] ($full + "${readerAccount}:(OI)(CI)M" + "${collectorAccount}:(OI)(CI)RX")
 

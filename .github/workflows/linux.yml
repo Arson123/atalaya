@@ -42,6 +42,8 @@ jobs:
       - run: dotnet publish src/Atalaya.Service.Linux -c Release -r linux-x64 --self-contained -o publicado
       - run: dotnet publish src/Atalaya.App.Linux -c Release -r linux-x64 --self-contained -o publicado/app
       - run: sudo bash scripts/linux/install.sh publicado
+      # Servicio del BMC con el simulador oficial de DMTF, solo en esta máquina temporal.
+      - run: bash scripts/linux/check-bmc.sh
       - run: bash scripts/linux/check-install.sh publicado
-      - run: sudo journalctl --unit=atalaya.service --unit=atalaya-reader.service --no-pager --output=short-iso | tail -60
+      - run: sudo journalctl --unit=atalaya.service --unit=atalaya-reader.service --unit=atalaya-bmc.service --no-pager --output=short-iso | tail -60
         if: always()

@@ -1,0 +1,42 @@
+[Unit]
+Description=Atalaya: lectura del BMC por Redfish
+Documentation=https://github.com/Arson123/atalaya
+# Sin credencial guardada no se inicia: no hay nada que leer.
+ConditionPathExists=/etc/atalaya/credentials/bmc.cred
+
+[Service]
+Type=exec
+ExecStart=/opt/atalaya/atalaya --bmc
+User=atalaya-bmc
+# El grupo permite que el servicio principal lea el informe, pero no modificarlo.
+Group=atalaya
+Restart=on-failure
+RestartSec=30
+StateDirectory=atalaya-bmc
+StateDirectoryMode=0750
+# systemd la descifra solo para este servicio, en una carpeta propia en memoria.
+LoadCredentialEncrypted=bmc:/etc/atalaya/credentials/bmc.cred
+# Ningún permiso especial.
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+# Único servicio de Atalaya con red: --set-bmc añade IPAddressAllow con la IP del BMC; el resto está bloqueado.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

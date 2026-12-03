@@ -55,4 +55,29 @@ public class BmcConfigTests
     [InlineData("https://192.0.2.10", Fingerprint, 3601)]
     public void Bmc_Invalid_IsRejected(string url, string fingerprint, int interval) =>
         Assert.Throws<InvalidDataException>(() => WithBmc(url, fingerprint, interval));
+
+    [Fact]
+    public void ConfigFile_SetAndForgetBmc_KeepsEverythingElse()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"atalaya-{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, Json("atalaya.json"));
+        try
+        {
+            Assert.Null(BmcConfigFile.Update(path, new BmcSettings("https://192.0.2.10", Fingerprint), null));
+            var withBmc = AtalayaConfig.Parse(File.ReadAllText(path));
+            Assert.Equal("192.0.2.10", withBmc.Bmc!.Host);
+            Assert.Equal(AtalayaConfig.Parse(Json("atalaya.json")).FastIntervalSeconds, withBmc.FastIntervalSeconds);
+
+            var before = File.ReadAllText(path);
+            Assert.NotNull(BmcConfigFile.Update(path, new BmcSettings("https://bmc.local", Fingerprint), null));
+            Assert.Equal(before, File.ReadAllText(path));
+
+            Assert.Null(BmcConfigFile.Update(path, null, null));
+            Assert.Null(AtalayaConfig.Parse(File.ReadAllText(path)).Bmc);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

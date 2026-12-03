@@ -1,3 +1,4 @@
+using Atalaya.Core.Redfish;
 using Atalaya.Core;
 using Atalaya.Windows;
 using Microsoft.Data.Sqlite;
@@ -116,6 +117,23 @@ internal static class AdminCommands
         Console.WriteLine("Credencial del BMC borrada.");
         return 0;
     }
+
+    public static int SetBmc(string? url, string? fingerprint)
+    {
+        if (!IsAdministrator())
+            return Fail("Este comando necesita permisos de administrador.");
+
+        var settings = url is null ? null : new BmcSettings(url, fingerprint!);
+        if (BmcConfigFile.Update(AtalayaPaths.Config, settings, null) is { } problem)
+            return Fail($"No se cambió la configuración: {problem}");
+
+        Console.WriteLine(settings is null
+            ? "Atalaya deja de leer el BMC."
+            : "BMC configurado. Guarda su credencial con --set-bmc-credential si aún no lo has hecho.");
+        return 0;
+    }
+
+    public static int ShowBmcCertificate(string url) => BmcCertificate.Show(url);
 
     private static bool IsAdministrator() =>
         new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
