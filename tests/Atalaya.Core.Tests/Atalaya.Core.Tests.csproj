@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Atalaya.Core\Atalaya.Core.csproj" />
     <ProjectReference Include="..\..\src\Atalaya.Linux\Atalaya.Linux.csproj" />
     <ProjectReference Include="..\..\src\Atalaya.Service.Linux\Atalaya.Service.Linux.csproj" />
+    <ProjectReference Include="..\..\src\Atalaya.Console\Atalaya.Console.csproj" />
     <ProjectReference Include="..\..\src\Atalaya.App.Linux\Atalaya.App.Linux.csproj" />
   </ItemGroup>
 

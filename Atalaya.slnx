@@ -3,6 +3,7 @@
     <Project Path="src/Atalaya.App/Atalaya.App.csproj" />
     <Project Path="src/Atalaya.App.Linux/Atalaya.App.Linux.csproj" />
     <Project Path="src/Atalaya.Collector/Atalaya.Collector.csproj" />
+    <Project Path="src/Atalaya.Console/Atalaya.Console.csproj" />
     <Project Path="src/Atalaya.Core/Atalaya.Core.csproj" />
     <Project Path="src/Atalaya.Linux/Atalaya.Linux.csproj" />
     <Project Path="src/Atalaya.Service.Linux/Atalaya.Service.Linux.csproj" />
