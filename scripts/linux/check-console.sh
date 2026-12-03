@@ -19,6 +19,13 @@ FINGERPRINT="$(grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}' /tmp/huella.txt)"
 check "solo root y la consola pueden leer la clave privada" "[ \"\$(sudo stat -c '%U %G %a' /etc/atalaya-console/key.pem)\" = 'root atalaya-console 640' ]"
 sudo systemctl start atalaya-console.service
 check "la consola escucha" "wait_for 'curl -sk -o /dev/null $URL/'"
+if ! curl -sk -o /dev/null "$URL/"; then
+    # Diagnóstico: por qué no responde.
+    sudo systemctl status atalaya-console.service --no-pager | tail -15 || true
+    sudo journalctl -u atalaya-console.service --no-pager | tail -30 || true
+    sudo ss -ltnp | grep 8443 || true
+    curl -skv "$URL/" 2>&1 | tail -15 || true
+fi
 check "Atalaya muestra la misma huella que la consola" "atalaya --show-certificate $URL | grep -q '$FINGERPRINT'"
 check "la consola no tiene ningún permiso especial" "[ \"\$(ps -o user= -p \$(systemctl show -p MainPID --value atalaya-console.service))\" = atalaya-console ] && grep -q '^CapEff:\s*0000000000000000$' /proc/\$(systemctl show -p MainPID --value atalaya-console.service)/status"
 check "no hay ninguna dirección para enviar órdenes" "[ \"\$(curl -sk -o /dev/null -w '%{http_code}' -X POST $URL/api/v1/command)\" = 404 ]"
