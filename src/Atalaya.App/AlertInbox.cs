@@ -66,7 +66,7 @@ public static class NotificationText
 
         var summary = $"{Labels.Status(worst.Severity)} en {Labels.Component(worst.Component)}";
         return alerts.Count == 1
-            ? (Shorten($"Atalaya: {summary}", MaxTitle), Shorten(worst.Explanation, MaxText))
+            ? (Shorten($"Atalaya: {char.ToLowerInvariant(summary[0])}{summary[1..]}", MaxTitle), Shorten(worst.Explanation, MaxText))
             : (Shorten($"Atalaya: {alerts.Count} avisos nuevos", MaxTitle),
                 Shorten($"{summary}: {worst.Explanation}", MaxText));
     }

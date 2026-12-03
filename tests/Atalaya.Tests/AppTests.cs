@@ -40,31 +40,129 @@ public sealed class AppTests : IDisposable
     private static DisplayComponent Component(DisplayState state, string name) =>
         state.Components.Single(c => c.Name == name);
 
+    private static MachineSnapshot Machine(params Reading[] readings) => MachineSnapshot.Create(
+        [
+            .. readings,
+            Reading.Unknown(Context("sensors"), "sensors.fans", UnknownReason.NoReader),
+            Reading.Information(Context("network"), "network.connected", 0, null),
+        ],
+        false, Now, "0.1.0");
+
     [Fact]
     public void HealthyMachine_ShowsStatusCoverageAgeAndLimitations()
     {
         var state = State(Snapshot());
 
-        Assert.Equal("OK", state.StatusText);
-        Assert.Equal("3 de 4", state.Coverage);
+        Assert.Equal("Bien", state.StatusText);
+        Assert.Equal("Todo bien", state.Headline);
+        Assert.Null(state.Subline);
+        Assert.Equal("3 de 4 datos leídos", state.Coverage);
         Assert.Equal("hace 20 s", state.Age);
         Assert.Null(state.Message);
         Assert.Equal("Sin vigilancia: Sensores", state.Unmonitored);
-        Assert.Equal("UNKNOWN", Component(state, "Sensores").StatusText);
-        Assert.Equal("Sin evaluar", Component(state, "Red").StatusText);
+        Assert.Equal("Sin vigilancia", Component(state, "Sensores").StatusText);
+        Assert.True(Component(state, "Sensores").IsUnmonitored);
+        Assert.Equal("Informativo", Component(state, "Red").StatusText);
+        Assert.Equal("1 de 1 datos leídos", Component(state, "RAM").Coverage);
     }
 
     [Fact]
-    public void Problem_ShowsReasonAndEveryDetail()
+    public void Headline_DescribesTheStateInPlainWords()
+    {
+        Assert.Equal("Revisa la RAM", State(Machine(Value("disk"), Value("cpu"), Value("memory", 3))).Headline);
+        Assert.Equal(
+            "Revisa 2 componentes: CPU y RAM",
+            State(Machine(Value("disk"), Value("cpu", 3), Value("memory", 3))).Headline);
+        Assert.Equal(
+            "Problema grave en Discos",
+            State(Machine(Value("disk", 11), Value("cpu"), Value("memory", 3))).Headline);
+        Assert.Equal(
+            "Problema grave en Discos y RAM",
+            State(Machine(Value("disk", 11), Value("cpu"), Value("memory", 11))).Headline);
+        Assert.Equal(
+            "Atalaya no puede confirmar el estado",
+            State(Machine(Value("disk"), Reading.Unknown(Context("cpu"), "cpu.m", UnknownReason.ReadFailed), Value("memory"))).Headline);
+        Assert.Equal("Sin datos del servicio", State(null).Headline);
+    }
+
+    [Fact]
+    public void Subline_CountsComponentsThatNeedAttention()
+    {
+        Assert.Equal(
+            "1 componente necesita atención",
+            State(Machine(Value("disk"), Value("cpu"), Value("memory", 3))).Subline);
+        Assert.Equal(
+            "2 componentes necesitan atención",
+            State(Machine(Value("disk", 11), Reading.Unknown(Context("cpu"), "cpu.m", UnknownReason.ReadFailed), Value("memory"))).Subline);
+    }
+
+    [Fact]
+    public void Problem_ShowsPlainTitleValueModelAndNote()
+    {
+        var reading = Reading.Measured(
+            Context("memory"), "memory.crashes", 4, "pantallazos", null, new(ThresholdOperator.AtLeast, Warning: 2, Critical: null),
+            "no demuestran que falle la RAM; se recomienda el diagnóstico de memoria");
+        var memory = Component(State(Machine(Value("disk"), Value("cpu"), reading)), "RAM");
+
+        Assert.Equal("Atención", memory.StatusText);
+        var problem = Assert.Single(memory.Problems);
+        Assert.Equal("Pantallazos recientes", problem.Title);
+        Assert.Equal("MODELO", problem.Model);
+        Assert.Equal("4 pantallazos", problem.Value);
+        Assert.Equal("Atención", problem.StatusText);
+        Assert.Equal("No demuestran que falle la RAM. Se recomienda el diagnóstico de memoria.", problem.Note);
+        Assert.Equal("Pantallazos recientes: 4 pantallazos", memory.Summary);
+    }
+
+    [Fact]
+    public void UnknownProblem_ExplainsTheCauseInPlainWords()
+    {
+        var cpu = Component(State(Machine(Value("disk"), Reading.Unknown(Context("cpu"), "cpu.m", UnknownReason.ReadFailed))), "CPU");
+
+        var problem = Assert.Single(cpu.Problems);
+        Assert.Equal("Sin datos", problem.StatusText);
+        Assert.Equal("No se pudo leer.", problem.Note);
+        Assert.Equal("cpu.m: sin datos", cpu.Summary);
+    }
+
+    [Fact]
+    public void TwoDisksWithTheSameProblem_AreTwoCardsWithTheirModel()
+    {
+        var other = new ReadingContext("disk", "ID-OTRO", "OTRO", "fuente", Now, "0.1.0");
+        var disks = Component(State(Machine(
+            Value("disk", 3),
+            Reading.Measured(other, "disk.m", 3, "u", null, new(ThresholdOperator.Above, Warning: 0, Critical: 10)))), "Discos");
+
+        Assert.Equal(["MODELO", "OTRO"], disks.Problems.Select(p => p.Model).Order());
+    }
+
+    [Fact]
+    public void TechnicalDetail_HasEveryField()
     {
         var memory = Component(State(Snapshot(memory: 3)), "RAM");
 
-        Assert.Equal("WARNING", memory.StatusText);
-        Assert.Contains("memory.m = 3 u", memory.Reason);
         var detail = Assert.Single(memory.Details);
-        foreach (var text in new[] { "memory.m", "WARNING", "3 u", "> 0 / > 10", "fuente", "MODELO", "motivo" })
-            Assert.Contains(text, detail, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(Now.ToLocalTime().ToString("g"), detail);
+        Assert.Equal("memory.m", detail.Metric);
+        Assert.Equal("Warning", detail.Status);
+        Assert.Equal("3 u", detail.Value);
+        Assert.Contains("> 0 / > 10", detail.Limit);
+        Assert.Equal("MODELO", detail.Model);
+        Assert.Equal("fuente", detail.Source);
+        Assert.Equal(Now.ToLocalTime().ToString("g"), detail.Date);
+        Assert.Contains("memory.m = 3 u", detail.Reason);
+    }
+
+    [Fact]
+    public void OkReadings_AreGroupedNotListed()
+    {
+        var memory = Component(State(Machine(
+            Value("disk"), Value("memory", 3),
+            Reading.Measured(Context("memory"), "memory.otra", 0, null, null, new(ThresholdOperator.Above, Warning: 0, Critical: 10)))), "RAM");
+
+        Assert.Single(memory.Problems);
+        Assert.Equal(1, memory.OkCount);
+        Assert.Equal(2, memory.Details.Count);
+        Assert.Equal("Sin problemas en los datos leídos.", Component(State(Snapshot()), "Discos").Summary);
     }
 
     [Fact]
@@ -78,7 +176,9 @@ public sealed class AppTests : IDisposable
             ],
             false, Now, "0.1.0");
 
-        Assert.Contains("memory.m = 11", Component(State(snapshot), "RAM").Reason);
+        var memory = Component(State(snapshot), "RAM");
+        Assert.Equal(["memory.m", "desconocida"], memory.Problems.Select(p => p.Title));
+        Assert.StartsWith("memory.m: 11 u", memory.Summary);
     }
 
     [Fact]
@@ -115,7 +215,7 @@ public sealed class AppTests : IDisposable
         var state = ageSeconds is { } age ? State(Snapshot(), age) : State(null);
 
         Assert.Equal(HealthStatus.Unknown, state.Status);
-        Assert.Equal("UNKNOWN", state.StatusText);
+        Assert.Equal("Sin datos", state.StatusText);
         Assert.Empty(state.Components);
         Assert.Equal("sin datos", state.Coverage);
         Assert.Contains("servicio", state.Message);
@@ -133,8 +233,7 @@ public sealed class AppTests : IDisposable
         var alerts = State(Snapshot(0, Alert(1, text: "primera"), Alert(2, text: "segunda"))).Alerts;
 
         Assert.Contains("segunda", alerts[0]);
-        Assert.Contains("WARNING", alerts[0]);
-        Assert.Contains("RAM", alerts[0]);
+        Assert.Contains("Atención en RAM", alerts[0]);
         Assert.Contains("primera", alerts[1]);
     }
 
@@ -170,12 +269,12 @@ public sealed class AppTests : IDisposable
     [Fact]
     public void Notification_SummarizesAlertsWithTheWorstFirstAndFitsWindowsLimits()
     {
-        Assert.Equal(("Atalaya: WARNING en RAM", "motivo"), NotificationText.Create([Alert(1)]));
+        Assert.Equal(("Atalaya: atención en RAM", "motivo"), NotificationText.Create([Alert(1)]));
 
         var (title, text) = NotificationText.Create(
             [Alert(1), Alert(2, HealthStatus.Critical, new string('x', 400)), Alert(3, HealthStatus.Unknown)]);
         Assert.Equal("Atalaya: 3 avisos nuevos", title);
-        Assert.StartsWith("CRITICAL en RAM: xxx", text);
+        Assert.StartsWith("Grave en RAM: xxx", text);
         Assert.Equal(NotificationText.MaxText, text.Length);
         Assert.EndsWith("…", text);
     }

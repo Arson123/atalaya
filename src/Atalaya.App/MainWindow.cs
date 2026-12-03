@@ -179,8 +179,8 @@ public sealed class MainWindow : Window
     private void UpdateDetails()
     {
         var index = ComponentList.SelectedIndex;
-        var details = _state is not null && index >= 0 && index < _state.Components.Count
-            ? _state.Components[index].Details
+        IReadOnlyList<string> details = _state is not null && index >= 0 && index < _state.Components.Count
+            ? [.. _state.Components[index].Details.Select(d => $"{d.Metric} | {d.Status} | {d.Value} | {d.Reason}")]
             : [];
         UpdateTexts(_details, details);
     }
@@ -249,10 +249,10 @@ public sealed class MainWindow : Window
             _status.Text = component.StatusText;
             _badge.Background = StatusColors.For(component.Status);
             _title.Text = $"{component.Name} ({component.Coverage})";
-            _reason.Text = component.Reason;
+            _reason.Text = component.Summary;
             AutomationProperties.SetName(
                 Item,
-                $"{component.Name}: {component.StatusText}. Cobertura: {component.Coverage}. {component.Reason}");
+                $"{component.Name}: {component.StatusText}. Cobertura: {component.Coverage}. {component.Summary}");
         }
     }
 }
