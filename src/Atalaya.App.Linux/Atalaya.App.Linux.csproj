@@ -18,6 +18,7 @@
     <Compile Include="../Atalaya.App/DisplayState.cs" Link="Compartido/DisplayState.cs" />
     <Compile Include="../Atalaya.App/IAppPlatform.cs" Link="Compartido/IAppPlatform.cs" />
     <Compile Include="../Atalaya.App/MainWindow.cs" Link="Compartido/MainWindow.cs" />
+    <Compile Include="../Atalaya.App/MetricText.cs" Link="Compartido/MetricText.cs" />
   </ItemGroup>
 
   <ItemGroup>
