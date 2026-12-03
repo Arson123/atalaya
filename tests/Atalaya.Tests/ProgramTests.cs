@@ -47,6 +47,18 @@ public class ProgramTests
     }
 
     [Fact]
+    public async Task ConsoleToken_IsNeverAnArgument_AndNeedsAdmin()
+    {
+        var token = ConsoleToken.Generate();
+        var result = await Collector("--set-console-token", token);
+
+        Assert.Equal(2, result?.ExitCode);
+        Assert.DoesNotContain(token, result?.Output ?? "");
+        Assert.Equal(1, (await Collector("--set-console-token"))?.ExitCode);
+        Assert.Equal(1, (await Collector("--forget-console"))?.ExitCode);
+    }
+
+    [Fact]
     public async Task CA11_UnknownCommands_AreRejected()
     {
         string[][] commands =

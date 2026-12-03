@@ -21,6 +21,9 @@ public static class AtalayaPaths
     /// <summary>Solo la pueden leer los administradores y el servicio del BMC.</summary>
     public static string BmcSecret { get; } = Path.Combine(Root, "secrets", "bmc.bin");
 
+    /// <summary>Token de la consola central: solo lo pueden leer los administradores y el servicio AtalayaUplink.</summary>
+    public static string ConsoleSecret { get; } = Path.Combine(Root, "secrets", "console.bin");
+
     public static string History { get; } = Path.Combine(Root, "data", "history.db");
 
     public static string Logs { get; } = Path.Combine(Root, "data", "logs");

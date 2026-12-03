@@ -92,6 +92,18 @@ internal static class Service
         LinuxPaths.BmcReport,
         stop));
 
+    /// <summary>Envía el estado a la consola central: el único con su token y con red solo hacia ella.</summary>
+    public static Task<int> RunUplinkAsync() => RunAsync((_, stop) => Core.Central.UplinkService.RunAsync(
+        () => AtalayaConfig.Parse(File.ReadAllText(LinuxPaths.Config), LinuxRules.RequiredMetrics),
+        () => LinuxSecret.Load(Environment.GetEnvironmentVariable("CREDENTIALS_DIRECTORY"), "console") is { } token
+            ? System.Text.Encoding.UTF8.GetString(token)
+            : null,
+        async _ => SnapshotSocket.FindUid(LinuxPaths.ServiceUser) is { } uid
+            ? await SnapshotSocket.ReadAsync(LinuxPaths.Socket, uid, TimeSpan.FromSeconds(5))
+            : null,
+        Console.Error.WriteLine,
+        stop));
+
     private static async Task<IReadOnlyList<SmartctlResult>?> ReadSmartAsync(CancellationToken stop)
     {
         if (!await Protection.IsProtectedAsync(LinuxPaths.Smartctl, stop))

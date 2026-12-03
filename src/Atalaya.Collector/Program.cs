@@ -7,6 +7,7 @@ return args switch
 {
     [] => RunService(),
     ["--bmc"] => RunBmcService(),
+    ["--uplink"] => RunUplinkService(),
     ["--plugin", var name] => Plugins.Run(name),
     ["--accept-memory"] => AdminCommands.AcceptMemory(),
     ["--missing-disks"] => AdminCommands.ShowMissingDisks(),
@@ -17,6 +18,10 @@ return args switch
     ["--set-bmc", var url, var fingerprint] => AdminCommands.SetBmc(url, fingerprint),
     ["--forget-bmc"] => AdminCommands.SetBmc(null, null),
     ["--show-bmc-certificate", var url] => AdminCommands.ShowBmcCertificate(url),
+    ["--show-certificate", var url] => AdminCommands.ShowBmcCertificate(url),
+    ["--set-console", var url, var fingerprint] => AdminCommands.SetConsole(url, fingerprint),
+    ["--forget-console"] => AdminCommands.SetConsole(null, null),
+    ["--set-console-token"] => AdminCommands.SetConsoleToken(),
     _ => ShowUsage(),
 };
 
@@ -41,6 +46,16 @@ static int RunBmcService()
     return Environment.ExitCode;
 }
 
+static int RunUplinkService()
+{
+    var builder = Host.CreateApplicationBuilder(
+        new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory });
+    builder.Services.AddWindowsService(options => options.ServiceName = "AtalayaUplink");
+    builder.Services.AddHostedService<UplinkWorker>();
+    builder.Build().Run();
+    return Environment.ExitCode;
+}
+
 static int ShowUsage()
 {
     Console.Error.WriteLine(
@@ -55,6 +70,10 @@ static int ShowUsage()
           --show-bmc-certificate <https://IP>   Muestra la huella del certificado del BMC, sin enviar credenciales.
           --set-bmc <https://IP> <huella>       Configura el BMC que se lee por Redfish.
           --forget-bmc                          Deja de leer el BMC.
+          --show-certificate <https://IP[:puerto]>  Muestra la huella del certificado de la consola o del BMC.
+          --set-console <https://IP:puerto> <huella>  Envía el estado a la consola central.
+          --set-console-token                   Guarda cifrado el token de este equipo (no se muestra).
+          --forget-console                      Deja de enviar el estado a la consola.
         """);
     return 2;
 }

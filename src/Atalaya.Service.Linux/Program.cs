@@ -14,6 +14,7 @@ return args switch
     [] => await Service.RunCollectorAsync(),
     ["--reader"] => await Service.RunReaderAsync(),
     ["--bmc"] => await Service.RunBmcAsync(),
+    ["--uplink"] => await Service.RunUplinkAsync(),
     ["--plugin", var name] => Plugins.Run(name),
     ["--status"] => await Status.ShowAsync(),
     ["--usage"] => await Status.ShowUsageAsync(),
@@ -26,6 +27,10 @@ return args switch
     ["--set-bmc", var url, var fingerprint] => AsRoot(() => BmcCommands.SetBmc(url, fingerprint)),
     ["--forget-bmc"] => AsRoot(() => BmcCommands.SetBmc(null, null)),
     ["--show-bmc-certificate", var url] => BmcCertificate.Show(url),
+    ["--show-certificate", var url] => BmcCertificate.Show(url),
+    ["--set-console", var url, var fingerprint] => AsRoot(() => BmcCommands.SetConsole(url, fingerprint)),
+    ["--forget-console"] => AsRoot(() => BmcCommands.SetConsole(null, null)),
+    ["--set-console-token"] => AsRoot(BmcCommands.SetConsoleToken),
     _ => ShowUsage(),
 };
 
@@ -74,6 +79,10 @@ static int ShowUsage()
           atalaya --show-bmc-certificate <https://IP>     Muestra la huella del certificado del BMC.
           atalaya --set-bmc <https://IP> <huella>         Configura el BMC que se lee por Redfish.
           atalaya --forget-bmc                            Deja de leer el BMC.
+          atalaya --show-certificate <https://IP[:puerto]>  Muestra la huella del certificado de la consola o del BMC.
+          atalaya --set-console <https://IP:puerto> <huella>  Envía el estado a la consola central.
+          atalaya --set-console-token                     Guarda cifrado el token de este equipo (no se muestra).
+          atalaya --forget-console                        Deja de enviar el estado a la consola.
         """);
     return 2;
 }

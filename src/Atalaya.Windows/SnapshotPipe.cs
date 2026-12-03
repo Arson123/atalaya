@@ -11,6 +11,8 @@ public static class SnapshotPipe
 {
     public const string DefaultName = "Atalaya.Snapshot";
     public const string ServiceAccount = @"NT SERVICE\AtalayaCollector";
+
+    public const string UplinkAccount = @"NT SERVICE\AtalayaUplink";
     public const int Instances = 4;
     public const int MaxCharacters = 4_000_000;
 
@@ -164,6 +166,9 @@ public static class SnapshotPipe
         Add(WellKnownSidType.NetworkSid, PipeAccessRights.FullControl, AccessControlType.Deny);
         Add(WellKnownSidType.InteractiveSid, PipeAccessRights.Read, AccessControlType.Allow);
         security.AddAccessRule(new(account, PipeAccessRights.FullControl, AccessControlType.Allow));
+        // El servicio que envía el estado a la consola central no inicia sesión: se le permite leer, si existe.
+        if (FindServiceSid(UplinkAccount) is { } uplink)
+            security.AddAccessRule(new(uplink, PipeAccessRights.Read, AccessControlType.Allow));
 
         var options = PipeOptions.Asynchronous | (isFirst ? PipeOptions.FirstPipeInstance : PipeOptions.None);
         return NamedPipeServerStreamAcl.Create(

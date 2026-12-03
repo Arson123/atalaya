@@ -35,22 +35,7 @@ public sealed class RedfishClient : IDisposable
         _baseUri = new Uri(settings.Url);
         _timeout = timeout ?? DefaultTimeout;
         var fingerprint = settings.NormalizedFingerprint;
-        _http = new HttpClient(handler ?? new SocketsHttpHandler
-        {
-            AllowAutoRedirect = false,
-            UseCookies = false,
-            UseProxy = false,
-            ConnectTimeout = _timeout,
-            SslOptions = new SslClientAuthenticationOptions
-            {
-                RemoteCertificateValidationCallback = (_, certificate, _, _) =>
-                {
-                    var matches = CertificatePin.Matches(certificate, fingerprint);
-                    _pinMismatch |= !matches;
-                    return matches;
-                },
-            },
-        })
+        _http = new HttpClient(handler ?? CertificatePin.CreateHandler(fingerprint, _timeout, () => _pinMismatch = true))
         {
             Timeout = Timeout.InfiniteTimeSpan,
         };

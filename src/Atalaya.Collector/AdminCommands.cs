@@ -137,6 +137,52 @@ internal static class AdminCommands
 
     public static int ShowBmcCertificate(string url) => BmcCertificate.Show(url);
 
+    public const string ConsolePurpose = "Console";
+
+    /// <summary>Configura la consola central; con null deja de enviar. El servicio de envío la relee en cada ciclo.</summary>
+    public static int SetConsole(string? url, string? fingerprint)
+    {
+        if (!IsAdministrator())
+            return Fail("Este comando necesita permisos de administrador.");
+
+        var settings = url is null ? null : new ConsoleSettings(url, fingerprint!);
+        if (BmcConfigFile.UpdateConsole(AtalayaPaths.Config, settings, null) is { } problem)
+            return Fail($"No se cambió la configuración: {problem}");
+        if (settings is null)
+            File.Delete(AtalayaPaths.ConsoleSecret);
+
+        Console.WriteLine(settings is null
+            ? "Atalaya deja de enviar su estado a la consola central."
+            : "Consola configurada. Guarda el token de este equipo con --set-console-token si aún no lo has hecho.");
+        return 0;
+    }
+
+    public static int SetConsoleToken()
+    {
+        if (!IsAdministrator())
+            return Fail("Este comando necesita permisos de administrador.");
+
+        var token = BmcCredentialPrompt.ReadHiddenLine("Token de la consola (no se muestra): ")?.Trim();
+        if (token is null || !ConsoleToken.IsValid(token))
+            return Fail("No se guardó el token: no tiene el formato que da la consola (--add-agent).");
+
+        try
+        {
+            WindowsSecret.Save(
+                AtalayaPaths.ConsoleSecret, System.Text.Encoding.UTF8.GetBytes(token), SnapshotPipe.UplinkAccount, ConsolePurpose);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException
+                                      or System.Security.Principal.IdentityNotMappedException)
+        {
+            return Fail($"No se guardó el token. Comprueba que Atalaya está instalado. Detalle: {e.Message}");
+        }
+
+        // La cuenta del servicio de envío debe poder leer el canal local, que se crea al arrancar el servicio principal.
+        RestartIfRunning("AtalayaCollector");
+        Console.WriteLine("Token guardado y cifrado. El servicio de envío lo usará en su próximo ciclo.");
+        return 0;
+    }
+
     private static void RestartIfRunning(string name)
     {
         try

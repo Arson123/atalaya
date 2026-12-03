@@ -28,14 +28,15 @@ public static class BmcCredentialPrompt
                 Console.Error.Write("Usuario del BMC: ");
             return Console.ReadLine();
         },
-        ReadHiddenLine);
+        () => ReadHiddenLine("Contraseña del BMC (no se muestra): "));
 
-    private static string? ReadHiddenLine()
+    /// <summary>Lee una línea sin mostrarla; si la entrada no es una terminal, la lee tal cual.</summary>
+    public static string? ReadHiddenLine(string prompt)
     {
         if (Console.IsInputRedirected)
             return Console.ReadLine();
 
-        Console.Error.Write("Contraseña del BMC (no se muestra): ");
+        Console.Error.Write(prompt);
         var text = new StringBuilder();
         while (true)
         {
