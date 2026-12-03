@@ -127,6 +127,8 @@ internal static class AdminCommands
         if (BmcConfigFile.Update(AtalayaPaths.Config, settings, null) is { } problem)
             return Fail($"No se cambió la configuración: {problem}");
 
+        // El servicio principal solo lee la configuración al arrancar; el del BMC la vuelve a leer en cada ciclo.
+        RestartIfRunning("AtalayaCollector");
         Console.WriteLine(settings is null
             ? "Atalaya deja de leer el BMC."
             : "BMC configurado. Guarda su credencial con --set-bmc-credential si aún no lo has hecho.");
@@ -134,6 +136,24 @@ internal static class AdminCommands
     }
 
     public static int ShowBmcCertificate(string url) => BmcCertificate.Show(url);
+
+    private static void RestartIfRunning(string name)
+    {
+        try
+        {
+            using var service = new System.ServiceProcess.ServiceController(name);
+            if (service.Status != System.ServiceProcess.ServiceControllerStatus.Running)
+                return;
+
+            service.Stop();
+            service.WaitForStatus(System.ServiceProcess.ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(60));
+            service.Start();
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.ServiceProcess.TimeoutException)
+        {
+            Console.Error.WriteLine($"No se pudo reiniciar {name}; reinícialo para aplicar el cambio. Detalle: {e.Message}");
+        }
+    }
 
     private static bool IsAdministrator() =>
         new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())

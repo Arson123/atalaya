@@ -76,6 +76,8 @@ internal static class BmcCommands
         Run(Systemctl, ["daemon-reload"]);
         // Sin credencial, la unidad no arranca y restart no hace nada.
         Run(Systemctl, [settings is null ? "stop" : "restart", Service]);
+        // El servicio principal solo lee la configuración al arrancar.
+        Run(Systemctl, ["try-restart", "atalaya.service"]);
         Console.WriteLine(settings is null
             ? "Atalaya deja de leer el BMC."
             : "BMC configurado. Guarda su credencial con --set-bmc-credential si aún no lo has hecho.");
