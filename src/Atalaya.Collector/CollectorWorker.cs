@@ -73,7 +73,7 @@ internal sealed class CollectorWorker(ILogger<CollectorWorker> logger) : Backgro
     {
         var cycle = new CollectorCycle(
             config, history, AtalayaPaths.SmartReport, AtalayaPaths.Logs, AtalayaInfo.Version,
-            new WindowsRules(config, history, AtalayaInfo.Version), Plugins.RunIsolatedAsync);
+            new WindowsRules(config, history, AtalayaInfo.Version), Plugins.RunIsolatedAsync, AtalayaPaths.BmcReport);
         var interval = TimeSpan.FromSeconds(config.FastIntervalSeconds);
 
         // No se libera porque un evento tardío todavía podría usarlo.

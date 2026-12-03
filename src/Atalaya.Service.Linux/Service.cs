@@ -19,7 +19,7 @@ internal static class Service
         var cycle = new CollectorCycle(
             config, history, LinuxPaths.SmartReport, LinuxPaths.Logs, AtalayaInfo.Version,
             new LinuxRules(config, history, AtalayaInfo.Version),
-            (name, token) => Plugins.RunIsolatedAsync(name, config, token));
+            (name, token) => Plugins.RunIsolatedAsync(name, config, token), LinuxPaths.BmcReport);
 
         // Hasta terminar el primer ciclo está vacío, y los clientes lo muestran como Unknown.
         var snapshot = "";
@@ -82,6 +82,14 @@ internal static class Service
             watcher?.Dispose();
         }
     });
+
+    /// <summary>Servicio del BMC: el único con red, limitada por systemd a la IP del BMC, y con la credencial.</summary>
+    public static Task<int> RunBmcAsync() => RunAsync((_, stop) => Core.Redfish.BmcService.RunAsync(
+        () => AtalayaConfig.Parse(File.ReadAllText(LinuxPaths.Config), LinuxRules.RequiredMetrics),
+        // systemd solo la descifra para este servicio, en una carpeta propia.
+        () => LinuxBmcSecret.Load(Environment.GetEnvironmentVariable("CREDENTIALS_DIRECTORY")),
+        LinuxPaths.BmcReport,
+        stop));
 
     private static async Task<IReadOnlyList<SmartctlResult>?> ReadSmartAsync(CancellationToken stop)
     {

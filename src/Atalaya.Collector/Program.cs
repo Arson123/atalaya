@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 return args switch
 {
     [] => RunService(),
+    ["--bmc"] => RunBmcService(),
     ["--plugin", var name] => Plugins.Run(name),
     ["--accept-memory"] => AdminCommands.AcceptMemory(),
     ["--missing-disks"] => AdminCommands.ShowMissingDisks(),
@@ -24,6 +25,16 @@ static int RunService()
     builder.Services.AddHostedService<CollectorWorker>();
     builder.Build().Run();
     return 0;
+}
+
+static int RunBmcService()
+{
+    var builder = Host.CreateApplicationBuilder(
+        new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory });
+    builder.Services.AddWindowsService(options => options.ServiceName = "AtalayaBmc");
+    builder.Services.AddHostedService<BmcWorker>();
+    builder.Build().Run();
+    return Environment.ExitCode;
 }
 
 static int ShowUsage()

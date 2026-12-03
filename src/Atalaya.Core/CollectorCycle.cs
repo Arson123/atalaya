@@ -22,6 +22,7 @@ public sealed record GpuPluginResult(IReadOnlyList<GpuInput>? Nvidia, int Others
 /// <summary>Coordina los lectores, las reglas, el historial y las alertas. No admite llamadas simultáneas.</summary>
 /// <param name="rules">Lectores y reglas del sistema operativo.</param>
 /// <param name="runPlugin">Ejecuta un lector aislado y devuelve su salida, o null si falla.</param>
+/// <param name="bmcReportPath">Informe del servicio del BMC, si el sistema lo tiene.</param>
 public sealed class CollectorCycle(
     AtalayaConfig config,
     HistoryStore history,
@@ -29,7 +30,8 @@ public sealed class CollectorCycle(
     string logDirectory,
     string collectorVersion,
     ISystemRules rules,
-    Func<string, CancellationToken, Task<string?>> runPlugin)
+    Func<string, CancellationToken, Task<string?>> runPlugin,
+    string? bmcReportPath = null)
 {
     private const string LastReportSetting = "smart.last_report";
     private const string DiskReadMetric = "disk.read";
@@ -80,6 +82,7 @@ public sealed class CollectorCycle(
 
         var (diskTime, isNewDiskData) = await UpdateDisksAsync(now, cancellationToken);
         readings.AddRange(_diskReadings);
+        readings.AddRange(Redfish.RedfishEvaluator.Evaluate(ReadBmcReport(now), now, collectorVersion, config, history));
 
         var isVirtualMachine = (await machineTask)?.Value;
         var complete = MachineSnapshot.Complete(readings, isVirtualMachine, now, collectorVersion);
@@ -135,6 +138,12 @@ public sealed class CollectorCycle(
         return (report.Time, isNew);
     }
 
+    /// <summary>Admite que se pierda un informe y un pequeño retraso, como con el informe SMART.</summary>
+    private Redfish.BmcReport? ReadBmcReport(DateTimeOffset now) =>
+        bmcReportPath is not null && config.Bmc is { } bmc
+            ? Redfish.BmcReport.Read(bmcReportPath, now, TimeSpan.FromSeconds(2 * bmc.IntervalSeconds + 60))
+            : null;
+
     private void ProcessAlerts(IReadOnlyList<Reading> readings, DateTimeOffset diskTime, bool isNewDiskData)
     {
         var current = new HashSet<(string Id, string Metric)>();
@@ -149,7 +158,8 @@ public sealed class CollectorCycle(
                 continue;
 
             // Las lecturas repetidas y las conservadas de un disco en reposo no cuentan como nuevas.
-            var isDisk = reading.Context.Component == "disk";
+            // Los discos que lee el BMC tienen su propio informe y no dependen del informe SMART.
+            var isDisk = reading.Context.Component == "disk" && reading.Context.DataSource != "Redfish";
             if (isDisk && (!isNewDiskData || reading.Context.Timestamp < diskTime))
                 continue;
 

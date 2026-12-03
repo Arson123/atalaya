@@ -11,6 +11,8 @@ public static class LinuxPaths
     public const string Logs = "/var/lib/atalaya/logs";
     public const string SmartReport = "/var/lib/atalaya-reader/smart.json";
     public const string ReaderReport = "/var/lib/atalaya-reader/reader.json";
+    public const string BmcUser = "atalaya-bmc";
+    public const string BmcReport = "/var/lib/atalaya-bmc/bmc.json";
     public const string Socket = "/run/atalaya/snapshot.sock";
     public const string Smartctl = "/usr/sbin/smartctl";
 }

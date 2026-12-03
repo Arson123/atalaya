@@ -168,6 +168,7 @@ internal static class Labels
         "network" => "Red",
         "battery" => "Batería",
         "sensors" => "Sensores",
+        "power" => "Alimentación",
         "machine" => "Tipo de equipo",
         _ => name,
     };

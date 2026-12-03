@@ -12,6 +12,7 @@ return args switch
 {
     [] => await Service.RunCollectorAsync(),
     ["--reader"] => await Service.RunReaderAsync(),
+    ["--bmc"] => await Service.RunBmcAsync(),
     ["--plugin", var name] => Plugins.Run(name),
     ["--status"] => await Status.ShowAsync(),
     ["--usage"] => await Status.ShowUsageAsync(),

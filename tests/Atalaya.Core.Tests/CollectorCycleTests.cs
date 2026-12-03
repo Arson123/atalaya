@@ -200,6 +200,28 @@ public sealed class CollectorCycleTests : IDisposable
     }
 
     [Fact]
+    public async Task BmcReport_ShowsThePowerComponent_AndItsDrivesAlert()
+    {
+        var reportPath = Path.Combine(_directory, "bmc.json");
+        var config = Config with { Bmc = new BmcSettings("https://192.0.2.10", new string((char)65, 64)) };
+        var cycle = new CollectorCycle(
+            config, _history, SmartPath, LogDirectory, "0.1.0", new WindowsRules(config, _history, "0.1.0"),
+            (name, _) => _plugins[name](), reportPath);
+        Atalaya.Core.Redfish.BmcReport.Write(reportPath, new(
+            Now, null, true, false,
+            [
+                new(Atalaya.Core.Redfish.RedfishKind.PowerSupply, "/redfish/v1/PSU0", "redfish:/redfish/v1/PSU0", null, "PSU0", "Enabled", "OK", null),
+                new(Atalaya.Core.Redfish.RedfishKind.Drive, "/redfish/v1/D0", "MODELO:B", "MODELO", "Disco", "Enabled", "Critical", null),
+            ],
+            []));
+
+        var snapshot = await cycle.RunAsync(Now.AddMinutes(1), true, CancellationToken.None);
+
+        Assert.Equal(HealthStatus.Ok, Component(snapshot, "power").Status);
+        Assert.Contains(snapshot.Alerts, a => a.Metric == "bmc.drive.Disco" && a.Severity == HealthStatus.Critical);
+    }
+
+    [Fact]
     public async Task CA03_Growth_CreatesOneAlertEvenAfterRestart()
     {
         await RunTwoHealthyReports();
