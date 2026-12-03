@@ -15,3 +15,10 @@ receivers:
   - name: soporte
     webhook_configs:
       - url: https://soporte.example.invalid/atalaya
+# RF-SRV-04: si Atalaya ya avisó de un disco de un equipo, se silencian los avisos de disco de smartctl_exporter del
+# mismo equipo, para no avisar dos veces. Necesita una etiqueta común del equipo («host») en las dos fuentes, porque
+# «instance» incluye el puerto de cada exportador. Ajusta «job» al nombre que uses para smartctl_exporter.
+inhibit_rules:
+  - source_matchers: ['alertname=~"AtalayaCritical|AtalayaWarning"', 'component="disk"']
+    target_matchers: ['job="smartctl"']
+    equal: [host]

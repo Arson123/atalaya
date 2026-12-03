@@ -237,6 +237,72 @@ public sealed class CollectorCycleTests : IDisposable
         Assert.False(File.Exists(metricsPath + ".tmp"));
     }
 
+    private string BmcPath => Path.Combine(_directory, "bmc.json");
+
+    /// <summary>Ciclo con un BMC configurado: lee su informe además del SMART.</summary>
+    private void UseBmc() => _cycle = new CollectorCycle(
+        Config with { Bmc = new BmcSettings("https://192.0.2.10", new string((char)65, 64)) }, _history, SmartPath,
+        LogDirectory, "0.1.0", new WindowsRules(Config, _history, "0.1.0"), (name, _) => _plugins[name](), BmcPath);
+
+    /// <summary>El BMC informa del disco «id» (mismo ID que SMART si es MODELO:A).</summary>
+    private void WriteBmcDrive(double minutes, string id, string health) => Atalaya.Core.Redfish.BmcReport.Write(BmcPath, new(
+        Now.AddMinutes(minutes), null, true, false,
+        [new(Atalaya.Core.Redfish.RedfishKind.Drive, "/redfish/v1/" + id, id, "MODELO", "Disco", "Enabled", health, null)], []));
+
+    private static int AlertsFor(MachineSnapshot snapshot, string metricPrefix) =>
+        snapshot.Alerts.Count(a => a.Metric.StartsWith(metricPrefix, StringComparison.Ordinal) && a.Severity != HealthStatus.Unknown);
+
+    [Fact]
+    public async Task SameDisk_FromSmartAndBmc_AlertsOnce()
+    {
+        UseBmc();
+        WriteBmcDrive(0, "MODELO:A", "OK");
+        await RunTwoHealthyReports();
+        WriteSmart(60, pending: 1);
+        await Run(60);
+
+        WriteBmcDrive(61, "MODELO:A", "Critical");
+        var snapshot = await Run(61);
+
+        Assert.Equal(0, AlertsFor(snapshot, "bmc.drive."));
+        // La lectura del BMC se sigue viendo en Critical.
+        Assert.Contains(Component(snapshot, "disk").Readings, r => r.Metric == "bmc.drive.Disco" && r.Status == HealthStatus.Critical);
+
+        WriteBmcDrive(62, "MODELO:A", "Warning");
+        Assert.Equal(0, AlertsFor(await Run(62), "bmc.drive."));
+    }
+
+    [Fact]
+    public async Task MoreSevereFromTheOtherSource_StillAlerts_AndOtherDisksToo()
+    {
+        UseBmc();
+        WriteBmcDrive(0, "MODELO:A", "OK");
+        await RunTwoHealthyReports();
+        WriteBmcDrive(40, "MODELO:A", "Warning");
+        Assert.Equal(1, AlertsFor(await Run(40), "bmc.drive."));
+
+        WriteSmart(60, pending: 1);
+        var snapshot = await Run(60);
+        Assert.Equal(1, AlertsFor(snapshot, "ata.197.growth"));
+
+        WriteBmcDrive(61, "OTRO:Z", "Critical");
+        Assert.Equal(2, AlertsFor(await Run(61), "bmc.drive."));
+    }
+
+    [Fact]
+    public async Task TwoProblemsFromTheSameSource_AlertSeparately()
+    {
+        UseBmc();
+        WriteBmcDrive(0, "MODELO:A", "OK");
+        await RunTwoHealthyReports();
+        WriteSmart(60, pending: 1);
+
+        var snapshot = await Run(60);
+
+        Assert.Equal(1, AlertsFor(snapshot, "ata.197.growth"));
+        Assert.Equal(1, AlertsFor(snapshot, "ata.197.raw"));
+    }
+
     [Fact]
     public async Task CA03_Growth_CreatesOneAlertEvenAfterRestart()
     {

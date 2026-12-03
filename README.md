@@ -533,6 +533,21 @@ Para dejar de leerlo: `--forget-bmc` y `--forget-bmc-credential`. En la configur
 
 Cada dato aparece en su componente: procesadores en CPU, memoria en RAM, discos en Discos (con el mismo ID que SMART), ventiladores y sensores en Sensores, y fuentes de alimentación, sistemas, chasis y registro en **Alimentación**. Sin BMC configurado no aparece nada nuevo.
 
+### Servidores: datos del sistema (RF-SRV-04)
+
+El BMC ve el hardware aunque el sistema esté caído; el sistema operativo ve lo que el BMC no ve. Atalaya los combina sin duplicar avisos:
+
+| Herramienta | Qué aporta | Cómo encaja |
+|---|---|---|
+| BMC (Redfish) | Estado de cada componente según el servidor | Lo lee el servicio del BMC (ver arriba) |
+| `rasdaemon` | Errores de RAM y de procesador (Machine Check) | Atalaya ya los lee en Linux |
+| `node_exporter` | Uso del sistema: CPU, memoria, disco y red | Complementa a Atalaya y publica sus métricas (ver «Integraciones») |
+| `smartctl_exporter` | SMART para Prometheus | Atalaya no lo usa como fuente: ya lee SMART con `smartctl`, sin otra conexión. Pueden convivir |
+
+**Sin avisos duplicados:**
+- **En Atalaya:** si un disco ya tiene un aviso activo por SMART, el BMC no genera otro aviso del mismo disco con igual o menor gravedad, y al revés. Su lectura se sigue viendo en la app. Si es más grave, sí avisa. Dos problemas distintos de la misma fuente siguen avisando por separado.
+- **En Alertmanager:** el ejemplo incluye una regla que silencia los avisos de disco de `smartctl_exporter` cuando Atalaya ya avisó del mismo equipo. Necesita una etiqueta común del equipo, por ejemplo `host`, en las dos fuentes. **No se ha probado con un Alertmanager en marcha.**
+
 ## Consola central (en desarrollo)
 
 **En pruebas.** Solo se ha probado con la consola y un equipo en la misma máquina temporal del Ubuntu de GitHub, no con una flota real en red.

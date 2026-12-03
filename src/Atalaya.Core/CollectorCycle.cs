@@ -205,12 +205,32 @@ public sealed class CollectorCycle(
         if (next == state)
             return;
 
-        var alert = severity is { } value && reading is not null
+        var alert = severity is { } value && reading is not null && !IsAlreadyAlertedByOtherSource(reading, value)
             ? new SnapshotAlert(
                 0, reading.Context.Timestamp, reading.Context.Component, reading.Context.StableId, reading.Metric,
                 value, reading.Explanation ?? reading.Metric)
             : null;
         history.SaveAlertState(key.Id, key.Metric, next, alert);
+    }
+
+    /// <summary>
+    /// RF-SRV-04: un disco que ya avisó por SMART no vuelve a avisar por el BMC, ni al revés, salvo que sea más grave.
+    /// Sus lecturas se siguen viendo. Los Unknown y los problemas de la misma fuente avisan como siempre.
+    /// </summary>
+    private bool IsAlreadyAlertedByOtherSource(Reading reading, HealthStatus severity)
+    {
+        if (reading.Context.Component != "disk" || reading.Context.StableId is not { } id
+            || severity is not (HealthStatus.Warning or HealthStatus.Critical))
+        {
+            return false;
+        }
+
+        static bool IsBmc(string metric) => metric.StartsWith("bmc.", StringComparison.Ordinal);
+        return history.ReadAlertStates().Any(other =>
+            other.Id == id
+            && IsBmc(other.Metric) != IsBmc(reading.Metric)
+            && other.State.Active is HealthStatus.Warning or HealthStatus.Critical
+            && (int)other.State.Active >= (int)severity);
     }
 
     private static bool IsSourceFailure(string metric) =>
