@@ -84,10 +84,12 @@ public sealed record Reading
     public static Reading Information(ReadingContext context, string metric, decimal value, string? unit) =>
         new(context, metric, null) { Value = value, Unit = unit };
 
-    public static Reading Unknown(ReadingContext context, string metric, UnknownReason reason) =>
+    public static Reading Unknown(
+        ReadingContext context, string metric, UnknownReason reason, string? detail = null) =>
         new(context, metric, new Indicator(HealthStatus.Unknown, reason))
         {
-            Explanation = $"{metric}: {Describe(reason)}; fuente: {context.DataSource}",
+            Explanation = $"{metric}: {Describe(reason)}; fuente: {context.DataSource}"
+                + (detail is null ? "" : $"; {detail}"),
         };
 
     private static string Explain(

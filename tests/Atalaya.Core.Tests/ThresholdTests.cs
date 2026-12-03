@@ -85,6 +85,16 @@ public class ThresholdTests
         Assert.Equal(0, config.ThresholdFor("ata.5.raw", "MODELO-X")!.Warning);
     }
 
+    [Fact]
+    public void CpuTemperature_CanBeConfiguredOnlyForAModel()
+    {
+        var config = AtalayaConfig.Parse(Change(j => j["modelThresholds"] = JsonNode.Parse(
+            """{ "CPU-X": { "cpu.temperature": { "operator": ">=", "warning": 85, "critical": 95 } } }""")));
+
+        Assert.Equal(new Threshold(ThresholdOperator.AtLeast, 85, 95), config.ThresholdFor("cpu.temperature", "CPU-X"));
+        Assert.Null(config.ThresholdFor("cpu.temperature", "OTRA"));
+    }
+
     public static TheoryData<string> InvalidConfigs => new()
     {
         "",

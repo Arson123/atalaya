@@ -393,17 +393,28 @@ atalaya --status
 |---|---|
 | Temperatura igual o superior a `crit` o `emergency`, o alarma de esos límites | **Critical** |
 | Temperatura igual o superior a `max`, o alarma general o de `max` | **Warning** |
+| Temperatura de la CPU igual o superior a un límite configurado para su modelo | **Warning** o **Critical** |
 | Voltaje igual o superior a `crit`, igual o inferior a `lcrit`, o alarma de esos límites | **Critical** |
 | Ventilador o voltaje por debajo de `min` o por encima de `max`, o alarma general o de esos límites | **Warning** |
 | Reducción de velocidad de la CPU por temperatura (*throttling*) en 3 lecturas o más durante 1 hora | **Warning** |
 | Fallo del sensor, o un valor, límite o alarma que no se puede leer o no es válido | **Unknown** |
 | Sin límites ni alarmas, o con todos los límites sin configurar | Solo se muestra el valor, **nunca OK** |
 
-- **Límites y alarmas:** son los del chip. Un dato no válido impide el OK, pero no oculta una alarma ni un límite superado. La excepción es un fallo del sensor (`fault`): se descarta su valor y solo cuentan las alarmas críticas. En las temperaturas y los ventiladores, un límite de 0 significa que no está configurado. En los voltajes, solo si `min` y `max`, o `lcrit` y `crit`, son 0.
+- **Límites y alarmas:** son los del chip y, en la temperatura de la CPU, también los configurados para su modelo. Cuenta el resultado más grave. Un dato no válido impide el OK, pero no oculta una alarma ni un límite superado. La excepción es un fallo del sensor (`fault`): se descarta su valor y solo cuentan las alarmas críticas. En las temperaturas y los ventiladores, un límite de 0 significa que no está configurado. En los voltajes, solo si `min` y `max`, o `lcrit` y `crit`, son 0.
 - **Alarmas sin límites configurados:** si el límite de una alarma no está configurado, la alarma se muestra sin cambiar el estado, **también si es crítica**. La alarma general se trata igual, salvo que quede otro límite configurado. Esta regla se cambió tras la prueba en un PC real: los sensores de los módulos de RAM (`jc42`) tenían sus límites en 0 °C y sus alarmas activas.
 - **Chips sin dirección fiable:** si varios tienen el mismo nombre, como los sensores de cada módulo de RAM, se numeran (`(2)`, `(3)`…) para que ninguno oculte a otro. El número puede cambiar entre arranques.
 - **CPU:** se identifica por el chip y la etiqueta, nunca por el número de `hwmon` o `temp`. En Intel (`coretemp`) se usan `Package id`, `Physical id` y `Core`; en AMD (`k10temp`), `Tdie` y `Tccd`. `Tctl` no es una temperatura real, así que se muestra como valor de control. Los demás sensores de esos chips se muestran, pero no cuentan como temperatura de la CPU.
-- **Sin nada que evaluar:** si se reconoce la CPU, pero el chip no ofrece su temperatura con límites o alarmas, ese dato sale como no soportado. Si no se reconoce ningún sensor de la CPU, sale como fallo, porque puede faltar el controlador. Los demás sensores salen como no soportados si la lista se puede leer, pero no hay ninguno que se pueda evaluar. En los tres casos baja la cobertura, pero **solo el fallo de la CPU cambia el estado general a Unknown**, salvo que ya sea Warning o Critical.
+- **Límites por modelo de CPU:** cada procesador tiene su propio máximo, así que no hay un límite común. Se configuran en `modelThresholds`, con el nombre que Linux muestra en `model name` de `/proc/cpuinfo` y la métrica `cpu.temperature`. Solo se aplican a las temperaturas reales, nunca a `Tctl`. La configuración incluye el Ryzen 7 3700X: **Warning** desde 85 °C, una propuesta propia para avisar con margen, y **Critical** desde 95 °C, el máximo que indica AMD. Para otro procesador, consulta su máximo en la web del fabricante:
+
+  ```json
+  "modelThresholds": {
+    "AMD Ryzen 7 3700X 8-Core Processor": {
+      "cpu.temperature": { "operator": ">=", "warning": 85, "critical": 95 }
+    }
+  }
+  ```
+
+- **Sin nada que evaluar:** si se reconoce la CPU, pero ni el chip ni la configuración dan límites para su temperatura, ese dato sale como no soportado y el mensaje indica el modelo y cómo añadirlos. Si no se reconoce ningún sensor de la CPU, sale como fallo, porque puede faltar el controlador. Los demás sensores salen como no soportados si la lista se puede leer, pero no hay ninguno que se pueda evaluar. En los tres casos baja la cobertura, pero **solo el fallo de la CPU cambia el estado general a Unknown**, salvo que ya sea Warning o Critical.
 - **Sensores que faltan:** si un sensor con una dirección fiable desaparece o pierde sus límites y alarmas, sale en Unknown. Se deja de esperar cuando pasan los días de `historyDays`. Los sensores sin una dirección fiable, como los de USB, no se comparan con lecturas anteriores.
 - ***Throttling*:** solo se leen los contadores de Intel. Los contadores no se suman, porque el del procesador completo se repite en cada CPU. Cada lectura con algún aumento cuenta una vez y solo se comparan lecturas de la misma CPU y del mismo arranque. El aviso tiene en cuenta los últimos `alertWindowDays` días.
 - **Configuración:** los valores predeterminados están en [`config/atalaya.linux.json`](config/atalaya.linux.json). El límite de *throttling* es `cpu.throttling.count_1h`. La configuración de Windows no cambia.
@@ -413,7 +424,7 @@ atalaya --status
 - El voltaje mostrado es el que mide el chip y **puede no ser el real**, porque la conversión depende de la placa base.
 - Algunos chips dan la temperatura en milivoltios y Linux no indica cuáles. En ese caso, el valor mostrado no es una temperatura real.
 - La alarma crítica de Intel puede seguir activa aunque baje la temperatura, porque el controlador no la borra.
-- Los Ryzen no ofrecen el límite `max`, y solo algunos ofrecen `crit`. En los AMD anteriores, el sensor no tiene etiqueta y su valor es relativo. Por eso no cuenta como temperatura real, y la temperatura de la CPU sale en Unknown.
+- Los Ryzen no ofrecen el límite `max`, y solo algunos ofrecen `crit`. En los AMD anteriores, el sensor no tiene etiqueta y su valor es relativo. Por eso no cuenta como temperatura real, y la temperatura de la CPU sale en Unknown. Sin límites configurados para su modelo, un Ryzen tampoco puede salir en OK.
 - Si apagas un núcleo manualmente, Linux puede quitar su sensor y Atalaya lo mostrará en Unknown. Un sensor desactivado también sale en Unknown.
 
 ### RAM y errores Machine Check
@@ -448,7 +459,7 @@ atalaya --status
 
 El 02/12/2026 se arrancó Ubuntu 24.04.5.1 (Linux 7.0) desde una memoria USB, sin instalarlo, en un PC con una placa ASUS PRIME X570-P, un Ryzen 7 3700X y dos módulos DDR4 sin ECC. Se ejecutaron los lectores y las reglas, y se instaló `rasdaemon` solo en esa sesión.
 
-- **CPU:** se leyeron `Tctl`, como valor de control, y `Tccd1`, como temperatura. Sin límites, la temperatura sale como no soportada. Linux no ofrece contadores de *throttling* en AMD.
+- **CPU:** se leyeron `Tctl`, como valor de control, y `Tccd1`, como temperatura. Sin límites, la temperatura sale como no soportada; por eso se añadieron límites para ese modelo, que aún falta comprobar en el PC. Linux no ofrece contadores de *throttling* en AMD.
 - **RAM:** SMBIOS indicó los dos módulos y que no hay ECC, y Linux no creó contadores de EDAC. `rasdaemon` confirmó que recibe los errores Machine Check; no hubo ninguno.
 - **Fallos corregidos:** los sensores de los módulos de RAM salían en Critical por tener sus límites en 0 °C, y uno ocultaba al otro. Además, un mensaje de inicio de `rasdaemon` contaba como error Machine Check sin gravedad conocida.
 - **No se probó:** los sensores de la placa (ventiladores y voltajes) no aparecieron, porque Linux no cargó su controlador, y no se cambió ninguna opción para forzarlo. Tampoco se probaron la RAM ECC, errores reales, Intel, discos, la batería ni la GPU.

@@ -60,6 +60,28 @@ public sealed class LinuxReaderTests : IDisposable
     private ThrottleInput? ReadThrottling() => LinuxThrottling.Read(Sys, Proc);
 
     [Fact]
+    public void CpuChips_IncludeTheProcessorModel()
+    {
+        WriteChip("sys/class/hwmon/hwmon1", "k10temp", ("temp3_input", "38000"), ("temp3_label", "Tccd1"));
+        WriteChip("sys/class/hwmon/hwmon2", "nct6775", ("temp1_input", "30000"));
+        Write(
+            "proc/cpuinfo",
+            "processor\t: 0\nvendor_id\t: AuthenticAMD\nmodel name\t: AMD Ryzen 7 3700X 8-Core Processor  \n"
+            + "flags\t\t: fpu\n\nprocessor\t: 1\nmodel name\t: AMD Ryzen 7 3700X 8-Core Processor");
+
+        Assert.Equal(
+            ["AMD Ryzen 7 3700X 8-Core Processor", null], LinuxSensors.Read(Sys, Proc)!.Select(c => c.CpuModel));
+    }
+
+    [Fact]
+    public void CpuModel_IsNullWhenItCannotBeRead()
+    {
+        WriteChip("sys/class/hwmon/hwmon1", "coretemp", ("temp1_input", "38000"));
+
+        Assert.Null(Assert.Single(LinuxSensors.Read(Sys, Proc)!).CpuModel);
+    }
+
+    [Fact]
     public void Sensors_AreReadWithTheirUnits()
     {
         WriteChip(

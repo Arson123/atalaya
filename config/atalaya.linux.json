@@ -36,6 +36,10 @@
     "network.crc.growth": { "operator": ">", "warning": 0 },
     "network.speed_deficit_mbps": { "operator": ">", "warning": 0 }
   },
-  "modelThresholds": {},
+  "modelThresholds": {
+    "AMD Ryzen 7 3700X 8-Core Processor": {
+      "cpu.temperature": { "operator": ">=", "warning": 85, "critical": 95 }
+    }
+  },
   "expectedLinkMbps": {}
 }

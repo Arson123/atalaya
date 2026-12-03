@@ -306,6 +306,62 @@ public sealed class LinuxSensorTests : IDisposable
         Assert.Equal(HealthStatus.Unknown, Summary(readings, "cpu").Status);
     }
 
+    private const string Ryzen = "AMD Ryzen 7 3700X 8-Core Processor";
+
+    private static readonly AtalayaConfig LinuxConfig = AtalayaConfig.Parse(
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "atalaya.linux.json")), LinuxRules.RequiredMetrics);
+
+    private IReadOnlyList<Reading> EvaluateWith(AtalayaConfig config, params SensorChipInput[] chips) =>
+        LinuxSensorEvaluator.Evaluate(chips, Now, "0.3.0", config, _history);
+
+    // Límites aprobados el 02/12/2026: el máximo de AMD para el 3700X es 95 °C.
+    [Theory]
+    [InlineData("84.875", HealthStatus.Ok)]
+    [InlineData("85", HealthStatus.Warning)]
+    [InlineData("95", HealthStatus.Critical)]
+    public void ConfiguredCpuModel_UsesItsTemperatureLimits(string value, HealthStatus expected)
+    {
+        var readings = EvaluateWith(
+            LinuxConfig, Amd(Temp(1, "Tctl", "input=99"), Temp(3, "Tccd1", $"input={value}")) with { CpuModel = Ryzen });
+
+        Assert.Equal(expected, Single(readings, "cpu.temperature.Tccd1").Indicator!.Status);
+        AssertOnlyInformation(Single(readings, "cpu.control.Tctl"));
+        Assert.DoesNotContain(readings, r => r.Metric == "cpu.temperature.read");
+        Assert.Equal(expected, Summary(readings, "cpu").Status);
+    }
+
+    [Fact]
+    public void CpuModelWithoutLimits_ExplainsHowToAddThem()
+    {
+        var readings = EvaluateWith(LinuxConfig, Amd(Temp(3, "Tccd1", "input=40")) with { CpuModel = "Otra CPU" });
+
+        var summary = Single(readings, "cpu.temperature.read");
+        Assert.Equal(UnknownReason.NotSupported, summary.Indicator!.Reason);
+        Assert.Contains("no hay límites para «Otra CPU»", summary.Explanation);
+        Assert.Contains("modelThresholds", summary.Explanation);
+    }
+
+    [Fact]
+    public void ChipAndConfiguredLimits_TheMostSevereWins()
+    {
+        var config = LinuxConfig with
+        {
+            ModelThresholds = new()
+            {
+                ["Intel X"] = new() { ["cpu.temperature"] = new(ThresholdOperator.AtLeast, 85, 95) },
+            },
+        };
+        SensorChipInput Chip(string input) =>
+            Cpu(Temp(1, "Package id 0", $"input={input} max=80 crit=100")) with { CpuModel = "Intel X" };
+
+        Assert.Equal(
+            HealthStatus.Warning,
+            Single(EvaluateWith(config, Chip("82")), "cpu.temperature.Package id 0").Indicator!.Status);
+        Assert.Equal(
+            HealthStatus.Critical,
+            Single(EvaluateWith(config, Chip("96")), "cpu.temperature.Package id 0").Indicator!.Status);
+    }
+
     [Fact]
     public void UnrecognizedCpuSensor_IsShownButDoesNotCountAsCpuTemperature()
     {

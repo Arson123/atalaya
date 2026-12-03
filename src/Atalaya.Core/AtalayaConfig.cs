@@ -92,7 +92,8 @@ public sealed record AtalayaConfig(
 
             foreach (var (metric, threshold) in overrides)
             {
-                if (!Thresholds.ContainsKey(metric))
+                // La temperatura de la CPU no tiene un límite común: cada modelo tiene su máximo.
+                if (!Thresholds.ContainsKey(metric) && metric != LinuxSensorEvaluator.CpuTemperature)
                     return $"la métrica '{metric}' del modelo '{model}' no existe en thresholds.";
                 if (threshold is null || !threshold.IsValid)
                     return $"el umbral de '{metric}' para el modelo '{model}' no es válido.";

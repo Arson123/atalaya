@@ -20,7 +20,9 @@ public sealed record SensorInput(
 /// <param name="Name">Null si no se pudo leer.</param>
 /// <param name="Address">Dirección física, o null si puede cambiar entre arranques.</param>
 /// <param name="Sensors">Null si no se pudieron leer.</param>
-public sealed record SensorChipInput(string? Name, string? Address, IReadOnlyList<SensorInput>? Sensors);
+/// <param name="CpuModel">Solo en los chips de la CPU: su nombre, para buscar sus límites. Null si no se pudo leer.</param>
+public sealed record SensorChipInput(
+    string? Name, string? Address, IReadOnlyList<SensorInput>? Sensors, string? CpuModel = null);
 
 /// <summary>Reglas para los sensores de <c>hwmon</c>. Los límites y las alarmas son los del propio chip.</summary>
 // shortcut: un núcleo que se apaga a mano sale en Unknown porque Linux quita su sensor; consultar qué CPU están
@@ -32,7 +34,7 @@ public sealed partial class LinuxSensorEvaluator
     private const string Source = "hwmon";
     private const string Intel = "coretemp";
     private const string Amd = "k10temp";
-    private const string CpuTemperature = "cpu.temperature";
+    internal const string CpuTemperature = "cpu.temperature";
     private const string CpuControl = "cpu.control";
     private const string CpuRead = $"{CpuTemperature}.read";
     private const string SensorsRead = "sensors.read";
@@ -48,6 +50,7 @@ public sealed partial class LinuxSensorEvaluator
     private readonly AtalayaConfig _config;
     private readonly List<Reading> _readings = [];
     private readonly List<Reading> _unconfiguredAlarms = [];
+    private string? _cpuModel;
 
     // Cuántas veces aparece cada métrica de los chips sin una dirección fiable.
     private readonly Dictionary<string, int> _withoutAddress = [];
@@ -98,6 +101,10 @@ public sealed partial class LinuxSensorEvaluator
             return;
         }
 
+        // Los chips no dan un límite para Tdie ni Tccd, y cada modelo tiene el suyo: se configura por modelo.
+        var cpuLimits = isCpu ? _config.ThresholdFor(CpuTemperature, chip.CpuModel) : null;
+        if (isCpu)
+            _cpuModel ??= chip.CpuModel;
         var sensors = chip.Sensors.Select(s => s with { Label = s.Label?.Trim() }).ToList();
         var labels = sensors.CountBy(s => (s.Kind, s.Label)).ToDictionary();
         foreach (var sensor in sensors)
@@ -119,7 +126,8 @@ public sealed partial class LinuxSensorEvaluator
                     metric += $" ({count})";
             }
 
-            Evaluate(new(component, id, name, Source, _now, _collectorVersion), metric, sensor);
+            var configured = metric.StartsWith($"{CpuTemperature}.", StringComparison.Ordinal) ? cpuLimits : null;
+            Evaluate(new(component, id, name, Source, _now, _collectorVersion), metric, sensor, configured);
         }
     }
 
@@ -146,7 +154,8 @@ public sealed partial class LinuxSensorEvaluator
     private static partial Regex AmdTemperature();
 
     /// <summary>Reúne el resultado de cada límite, alarma y fallo, y se queda con el más grave.</summary>
-    private void Evaluate(ReadingContext context, string metric, SensorInput sensor)
+    /// <param name="configured">Límites de la configuración, que se suman a los del chip.</param>
+    private void Evaluate(ReadingContext context, string metric, SensorInput sensor, Threshold? configured)
     {
         var (unit, limitRules) = RulesFor(sensor.Kind);
         var results = new List<Reading>();
@@ -176,6 +185,9 @@ public sealed partial class LinuxSensorEvaluator
                 results.Add(Reading.Measured(context, metric, measured, unit, threshold, null));
             }
         }
+
+        if (configured is not null && value is { } current)
+            results.Add(Reading.Measured(context, metric, current, unit, null, configured));
 
         if (!limits.SequenceEqual(limits.Order()))
             AddUnknown();
@@ -303,8 +315,12 @@ public sealed partial class LinuxSensorEvaluator
             // Si se reconoce la CPU, el chip no ofrece este dato. Si no, puede que falte su controlador.
             var isRecognized = readings.Any(r => r.Value is not null
                 && (IsCpuTemperature(r) || r.Metric.StartsWith($"{CpuControl}.", StringComparison.Ordinal)));
+            var detail = _cpuModel is { } model
+                ? $"no hay límites para «{model}»; se pueden añadir en modelThresholds con la métrica {CpuTemperature}"
+                : "no se pudo leer el modelo de la CPU para buscar sus límites";
             readings.Add(Unknown(
-                "cpu", CpuRead, isRecognized ? UnknownReason.NotSupported : UnknownReason.ReadFailed));
+                "cpu", CpuRead, isRecognized ? UnknownReason.NotSupported : UnknownReason.ReadFailed,
+                isRecognized ? detail : null));
         }
 
         if (!readings.Any(r => r.Context.Component == "sensors" && r.Indicator is not null))
@@ -315,6 +331,6 @@ public sealed partial class LinuxSensorEvaluator
     private void AddFailure(string component, string metric) =>
         _readings.Add(Unknown(component, metric, UnknownReason.ReadFailed));
 
-    private Reading Unknown(string component, string metric, UnknownReason reason) =>
-        Reading.Unknown(new(component, null, null, Source, _now, _collectorVersion), metric, reason);
+    private Reading Unknown(string component, string metric, UnknownReason reason, string? detail = null) =>
+        Reading.Unknown(new(component, null, null, Source, _now, _collectorVersion), metric, reason, detail);
 }

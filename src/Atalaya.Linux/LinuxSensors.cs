@@ -11,8 +11,9 @@ namespace Atalaya.Linux;
 public static partial class LinuxSensors
 {
     /// <summary>Devuelve null si no se puede leer la lista y una lista vacía si Linux no ofrece ningún chip.</summary>
-    public static IReadOnlyList<SensorChipInput>? Read(string sysRoot = "/sys")
+    public static IReadOnlyList<SensorChipInput>? Read(string sysRoot = "/sys", string procRoot = "/proc")
     {
+        var cpuModel = ReadCpuModel(procRoot);
         try
         {
             // También incluye los enlaces rotos, para que un chip que falla no desaparezca de la lista.
@@ -20,7 +21,7 @@ public static partial class LinuxSensors
             [
                 .. Directory.GetFileSystemEntries(Path.Combine(sysRoot, "class", "hwmon"), "hwmon*")
                     .Order(StringComparer.Ordinal)
-                    .Select(chip => ReadChip(sysRoot, chip)),
+                    .Select(chip => ReadChip(sysRoot, chip, cpuModel)),
             ];
         }
         catch (Exception e) when (KernelFile.IsReadFailure(e))
@@ -29,12 +30,31 @@ public static partial class LinuxSensors
         }
     }
 
-    private static SensorChipInput ReadChip(string sysRoot, string chip)
+    private static SensorChipInput ReadChip(string sysRoot, string chip, string? cpuModel)
     {
         // Los controladores antiguos guardan sus datos en la carpeta del dispositivo.
         var folder = File.Exists(Path.Combine(chip, "name")) ? chip : Path.Combine(chip, "device");
         var name = KernelFile.ReadText(Path.Combine(folder, "name"));
-        return new(string.IsNullOrEmpty(name) ? null : name, ReadAddress(sysRoot, chip), ReadSensors(folder));
+        return new(
+            string.IsNullOrEmpty(name) ? null : name, ReadAddress(sysRoot, chip), ReadSensors(folder),
+            name is "coretemp" or "k10temp" ? cpuModel : null);
+    }
+
+    /// <summary>Nombre del procesador, para buscar sus límites de temperatura. Null si no se puede leer.</summary>
+    // shortcut: usa el del primer procesador; en placas con varios modelos distintos, asociar cada chip a su CPU.
+    private static string? ReadCpuModel(string procRoot)
+    {
+        try
+        {
+            var model = File.ReadLines(Path.Combine(procRoot, "cpuinfo"))
+                .Select(line => line.Split(':', 2))
+                .FirstOrDefault(parts => parts.Length == 2 && parts[0].Trim() == "model name")?[1].Trim();
+            return string.IsNullOrEmpty(model) ? null : model;
+        }
+        catch (Exception e) when (KernelFile.IsReadFailure(e))
+        {
+            return null;
+        }
     }
 
     private static List<SensorInput>? ReadSensors(string folder)
