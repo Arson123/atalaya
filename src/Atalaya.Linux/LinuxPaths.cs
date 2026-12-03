@@ -9,6 +9,8 @@ public static class LinuxPaths
     public const string Config = "/etc/atalaya/atalaya.json";
     public const string History = "/var/lib/atalaya/history.db";
     public const string Logs = "/var/lib/atalaya/logs";
+    public const string ActiveTestLog = "/var/lib/atalaya/active-tests.jsonl";
+    public const string ActiveTestLock = "/var/lib/atalaya/active-test.lock";
     public const string SmartReport = "/var/lib/atalaya-reader/smart.json";
     public const string ReaderReport = "/var/lib/atalaya-reader/reader.json";
     public const string BmcUser = "atalaya-bmc";

@@ -47,6 +47,16 @@ public class ProgramTests
     }
 
     [Fact]
+    public async Task ActiveTests_WithoutAdmin_AreRejected_BeforeReadingAnything()
+    {
+        var run = await Collector("--run-test", "smart-short", "--scheduled");
+        var cancel = await Collector("--cancel-test", "smart-short");
+
+        Assert.Equal(1, run?.ExitCode);
+        Assert.Equal(1, cancel?.ExitCode);
+    }
+
+    [Fact]
     public async Task ConsoleToken_IsNeverAnArgument_AndNeedsAdmin()
     {
         var token = ConsoleToken.Generate();

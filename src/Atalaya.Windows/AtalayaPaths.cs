@@ -28,6 +28,11 @@ public static class AtalayaPaths
 
     public static string Logs { get; } = Path.Combine(Root, "data", "logs");
 
+    /// <summary>Registro de las pruebas activas (RF-ACT-08): solo administradores y el servicio.</summary>
+    public static string ActiveTestLog { get; } = Path.Combine(Root, "data", "active-tests.jsonl");
+
+    public static string ActiveTestLock { get; } = Path.Combine(Root, "data", "active-test.lock");
+
     public static string Smartctl { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "smartmontools", "bin", "smartctl.exe");
 }

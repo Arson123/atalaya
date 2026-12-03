@@ -646,6 +646,29 @@ Cada línea incluye el componente, el ID estable, la métrica, el valor, el lím
 ### Consolas de los fabricantes
 Atalaya no reimplementa Dell SupportAssist, HPE ni Lenovo XClarity (RNF-LOG-05): siguen a cargo de la garantía, el firmware y los casos de soporte. El BMC se lee directamente por Redfish (ver «Servidores»). **Falta probarlo junto a una consola real.**
 
+## Pruebas activas (en desarrollo)
+
+**Solo la base.** Todavía no hay ninguna prueba real en el catálogo; la primera serán los autotests SMART. Hasta entonces, cualquier petición se rechaza y queda registrada.
+
+Una prueba activa hace trabajar al hardware, por ejemplo un autotest SMART. Por eso Atalaya las trata aparte:
+
+- **Desactivadas por defecto** (RF-ACT-01). Hace falta `"enabled": true` **y** que la prueba esté en `allowed`:
+  ```json
+  "activeTests": {
+    "enabled": false,
+    "allowed": [],
+    "maintenanceWindow": { "days": ["saturday"], "start": "02:00", "end": "05:00" }
+  }
+  ```
+  La ventana usa la hora local del equipo y puede cruzar la medianoche, por ejemplo de `23:00` a `03:00`. Los días van en inglés.
+- **Solo un administrador las pide:** `sudo atalaya --run-test <prueba> [destino]` en Linux, o `Atalaya.Collector.exe --run-test <prueba> [destino]` como administrador en Windows. La ejecuta el propio comando: **ningún servicio recibe órdenes** y la app sigue siendo de solo lectura.
+- **Antes de empezar** se muestran la duración estimada, el impacto y el riesgo, y hay que escribir «sí» (RF-ACT-02). Sin una terminal para confirmar, se rechaza. Fuera de la ventana de mantenimiento se avisa antes de pedir la confirmación.
+- **Programadas:** el temporizador del sistema lanza el mismo comando con `--scheduled`. Solo se ejecutan dentro de la ventana; fuera, se omiten y se registran como omitidas.
+- **Cancelar** (RF-ACT-03): Ctrl+C durante la prueba, o `--cancel-test <prueba> [destino]` desde otra terminal. Las dos detienen también la prueba en el hardware.
+- **Una sola a la vez** por equipo.
+- **Nunca modifican datos** (RF-ACT-05): el catálogo no puede contener pruebas que escriban en los discos, y una prueba automática lo comprueba.
+- **Registro** (RF-ACT-08): cada petición, también las rechazadas, queda en `/var/lib/atalaya/active-tests.jsonl` o `%ProgramData%\Atalaya\data\active-tests.jsonl`, en JSON Lines. Incluye la prueba, el destino, **la cuenta del sistema que la pidió** (o «programada»), las fechas, la duración y el resultado: `Passed`, `Failed`, `Cancelled`, `Skipped`, `Rejected` o `Error`. Solo lo leen los administradores y el servicio.
+
 ## Seguridad y privacidad
 
 - **Solo lectura:** la app no puede enviar comandos al servicio ni al hardware. Antes de aceptar los datos, comprueba que el canal pertenezca a la cuenta del servicio.
@@ -655,6 +678,7 @@ Atalaya no reimplementa Dell SupportAssist, HPE ni Lenovo XClarity (RNF-LOG-05):
 - **Identificadores visibles:** los usuarios que hayan iniciado sesión en el equipo pueden recibir el resumen del servicio, que incluye identificadores de hardware, como números de serie.
 - **Sin drivers propios ni de terceros:** WinRing0 está prohibido.
 - **Datos locales:** por defecto, Atalaya no envía datos a otros equipos. El historial y los registros incluyen identificadores de hardware, pero no datos personales, contenido de archivos ni volcados de memoria.
+- **Pruebas activas:** su registro guarda el nombre de la cuenta del sistema que pidió cada una, porque lo exige RF-ACT-08. No sale del equipo.
 - **Consola central (opcional):** si se configura, el estado del equipo, **con sus identificadores de hardware y el firmware**, se envía a la consola de la organización, cifrado con TLS y con el token del equipo. No se envía el nombre del equipo ni el del usuario. Ver «Consola central».
 
 Antes de compartir registros, capturas o resultados de `smartctl`, **borra los números de serie, WWN, UUID, GUID, direcciones MAC y nombres de usuario**.

@@ -22,6 +22,8 @@ return args switch
     ["--set-console", var url, var fingerprint] => AdminCommands.SetConsole(url, fingerprint),
     ["--forget-console"] => AdminCommands.SetConsole(null, null),
     ["--set-console-token"] => AdminCommands.SetConsoleToken(),
+    ["--run-test", .. var test] => await AdminCommands.RunTestAsync(test),
+    ["--cancel-test", .. var test] => await AdminCommands.CancelTestAsync(test),
     _ => ShowUsage(),
 };
 
@@ -74,6 +76,8 @@ static int ShowUsage()
           --set-console <https://IP:puerto> <huella>  Envía el estado a la consola central.
           --set-console-token                   Guarda cifrado el token de este equipo (no se muestra).
           --forget-console                      Deja de enviar el estado a la consola.
+          --run-test <prueba> [destino] [--scheduled]  Ejecuta una prueba activa, si está activada y permitida.
+          --cancel-test <prueba> [destino]      Detiene una prueba activa, también en el hardware.
         """);
     return 2;
 }

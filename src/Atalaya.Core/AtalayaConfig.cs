@@ -18,7 +18,8 @@ public sealed record AtalayaConfig(
     Dictionary<string, decimal> ExpectedLinkMbps,
     BmcSettings? Bmc = null,
     bool ExportMetrics = false,
-    ConsoleSettings? Console = null)
+    ConsoleSettings? Console = null,
+    Active.ActiveTestSettings? ActiveTests = null)
 {
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -82,6 +83,8 @@ public sealed record AtalayaConfig(
             return bmcProblem;
         if (Console?.FindProblem() is { } consoleProblem)
             return consoleProblem;
+        if (ActiveTests?.FindProblem() is { } activeProblem)
+            return activeProblem;
         if (ExpectedLinkMbps.Any(e => e.Value <= 0))
             return "las velocidades de expectedLinkMbps deben ser mayores que 0.";
 

@@ -1,4 +1,6 @@
 using Atalaya.Core.Redfish;
+using Atalaya.Core;
+using Atalaya.Core.Active;
 using System.Diagnostics;
 using Atalaya.Service.Linux;
 using Atalaya.Linux;
@@ -31,8 +33,22 @@ return args switch
     ["--set-console", var url, var fingerprint] => AsRoot(() => BmcCommands.SetConsole(url, fingerprint)),
     ["--forget-console"] => AsRoot(() => BmcCommands.SetConsole(null, null)),
     ["--set-console-token"] => AsRoot(BmcCommands.SetConsoleToken),
+    ["--run-test", .. var test] => Environment.UserName == "root" ? await ActiveTestCommand.RunAsync(
+        test, AtalayaConfig.Parse(File.ReadAllText(LinuxPaths.Config), LinuxRules.RequiredMetrics).ActiveTests,
+        Environment.GetEnvironmentVariable("SUDO_USER") ?? Environment.UserName, LinuxPaths.ActiveTestLog,
+        LinuxPaths.ActiveTestLock, GiveToServiceUser) : AsRoot(() => 0),
+    ["--cancel-test", .. var test] => Environment.UserName == "root" ? await ActiveTestCommand.CancelAsync(
+        test, Environment.GetEnvironmentVariable("SUDO_USER") ?? Environment.UserName, LinuxPaths.ActiveTestLog,
+        GiveToServiceUser) : AsRoot(() => 0),
     _ => ShowUsage(),
 };
+
+// El registro queda a nombre de la cuenta del servicio, para no cambiar los permisos de su carpeta.
+static void GiveToServiceUser(string path) =>
+    Process.Start(new ProcessStartInfo("/usr/bin/chown", [$"{LinuxPaths.ServiceUser}:{LinuxPaths.ServiceUser}", path])
+    {
+        UseShellExecute = false,
+    })?.WaitForExit();
 
 int AsRoot(Func<int> command)
 {
@@ -83,6 +99,8 @@ static int ShowUsage()
           atalaya --set-console <https://IP:puerto> <huella>  Envía el estado a la consola central.
           atalaya --set-console-token                     Guarda cifrado el token de este equipo (no se muestra).
           atalaya --forget-console                        Deja de enviar el estado a la consola.
+          atalaya --run-test <prueba> [destino] [--scheduled]  Ejecuta una prueba activa, si está activada y permitida.
+          atalaya --cancel-test <prueba> [destino]        Detiene una prueba activa, también en el hardware.
         """);
     return 2;
 }

@@ -183,6 +183,26 @@ internal static class AdminCommands
         return 0;
     }
 
+    public static async Task<int> RunTestAsync(string[] arguments)
+    {
+        if (!IsAdministrator())
+            return Fail("Este comando necesita permisos de administrador.");
+
+        var settings = AtalayaConfig.Parse(File.ReadAllText(AtalayaPaths.Config)).ActiveTests;
+        return await Atalaya.Core.Active.ActiveTestCommand.RunAsync(
+            arguments, settings, System.Security.Principal.WindowsIdentity.GetCurrent().Name, AtalayaPaths.ActiveTestLog,
+            AtalayaPaths.ActiveTestLock);
+    }
+
+    public static async Task<int> CancelTestAsync(string[] arguments)
+    {
+        if (!IsAdministrator())
+            return Fail("Este comando necesita permisos de administrador.");
+
+        return await Atalaya.Core.Active.ActiveTestCommand.CancelAsync(
+            arguments, System.Security.Principal.WindowsIdentity.GetCurrent().Name, AtalayaPaths.ActiveTestLog);
+    }
+
     private static void RestartIfRunning(string name)
     {
         try
