@@ -3,34 +3,45 @@ using Atalaya.Core;
 namespace Atalaya.Linux;
 
 /// <summary>
-/// La credencial del BMC se cifra con <c>systemd-creds</c>, con el TPM2 si existe y la clave de la máquina, y solo
-/// <c>atalaya-bmc.service</c> la recibe descifrada, en <c>$CREDENTIALS_DIRECTORY</c>.
+/// Secretos cifrados con <c>systemd-creds</c>, con el TPM2 si existe y la clave de la máquina. Solo el servicio que
+/// los declara con <c>LoadCredentialEncrypted=</c> los recibe descifrados, en <c>$CREDENTIALS_DIRECTORY</c>.
 /// </summary>
-public static class LinuxBmcSecret
+public static class LinuxSecret
 {
-    public const string EncryptedPath = "/etc/atalaya/credentials/bmc.cred";
-
     private const int MaxBytes = 4096;
 
-    /// <summary>Argumentos fijos: la credencial se pasa por la entrada estándar, nunca como argumento.</summary>
-    public static IReadOnlyList<string> EncryptArguments { get; } = ["encrypt", "--name=bmc", "-", EncryptedPath];
+    public static string EncryptedPath(string name) => $"/etc/atalaya/credentials/{name}.cred";
 
-    /// <summary>Devuelve null si no hay credencial o no es válida.</summary>
-    public static BmcCredential? Load(string? credentialsDirectory)
+    /// <summary>Argumentos fijos: el secreto se pasa por la entrada estándar, nunca como argumento.</summary>
+    public static IReadOnlyList<string> EncryptArguments(string name) =>
+        ["encrypt", $"--name={name}", "-", EncryptedPath(name)];
+
+    /// <summary>Devuelve null si no existe, está vacío o es demasiado grande.</summary>
+    public static byte[]? Load(string? credentialsDirectory, string name)
     {
         if (string.IsNullOrEmpty(credentialsDirectory))
             return null;
 
         try
         {
-            var path = Path.Combine(credentialsDirectory, "bmc");
-            if (new FileInfo(path) is not { Exists: true, Length: > 0 and <= MaxBytes })
-                return null;
-            return BmcCredential.Parse(File.ReadAllBytes(path));
+            var path = Path.Combine(credentialsDirectory, name);
+            return new FileInfo(path) is { Exists: true, Length: > 0 and <= MaxBytes } ? File.ReadAllBytes(path) : null;
         }
         catch (Exception e) when (KernelFile.IsReadFailure(e))
         {
             return null;
         }
     }
+}
+
+/// <summary>La credencial del BMC: solo <c>atalaya-bmc.service</c> la recibe descifrada.</summary>
+public static class LinuxBmcSecret
+{
+    public static string EncryptedPath => LinuxSecret.EncryptedPath("bmc");
+
+    public static IReadOnlyList<string> EncryptArguments { get; } = LinuxSecret.EncryptArguments("bmc");
+
+    /// <summary>Devuelve null si no hay credencial o no es válida.</summary>
+    public static BmcCredential? Load(string? credentialsDirectory) =>
+        LinuxSecret.Load(credentialsDirectory, "bmc") is { } bytes ? BmcCredential.Parse(bytes) : null;
 }

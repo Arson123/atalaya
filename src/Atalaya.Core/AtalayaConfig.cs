@@ -17,7 +17,8 @@ public sealed record AtalayaConfig(
     Dictionary<string, Dictionary<string, Threshold>> ModelThresholds,
     Dictionary<string, decimal> ExpectedLinkMbps,
     BmcSettings? Bmc = null,
-    bool ExportMetrics = false)
+    bool ExportMetrics = false,
+    ConsoleSettings? Console = null)
 {
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -79,6 +80,8 @@ public sealed record AtalayaConfig(
 
         if (Bmc?.FindProblem() is { } bmcProblem)
             return bmcProblem;
+        if (Console?.FindProblem() is { } consoleProblem)
+            return consoleProblem;
         if (ExpectedLinkMbps.Any(e => e.Value <= 0))
             return "las velocidades de expectedLinkMbps deben ser mayores que 0.";
 

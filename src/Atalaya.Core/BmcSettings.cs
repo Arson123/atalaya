@@ -9,14 +9,37 @@ namespace Atalaya.Core;
 public sealed record BmcSettings(string Url, string CertificateSha256, int IntervalSeconds = 300)
 {
     [JsonIgnore]
-    public string Host => new Uri(Url).Host.Trim('[', ']');
+    public string Host => PinnedEndpoint.Host(Url);
 
     [JsonIgnore]
-    public string NormalizedFingerprint => CertificateSha256.Replace(":", "", StringComparison.Ordinal).ToUpperInvariant();
+    public string NormalizedFingerprint => PinnedEndpoint.Normalize(CertificateSha256);
 
-    internal string? FindProblem()
+    internal string? FindProblem() => PinnedEndpoint.Problem("bmc", Url, CertificateSha256, IntervalSeconds);
+}
+
+/// <summary>Consola central (HU-036). El token nunca está aquí.</summary>
+public sealed record ConsoleSettings(string Url, string CertificateSha256, int IntervalSeconds = 60)
+{
+    [JsonIgnore]
+    public string Host => PinnedEndpoint.Host(Url);
+
+    [JsonIgnore]
+    public string NormalizedFingerprint => PinnedEndpoint.Normalize(CertificateSha256);
+
+    internal string? FindProblem() => PinnedEndpoint.Problem("console", Url, CertificateSha256, IntervalSeconds);
+}
+
+/// <summary>Destino HTTPS con una dirección IP y la huella de su certificado fija.</summary>
+internal static class PinnedEndpoint
+{
+    public static string Host(string url) => new Uri(url).Host.Trim('[', ']');
+
+    public static string Normalize(string fingerprint) =>
+        fingerprint.Replace(":", "", StringComparison.Ordinal).ToUpperInvariant();
+
+    public static string? Problem(string field, string url, string fingerprint, int intervalSeconds)
     {
-        if (!Uri.TryCreate(Url, UriKind.Absolute, out var uri)
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
             || uri.Scheme != Uri.UriSchemeHttps
             || uri.UserInfo.Length > 0
             || uri.AbsolutePath != "/"
@@ -24,11 +47,12 @@ public sealed record BmcSettings(string Url, string CertificateSha256, int Inter
             || uri.Fragment.Length > 0
             || !IPAddress.TryParse(uri.Host.Trim('[', ']'), out _))
         {
-            return "bmc.url debe ser https y una dirección IP, sin usuario ni ruta.";
+            return $"{field}.url debe ser https y una dirección IP, sin usuario ni ruta.";
         }
 
-        if (NormalizedFingerprint.Length != 64 || !NormalizedFingerprint.All(char.IsAsciiHexDigit))
-            return "bmc.certificateSha256 debe tener 64 caracteres hexadecimales.";
-        return IntervalSeconds is < 60 or > 3600 ? "bmc.intervalSeconds debe estar entre 60 y 3600." : null;
+        var normalized = Normalize(fingerprint);
+        if (normalized.Length != 64 || !normalized.All(char.IsAsciiHexDigit))
+            return $"{field}.certificateSha256 debe tener 64 caracteres hexadecimales.";
+        return intervalSeconds is < 60 or > 3600 ? $"{field}.intervalSeconds debe estar entre 60 y 3600." : null;
     }
 }

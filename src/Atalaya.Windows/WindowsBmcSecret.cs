@@ -7,30 +7,18 @@ using Atalaya.Core;
 namespace Atalaya.Windows;
 
 /// <summary>
-/// La credencial del BMC se cifra con DPAPI de la máquina. Cualquier proceso que pueda leer el archivo puede
-/// descifrarlo, así que solo pueden leerlo Administradores, SYSTEM y la cuenta del servicio del BMC.
+/// Secretos cifrados con DPAPI de la máquina. Cualquier proceso que pueda leer el archivo puede descifrarlo, así que
+/// solo pueden leerlo Administradores, SYSTEM y la cuenta del servicio que lo usa.
 /// </summary>
-public static class WindowsBmcSecret
+public static class WindowsSecret
 {
-    public const string ServiceAccount = @"NT SERVICE\AtalayaBmc";
-
     private const int MaxBytes = 8192;
 
-    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Atalaya.Bmc.v1");
-
     /// <param name="readerAccount">Única cuenta, además de Administradores y SYSTEM, que puede leerlo.</param>
-    public static void Save(string path, BmcCredential credential, string readerAccount)
+    /// <param name="purpose">Separa los secretos: uno guardado para un fin no se descifra para otro.</param>
+    public static void Save(string path, byte[] plain, string readerAccount, string purpose)
     {
-        var plain = credential.ToBytes();
-        byte[] encrypted;
-        try
-        {
-            encrypted = ProtectedData.Protect(plain, Entropy, DataProtectionScope.LocalMachine);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(plain);
-        }
+        var encrypted = ProtectedData.Protect(plain, Entropy(purpose), DataProtectionScope.LocalMachine);
 
         var security = new FileSecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
@@ -54,27 +42,56 @@ public static class WindowsBmcSecret
         stream.Write(encrypted);
     }
 
-    /// <summary>Devuelve null si falta, no se puede leer o fue modificado.</summary>
-    public static BmcCredential? Load(string path)
+    /// <summary>Devuelve null si falta, no se puede leer, fue modificado o se guardó para otro fin.</summary>
+    public static byte[]? Load(string path, string purpose)
     {
         try
         {
             if (new FileInfo(path) is not { Exists: true, Length: > 0 and <= MaxBytes })
                 return null;
-
-            var plain = ProtectedData.Unprotect(File.ReadAllBytes(path), Entropy, DataProtectionScope.LocalMachine);
-            try
-            {
-                return BmcCredential.Parse(plain);
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(plain);
-            }
+            return ProtectedData.Unprotect(File.ReadAllBytes(path), Entropy(purpose), DataProtectionScope.LocalMachine);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException)
         {
             return null;
+        }
+    }
+
+    private static byte[] Entropy(string purpose) => Encoding.UTF8.GetBytes($"Atalaya.{purpose}.v1");
+}
+
+/// <summary>La credencial del BMC: solo la leen Administradores, SYSTEM y el servicio AtalayaBmc.</summary>
+public static class WindowsBmcSecret
+{
+    public const string ServiceAccount = @"NT SERVICE\AtalayaBmc";
+
+    private const string Purpose = "Bmc";
+
+    public static void Save(string path, BmcCredential credential, string readerAccount)
+    {
+        var plain = credential.ToBytes();
+        try
+        {
+            WindowsSecret.Save(path, plain, readerAccount, Purpose);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plain);
+        }
+    }
+
+    /// <summary>Devuelve null si falta, no se puede leer o fue modificado.</summary>
+    public static BmcCredential? Load(string path)
+    {
+        if (WindowsSecret.Load(path, Purpose) is not { } plain)
+            return null;
+        try
+        {
+            return BmcCredential.Parse(plain);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plain);
         }
     }
 }

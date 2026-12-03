@@ -54,4 +54,17 @@ public sealed class WindowsBmcSecretTests : IDisposable
         var security = new FileInfo(SecretPath).GetAccessControl();
         Assert.True(security.AreAccessRulesProtected);
     }
+
+    [Fact]
+    public void ConsoleToken_IsStoredLikeTheBmcCredential()
+    {
+        var token = ConsoleToken.Generate();
+        var path = Path.Combine(_directory, "console.bin");
+
+        WindowsSecret.Save(path, Encoding.UTF8.GetBytes(token), CurrentUser, "Console");
+
+        Assert.Equal(token, Encoding.UTF8.GetString(WindowsSecret.Load(path, "Console")!));
+        Assert.Null(WindowsSecret.Load(path, "Bmc"));
+        Assert.Equal(-1, File.ReadAllBytes(path).AsSpan().IndexOf(Encoding.UTF8.GetBytes(token)));
+    }
 }
