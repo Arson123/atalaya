@@ -15,7 +15,8 @@ public sealed record AtalayaConfig(
     int CrashWindowDays,
     Dictionary<string, Threshold> Thresholds,
     Dictionary<string, Dictionary<string, Threshold>> ModelThresholds,
-    Dictionary<string, decimal> ExpectedLinkMbps)
+    Dictionary<string, decimal> ExpectedLinkMbps,
+    BmcSettings? Bmc = null)
 {
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -75,6 +76,8 @@ public sealed record AtalayaConfig(
         if (required.FirstOrDefault(m => !Thresholds.ContainsKey(m)) is { } missing)
             return $"falta el umbral de '{missing}'.";
 
+        if (Bmc?.FindProblem() is { } bmcProblem)
+            return bmcProblem;
         if (ExpectedLinkMbps.Any(e => e.Value <= 0))
             return "las velocidades de expectedLinkMbps deben ser mayores que 0.";
 
