@@ -8,6 +8,7 @@ public static class PluginNames
     public const string Battery = "battery";
     public const string Gpu = "gpu";
     public const string Disks = "disks";
+    public const string Raid = "raid";
     public const string Sensors = "sensors";
     public const string Throttling = "throttling";
     public const string Edac = "edac";
@@ -108,10 +109,16 @@ public sealed class CollectorCycle(
             return (report.Time, false);
 
         // Windows solo consulta los discos cuando hay un informe nuevo, para reducir el riesgo de despertarlos.
-        var windows = (await _plugins.ReadAsync<List<WindowsDiskInput>>(PluginNames.Disks, cancellationToken))?.Value;
-        _diskReadings = _disks.Evaluate(report.Results, windows, report.Time);
-        // Si falla la consulta a Windows, se repite en el siguiente ciclo.
-        _diskReportTime = windows is null ? null : report.Time;
+        var windowsTask = _plugins.ReadAsync<List<WindowsDiskInput>>(PluginNames.Disks, cancellationToken);
+        var raidTask = _plugins.ReadAsync<List<RaidVolumeInput>>(PluginNames.Raid, cancellationToken);
+        await Task.WhenAll(windowsTask, raidTask);
+        var windows = (await windowsTask)?.Value;
+        var volumes = (await raidTask)?.Value;
+        _diskReadings = RaidEvaluator.Evaluate(
+            volumes, _disks.Evaluate(report.Results, windows, report.Time), report.Time, collectorVersion,
+            rules.RaidSource);
+        // Si falla alguna de las dos consultas, se repite en el siguiente ciclo.
+        _diskReportTime = windows is null || volumes is null ? null : report.Time;
 
         var ticks = report.Time.UtcTicks;
         // Una fecha guardada posterior a la actual viene de un reloj adelantado: no debe bloquear los informes nuevos.

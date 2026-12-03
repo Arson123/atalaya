@@ -42,4 +42,30 @@ public static class Wmi
             return null;
         }
     }
+
+    /// <summary>Objetos asociados a otro mediante una clase de asociación. Null si falla la consulta.</summary>
+    public static IReadOnlyList<T>? Related<T>(
+        ManagementBaseObject source, string relatedClass, string relationshipClass, Func<ManagementBaseObject, T> map)
+    {
+        if (source is not ManagementObject item)
+            return null;
+
+        var options = new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(10), ReturnImmediately = true };
+        try
+        {
+            using var results = item.GetRelated(relatedClass, relationshipClass, null, null, null, null, false, options);
+            var items = new List<T>();
+            foreach (var result in results)
+            {
+                using (result)
+                    items.Add(map(result));
+            }
+
+            return items;
+        }
+        catch (Exception e) when (e is ManagementException or COMException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 }

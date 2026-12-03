@@ -32,22 +32,114 @@ public static partial class LinuxComponents
             if (!Directory.Exists(Path.Combine(folder, "device")) || KernelFile.ReadText(Path.Combine(folder, "hidden")) == "1")
                 continue;
 
-            var udev = KernelFile.ReadText(Path.Combine(folder, "dev")) is { } dev
-                ? ReadUdev(Path.Combine(runRoot, "udev", "data", $"b{dev}"))
-                : null;
-            var model = udev?.GetValueOrDefault("ID_MODEL_ENC") is { } encoded ? Decode(encoded).Trim()
-                : udev?.GetValueOrDefault("ID_MODEL")?.Replace('_', ' ').Trim();
-            var serial = udev?.GetValueOrDefault("ID_SERIAL_SHORT")?.Trim();
-            bool? external = udev?.GetValueOrDefault("ID_BUS") == "usb"
-                || KernelFile.ReadText(Path.Combine(folder, "removable")) == "1"
-                    ? true
-                    : udev is null ? null : false;
-            disks.Add(new(
-                string.IsNullOrEmpty(model) || string.IsNullOrEmpty(serial) ? null : $"{model}:{serial}",
-                string.IsNullOrEmpty(model) ? null : model, null, external));
+            disks.Add(ReadDisk(folder, runRoot));
         }
 
         return disks;
+    }
+
+    private static WindowsDiskInput ReadDisk(string folder, string runRoot)
+    {
+        var udev = ReadBlockUdev(folder, runRoot);
+        var model = udev?.GetValueOrDefault("ID_MODEL_ENC") is { } encoded ? Decode(encoded).Trim()
+            : udev?.GetValueOrDefault("ID_MODEL")?.Replace('_', ' ').Trim();
+        var serial = udev?.GetValueOrDefault("ID_SERIAL_SHORT")?.Trim();
+        bool? external = udev?.GetValueOrDefault("ID_BUS") == "usb"
+            || KernelFile.ReadText(Path.Combine(folder, "removable")) == "1"
+                ? true
+                : udev is null ? null : false;
+        return new(
+            string.IsNullOrEmpty(model) || string.IsNullOrEmpty(serial) ? null : $"{model}:{serial}",
+            string.IsNullOrEmpty(model) ? null : model, null, external);
+    }
+
+    private static Dictionary<string, string>? ReadBlockUdev(string folder, string runRoot) =>
+        KernelFile.ReadText(Path.Combine(folder, "dev")) is { } dev
+            ? ReadUdev(Path.Combine(runRoot, "udev", "data", $"b{dev}"))
+            : null;
+
+    /// <summary>
+    /// Devuelve los RAID por software (md), con el mismo ID de disco que smartctl. Null si no se puede leer la lista;
+    /// vacía si no hay ninguno. Solo lee /sys y /run, que no acceden a los discos.
+    /// </summary>
+    public static IReadOnlyList<RaidVolumeInput>? ReadRaid(string sysRoot = "/sys", string runRoot = "/run")
+    {
+        var block = Path.Combine(sysRoot, "block");
+        string[] devices;
+        try
+        {
+            devices = [.. Directory.GetFileSystemEntries(block).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
+        }
+        catch (Exception e) when (KernelFile.IsReadFailure(e))
+        {
+            return null;
+        }
+
+        var volumes = new List<RaidVolumeInput>();
+        foreach (var name in devices)
+        {
+            var md = Path.Combine(block, name, "md");
+            var arrayState = KernelFile.ReadText(Path.Combine(md, "array_state"));
+            // «clear»: el dispositivo md existe, pero no tiene ningún volumen configurado.
+            if (!Directory.Exists(md) || arrayState == "clear")
+                continue;
+
+            var level = KernelFile.ReadText(Path.Combine(md, "level")) ?? "";
+            var raidDisks = KernelFile.ReadNumber(Path.Combine(md, "raid_disks")).Value;
+            var degraded = KernelFile.ReadNumber(Path.Combine(md, "degraded")).Value;
+            var state = arrayState switch
+            {
+                "inactive" or "broken" => RaidState.Failed,
+                "readonly" or "read-auto" or "clean" or "active" or "write-pending" or "active-idle"
+                    => degraded is null ? RaidState.Unknown : degraded > 0 ? RaidState.Degraded : RaidState.Ok,
+                _ => RaidState.Unknown,
+            };
+            var redundancy = level switch
+            {
+                "raid1" => raidDisks is { } disks and > 0 ? (int?)(disks - 1) : null,
+                "raid4" or "raid5" => 1,
+                "raid6" => 2,
+                // Depende de qué discos fallen: se usa el caso más desfavorable.
+                "raid10" => 1,
+                "raid0" or "linear" => 0,
+                _ => null,
+            };
+            volumes.Add(new(
+                ReadBlockUdev(Path.Combine(block, name), runRoot)?.GetValueOrDefault("MD_UUID"),
+                name, level, redundancy, degraded is null ? null : (int)degraded, state,
+                ReadRaidMembers(md, block, devices, runRoot)));
+        }
+
+        return volumes;
+    }
+
+    private static List<RaidMemberInput>? ReadRaidMembers(string md, string block, string[] devices, string runRoot)
+    {
+        string[] members;
+        try
+        {
+            members = [.. Directory.GetDirectories(md, "dev-*").Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
+        }
+        catch (Exception e) when (KernelFile.IsReadFailure(e))
+        {
+            return null;
+        }
+
+        return
+        [
+            .. members.Select(member =>
+            {
+                var states = (KernelFile.ReadText(Path.Combine(md, member, "state")) ?? "").Split(',');
+                var device = member["dev-".Length..];
+                // Una partición está dentro de la carpeta de su disco: /sys/block/sda/sda1.
+                var disk = Directory.Exists(Path.Combine(block, device, "device"))
+                    ? device
+                    : devices.FirstOrDefault(d => Directory.Exists(Path.Combine(block, d, device)));
+                return new RaidMemberInput(
+                    disk is null ? null : ReadDisk(Path.Combine(block, disk), runRoot).Id,
+                    states.Contains("in_sync") && !states.Contains("faulty"));
+            }),
+        ];
     }
 
     private static Dictionary<string, string>? ReadUdev(string path) =>

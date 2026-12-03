@@ -88,6 +88,23 @@ Hay dos excepciones. Ambas son visibles y bajan la cobertura:
 
 Los errores de lectura, la falta de permisos, los tiempos agotados y la falta de `smartctl` **sí pueden cambiar el estado**. Ni un componente ni el equipo salen en OK sin datos válidos. Estas excepciones no se aplican a las máquinas virtuales.
 
+### RAID y redundancia
+
+Atalaya lee los RAID por software de Linux (`mdadm`, en `/sys/block/md*/md`) y los espacios de almacenamiento de Windows (`MSFT_VirtualDisk` y `MSFT_VirtualDiskToPhysicalDisk`). Cada volumen aparece en Discos como `raid.volume`, con los discos que puede perder sin perder datos.
+
+| Situación | Volumen |
+|---|---|
+| Inactivo o roto | **Critical** |
+| Discos en Critical, y entre ellos y los que no se pueden leer superan los que el volumen puede perder | **Critical** |
+| Le falta algún disco, tiene discos en Critical sin superar ese límite o alguno está en Warning | **Warning** |
+| No se puede leer su estado o el de algún disco | **Unknown** |
+
+Un disco en Critical **sigue mostrando Critical y su aviso se envía igual**. Pero si todos sus volúmenes siguen protegidos, cuenta como Warning en el resumen de Discos y del equipo, al estilo de HealthRollup de Redfish (RG-04). Por ejemplo, en un RAID 1 sano, un disco en Critical deja el equipo en Warning.
+
+- **Redundancia:** RAID 1, el número de discos menos 1; RAID 4 y 5, 1; RAID 6, 2; RAID 10, 1, el caso más desfavorable. En Windows, la que indica el espacio (`PhysicalDiskRedundancy`), solo si está sano: Windows no dice cuántos discos faltan.
+- **No se leen** el RAID por hardware ni los espejos de discos dinámicos de Windows.
+- **Pruebas:** solo con datos simulados. Falta probarlo con un RAID real.
+
 ### Discos en reposo
 
 Atalaya evita despertar los discos en reposo, aunque falta comprobarlo con un HDD. Conserva su última lectura hasta 24 horas, con la fecha original, y solo la usa si puede identificar el disco con seguridad. Si no hay una lectura reciente, el disco sale en Unknown hasta que se active.

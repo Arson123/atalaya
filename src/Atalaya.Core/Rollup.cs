@@ -6,7 +6,9 @@ public static class Rollup
 {
     public static HealthSummary Component(IReadOnlyCollection<Indicator> indicators)
     {
-        var relevant = indicators.Where(i => !i.IsKnownLimitation).Select(i => i.Status).ToList();
+        var relevant = indicators.Where(i => !i.IsKnownLimitation)
+            .Select(i => i.IsProtectedByRedundancy && i.Status == HealthStatus.Critical ? HealthStatus.Warning : i.Status)
+            .ToList();
 
         return new HealthSummary(
             Worst(relevant),

@@ -56,6 +56,92 @@ public sealed class LinuxComponentTests : IDisposable
             disks);
     }
 
+    // Un RAID por software de Linux, como lo publica el kernel en /sys/block/md*/md.
+    private void Raid(string md, string dev, string level, string state, string raidDisks, string degraded, params (string Member, string State)[] members)
+    {
+        Write($"sys/block/{md}/dev", dev);
+        Write($"sys/block/{md}/md/level", level);
+        Write($"sys/block/{md}/md/array_state", state);
+        Write($"sys/block/{md}/md/raid_disks", raidDisks);
+        Write($"sys/block/{md}/md/degraded", degraded);
+        foreach (var (member, memberState) in members)
+            Write($"sys/block/{md}/md/dev-{member}/state", memberState);
+    }
+
+    private void Partition(string disk, string partition) =>
+        Directory.CreateDirectory(Path.Combine(Sys, "block", disk, partition));
+
+    [Fact]
+    public void Raid_UsesTheDiskIds_AndSeparatesSpares()
+    {
+        Disk("sda", "8:0", "E:ID_MODEL=DISCO\nE:ID_SERIAL_SHORT=A");
+        Disk("sdb", "8:16", "E:ID_MODEL=DISCO\nE:ID_SERIAL_SHORT=B");
+        Disk("sdc", "8:32", "E:ID_MODEL=DISCO\nE:ID_SERIAL_SHORT=C");
+        Partition("sda", "sda1");
+        Partition("sdb", "sdb1");
+        Raid("md0", "9:0", "raid1", "clean", "2", "0", ("sda1", "in_sync"), ("sdb1", "in_sync,writemostly"), ("sdc", "spare"));
+        Write("run/udev/data/b9:0", "E:MD_UUID=1111:2222");
+
+        Assert.Equal(
+            new RaidVolumeInput("1111:2222", "md0", "raid1", 1, 0, RaidState.Ok,
+                [new("DISCO:A", true), new("DISCO:B", true), new("DISCO:C", false)]),
+            Assert.Single(LinuxComponents.ReadRaid(Sys, Run)!),
+            new RaidComparer());
+    }
+
+    [Theory]
+    [InlineData("raid1", "3", "0", "clean", 2, RaidState.Ok)]
+    [InlineData("raid5", "4", "1", "active", 1, RaidState.Degraded)]
+    [InlineData("raid6", "4", "0", "active-idle", 2, RaidState.Ok)]
+    [InlineData("raid10", "4", "0", "read-auto", 1, RaidState.Ok)]
+    [InlineData("raid0", "2", "0", "clean", 0, RaidState.Ok)]
+    [InlineData("linear", "2", "0", "clean", 0, RaidState.Ok)]
+    [InlineData("multipath", "2", "0", "clean", null, RaidState.Ok)]
+    [InlineData("raid1", "2", "0", "inactive", 1, RaidState.Failed)]
+    [InlineData("raid1", "2", "0", "broken", 1, RaidState.Failed)]
+    [InlineData("raid1", "2", "0", "desconocido", 1, RaidState.Unknown)]
+    [InlineData("raid1", "?", "?", "clean", null, RaidState.Unknown)]
+    public void Raid_LevelAndState(
+        string level, string raidDisks, string degraded, string state, int? redundancy, RaidState expected)
+    {
+        Raid("md0", "9:0", level, state, raidDisks, degraded);
+
+        var volume = Assert.Single(LinuxComponents.ReadRaid(Sys, Run)!);
+
+        Assert.Equal((redundancy, expected), (volume.Redundancy, volume.State));
+        Assert.Null(volume.Id);
+    }
+
+    [Fact]
+    public void Raid_FaultyAndUnknownMembers()
+    {
+        Disk("sda", "8:0", "E:ID_MODEL=DISCO\nE:ID_SERIAL_SHORT=A");
+        Raid("md0", "9:0", "raid1", "clean", "2", "1", ("sda", "faulty"), ("sdz1", "in_sync"));
+
+        Assert.Equal(
+            [new RaidMemberInput("DISCO:A", false), new RaidMemberInput(null, true)],
+            Assert.Single(LinuxComponents.ReadRaid(Sys, Run)!).Members!);
+    }
+
+    [Fact]
+    public void Raid_WithoutArrays_IsEmpty_AndAMissingFolderIsFailure()
+    {
+        Assert.Null(LinuxComponents.ReadRaid(Sys, Run));
+
+        Disk("sda", "8:0", null);
+        // Un md sin configurar («clear») no es un volumen.
+        Raid("md127", "9:127", "", "clear", "0", "0");
+        Assert.Empty(LinuxComponents.ReadRaid(Sys, Run)!);
+    }
+
+    private sealed class RaidComparer : IEqualityComparer<RaidVolumeInput>
+    {
+        public bool Equals(RaidVolumeInput? x, RaidVolumeInput? y) =>
+            x! with { Members = null } == y! with { Members = null } && x.Members!.SequenceEqual(y.Members!);
+
+        public int GetHashCode(RaidVolumeInput obj) => 0;
+    }
+
     [Fact]
     public void Disks_MissingFolder_IsFailure()
     {

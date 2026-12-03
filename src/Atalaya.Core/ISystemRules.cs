@@ -18,6 +18,9 @@ public interface ISystemRules
     /// <summary>Fuente que se muestra en la red.</summary>
     string NetworkSource { get; }
 
+    /// <summary>Fuente que se muestra en los volúmenes RAID.</summary>
+    string RaidSource { get; }
+
     /// <summary>
     /// Inicia todos sus lectores a la vez y, cuando terminan, devuelve la función que aplica las reglas. Solo esa
     /// función puede usar el historial, porque los lectores se ejecutan a la vez que los comunes.

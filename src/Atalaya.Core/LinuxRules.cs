@@ -17,6 +17,8 @@ public sealed class LinuxRules(AtalayaConfig config, HistoryStore history, strin
 
     public string NetworkSource => "/sys/class/net";
 
+    public string RaidSource => "md";
+
     public async Task<Func<DateTimeOffset, SystemReadings>> ReadAsync(
         PluginReader plugins, CancellationToken cancellationToken)
     {

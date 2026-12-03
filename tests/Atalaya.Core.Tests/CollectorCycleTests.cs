@@ -29,6 +29,7 @@ public sealed class CollectorCycleTests : IDisposable
             [PluginNames.Gpu] = () => Output(new GpuPluginResult([], 0)),
             [PluginNames.Disks] = () => Output(
                 new List<WindowsDiskInput> { new("MODELO:A", "MODELO", 0, false) }),
+            [PluginNames.Raid] = () => Output(new List<RaidVolumeInput>()),
         };
         (_history, _cycle) = Create();
     }
@@ -176,6 +177,26 @@ public sealed class CollectorCycleTests : IDisposable
 
         File.Delete(SmartPath);
         Assert.Equal(HealthStatus.Unknown, Component(await Run(120), "disk").Status);
+    }
+
+    [Fact]
+    public async Task RG04_CriticalDiskInAProtectedVolume_IsWarningInTheSummary_ButStillAlerts()
+    {
+        _plugins[PluginNames.Raid] = () => Output(new List<RaidVolumeInput>
+        {
+            new("VOL-1", "md0", "raid1", 1, 0, RaidState.Ok, [new("MODELO:A", true)]),
+        });
+        await RunTwoHealthyReports();
+        WriteSmart(60, pending: 1);
+
+        var snapshot = await Run(60);
+
+        var disk = Component(snapshot, "disk");
+        Assert.Equal(HealthStatus.Warning, disk.Status);
+        Assert.Equal(HealthStatus.Warning, snapshot.Status);
+        Assert.Contains(disk.Readings, r => r.Metric == "ata.197.growth" && r.Status == HealthStatus.Critical);
+        Assert.Contains(disk.Readings, r => r.Metric == "raid.volume" && r.Status == HealthStatus.Warning);
+        Assert.Contains(snapshot.Alerts, a => a.Metric == "ata.197.growth" && a.Severity == HealthStatus.Critical);
     }
 
     [Fact]

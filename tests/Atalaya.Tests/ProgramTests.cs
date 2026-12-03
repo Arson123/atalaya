@@ -23,6 +23,7 @@ public class ProgramTests
         Assert.True(await IsValid<List<BatteryInput>>(PluginNames.Battery), PluginNames.Battery);
         Assert.True(await IsValid<GpuPluginResult>(PluginNames.Gpu), PluginNames.Gpu);
         Assert.True(await IsValid<List<WindowsDiskInput>>(PluginNames.Disks), PluginNames.Disks);
+        Assert.True(await IsValid<List<RaidVolumeInput>>(PluginNames.Raid), PluginNames.Raid);
     }
 
     [Fact]

@@ -10,6 +10,8 @@ public sealed class WindowsRules(AtalayaConfig config, HistoryStore history, str
 
     public string NetworkSource => "NetAdapter";
 
+    public string RaidSource => "espacios de almacenamiento";
+
     internal static readonly string[] RequiredMetrics =
         [.. CpuEvaluator.RequiredMetrics, .. MemoryEvaluator.RequiredMetrics];
 

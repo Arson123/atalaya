@@ -35,7 +35,11 @@ public sealed record Reading
     public Threshold? ConfiguredThreshold { get; private init; }
 
     /// <summary>Es null en los datos informativos, que no cambian el estado ni la cobertura.</summary>
-    public Indicator? Indicator { get; }
+    public Indicator? Indicator { get; private init; }
+
+    /// <summary>Conserva el estado y el motivo; solo cambia cómo cuenta en el resumen (RG-04).</summary>
+    internal Reading ProtectedByRedundancy() =>
+        this with { Indicator = Indicator! with { IsProtectedByRedundancy = true } };
 
     /// <summary>Motivo del estado; es null si el estado es OK o el dato es informativo.</summary>
     public string? Explanation { get; private init; }

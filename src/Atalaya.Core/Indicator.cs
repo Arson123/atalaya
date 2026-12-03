@@ -31,6 +31,9 @@ public sealed record Indicator
 
     public UnknownReason? Reason { get; }
 
+    /// <summary>RG-04: un disco en Critical de un volumen que sigue protegido cuenta como Warning en el resumen.</summary>
+    public bool IsProtectedByRedundancy { get; init; }
+
     // Excepciones aprobadas a RG-03: bajan la cobertura, pero no cambian el estado.
     internal bool IsKnownLimitation => Reason is UnknownReason.NotSupported or UnknownReason.NoReader;
 }

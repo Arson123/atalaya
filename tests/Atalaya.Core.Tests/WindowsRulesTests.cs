@@ -62,6 +62,7 @@ public sealed class WindowsRulesTests : IDisposable
 
     private static Dictionary<string, string> Healthy() => new()
     {
+        [PluginNames.Raid] = PluginOutput.ToJson(new List<RaidVolumeInput>()),
         [PluginNames.Machine] = PluginOutput.ToJson<bool?>(false),
         [PluginNames.Memory] = PluginOutput.ToJson(new MemoryInput(
             [new("DIMM_A", 16), new("DIMM_B", 16)], null, true,
@@ -81,6 +82,7 @@ public sealed class WindowsRulesTests : IDisposable
 
     private static Dictionary<string, string> WithProblems() => new()
     {
+        [PluginNames.Raid] = PluginOutput.ToJson(new List<RaidVolumeInput>()),
         [PluginNames.Machine] = PluginOutput.ToJson<bool?>(true),
         [PluginNames.Memory] = PluginOutput.ToJson(new MemoryInput(
             [new("DIMM_A", 16)], null, null,

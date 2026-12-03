@@ -24,6 +24,7 @@ internal static class Plugins
             PluginNames.Battery => PluginOutput.ToJson(WindowsBattery.Read()),
             PluginNames.Gpu => PluginOutput.ToJson(ReadGpu()),
             PluginNames.Disks => PluginOutput.ToJson(WindowsDisk.Read()),
+            PluginNames.Raid => PluginOutput.ToJson(WindowsRaid.Read()),
             _ => null,
         };
         if (json is null)
