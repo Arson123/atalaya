@@ -65,7 +65,7 @@ public sealed class WindowsRulesTests : IDisposable
         [PluginNames.Machine] = PluginOutput.ToJson<bool?>(false),
         [PluginNames.Memory] = PluginOutput.ToJson(new MemoryInput(
             [new("DIMM_A", 16), new("DIMM_B", 16)], null, true,
-            [new(Now.AddDays(-1), MemoryTestOutcome.Passed)], [], [new(Now.AddDays(-2), 17)])),
+            [new(Now.AddDays(-1), MemoryTestOutcome.Passed)], [], [new(Now.AddDays(-2), 17)], [])),
         [PluginNames.Network] = PluginOutput.ToJson(new List<NetworkAdapterInput>
         {
             new("RED-PRUEBA", true, true, 1000, true, 1, 2, 3, 4, 5),
@@ -90,7 +90,9 @@ public sealed class WindowsRulesTests : IDisposable
                 {
                     new(Now.AddMinutes(-i), 19), new(Now.AddMinutes(-i), 47),
                 }),
-            ])),
+            ],
+            // Tres episodios del evento 37 en 1 hora, de 16 eventos cada uno.
+            [.. Enumerable.Range(0, 3).SelectMany(e => Enumerable.Range(0, 16).Select(i => Now.AddMinutes(-10 * e).AddMilliseconds(i)))])),
         [PluginNames.Network] = PluginOutput.ToJson(new List<NetworkAdapterInput>
         {
             new("RED-PRUEBA", true, true, 100, true, 1, 2, 3, 4, 6),

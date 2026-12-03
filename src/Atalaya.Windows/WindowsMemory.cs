@@ -34,7 +34,9 @@ public static class WindowsMemory
             tests?.Select(e => new MemoryTest(
                 e.Time, MemoryTest.OutcomeFor(e.Id) ?? MemoryTestOutcome.Inconclusive)).ToList(),
             crashes?.Select(e => e.Time).ToList(),
-            ReadWheaEvents());
+            ReadWheaEvents(),
+            // «El firmware del sistema limita la velocidad del procesador» (KB 4043839).
+            WindowsEventLog.Read("Microsoft-Windows-Kernel-Processor-Power", [37])?.Select(e => e.Time).ToList());
     }
 
     public static IReadOnlyList<WheaEvent>? ReadWheaEvents() =>

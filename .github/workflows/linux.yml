@@ -2,7 +2,7 @@ name: Linux
 
 on:
   push:
-    branches: [etapa-2-linux]
+    branches: [etapa-2-linux, etapa-4-5]
 
 permissions:
   contents: read

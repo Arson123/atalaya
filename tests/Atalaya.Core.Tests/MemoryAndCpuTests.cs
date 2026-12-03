@@ -29,7 +29,18 @@ public class MemoryAndCpuTests
         MemoryEvaluator.Evaluate(input, Now, "0.1.0", Config).ToDictionary(r => r.Metric);
 
     private static Dictionary<string, Reading> Cpu(IReadOnlyList<WheaEvent>? events) =>
-        CpuEvaluator.Evaluate(events, Now, "0.1.0", Config).ToDictionary(r => r.Metric);
+        CpuEvaluator.Evaluate(events, [], Now, "0.1.0", Config).ToDictionary(r => r.Metric);
+
+    private const string FirmwareLimitMetric = "cpu.firmware_limit.count_1h";
+
+    private static Reading FirmwareLimit(IReadOnlyList<DateTimeOffset>? limits, AtalayaConfig? config = null) =>
+        CpuEvaluator.Evaluate([], limits, Now, "0.1.0", config ?? Config).Single(r => r.Metric == FirmwareLimitMetric);
+
+    // Windows escribe un evento 37 por cada procesador lógico: 16 a la vez en un procesador de 16 hilos.
+    private static DateTimeOffset[] Episodes(params double[] minutesAgo) =>
+    [
+        .. minutesAgo.SelectMany(m => Enumerable.Range(0, 16).Select(i => Now.AddMinutes(-m).AddMilliseconds(i * 10))),
+    ];
 
     private static HealthStatus Status(Dictionary<string, Reading> readings) =>
         Rollup.Component([.. readings.Values.Select(r => r.Indicator).OfType<Indicator>()]).Status;
@@ -163,6 +174,56 @@ public class MemoryAndCpuTests
         Assert.Equal(HealthStatus.Ok, Cpu(Burst(47, 5, 1))["whea.19.count_1h"].Indicator!.Status);
 
         Assert.DoesNotContain("whea.18.count", Memory(Healthy with { WheaEvents = [fatal] }).Keys);
+    }
+
+    [Fact]
+    public void FirmwareLimit_CountsEpisodesInOneHour()
+    {
+        Assert.Equal(HealthStatus.Ok, FirmwareLimit([]).Indicator!.Status);
+
+        var two = FirmwareLimit(Episodes(50, 30));
+        Assert.Equal((2m, HealthStatus.Ok), (two.Value, two.Indicator!.Status));
+
+        var three = FirmwareLimit(Episodes(50, 30, 10));
+        Assert.Equal((3m, HealthStatus.Warning), (three.Value, three.Indicator!.Status));
+        Assert.Contains("calor, energía o configuración", three.Explanation);
+
+        Assert.Equal(HealthStatus.Ok, FirmwareLimit(Episodes(150, 80, 10)).Indicator!.Status);
+        // Como los WHEA 19, el aviso se mantiene durante alertWindowDays.
+        Assert.Equal(HealthStatus.Warning, FirmwareLimit(Episodes(29 * 24 * 60, 29 * 24 * 60 - 5, 29 * 24 * 60 - 10)).Indicator!.Status);
+        Assert.Equal(HealthStatus.Ok, FirmwareLimit(Episodes(31 * 24 * 60, 31 * 24 * 60 - 5, 31 * 24 * 60 - 10)).Indicator!.Status);
+    }
+
+    [Fact]
+    public void FirmwareLimit_EventsLessThanAMinuteApartAreOneEpisode()
+    {
+        DateTimeOffset[] chained = [.. Enumerable.Range(0, 5).Select(i => Now.AddMinutes(-30).AddSeconds(i * 59))];
+
+        Assert.Equal(1m, FirmwareLimit(chained).Value);
+        Assert.Equal(2m, FirmwareLimit([Now.AddMinutes(-30), Now.AddMinutes(-29)]).Value);
+    }
+
+    [Fact]
+    public void FirmwareLimit_UnreadableLog_IsUnknownWithoutHidingWhea()
+    {
+        AssertUnknown(UnknownReason.ReadFailed, FirmwareLimit(null));
+
+        var readings = CpuEvaluator.Evaluate(Burst(18, 1, 1), null, Now, "0.1.0", Config).ToDictionary(r => r.Metric);
+        Assert.Equal(HealthStatus.Critical, readings["whea.18.count"].Indicator!.Status);
+        // Sin eventos no se puede afirmar que la CPU no se frenó por su cuenta.
+        AssertUnknown(UnknownReason.NoReader, readings["cpu.throttling"]);
+    }
+
+    [Fact]
+    public void FirmwareLimit_ConfigWithoutItsThreshold_UsesTheDefault()
+    {
+        var old = Config with
+        {
+            Thresholds = Config.Thresholds.Where(t => t.Key != FirmwareLimitMetric).ToDictionary(),
+        };
+
+        Assert.Equal(HealthStatus.Warning, FirmwareLimit(Episodes(50, 30, 10), old).Indicator!.Status);
+        Assert.Equal(HealthStatus.Ok, FirmwareLimit(Episodes(50, 30), old).Indicator!.Status);
     }
 
     [Fact]

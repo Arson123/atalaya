@@ -30,7 +30,8 @@ public sealed record MemoryInput(
     bool? HasEcc,
     IReadOnlyList<MemoryTest>? Tests,
     IReadOnlyList<DateTimeOffset>? Crashes,
-    IReadOnlyList<WheaEvent>? WheaEvents);
+    IReadOnlyList<WheaEvent>? WheaEvents,
+    IReadOnlyList<DateTimeOffset>? FirmwareLimits = null);
 
 /// <summary>Reglas de RAM para las fuentes de Windows.</summary>
 public sealed class MemoryEvaluator

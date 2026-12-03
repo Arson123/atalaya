@@ -21,6 +21,7 @@
     "nvme.percentage_used": { "operator": ">=", "warning": 90 },
     "nvme.media_errors.growth": { "operator": ">", "critical": 0 },
     "whea.18.count": { "operator": ">", "critical": 0 },
+    "cpu.firmware_limit.count_1h": { "operator": ">=", "warning": 3 },
     "whea.19.count_1h": { "operator": ">=", "warning": 5 },
     "whea.47.count_1h": { "operator": ">=", "warning": 5 },
     "memory.crashes": { "operator": ">=", "warning": 2 },

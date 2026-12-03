@@ -57,7 +57,7 @@ Esto es lo que incluye la primera versión para Windows:
 | Componente | Datos principales |
 |---|---|
 | Discos ATA y NVMe | Errores, desgaste, reserva, temperatura y resultados de autotests |
-| CPU | Errores de hardware registrados por Windows (WHEA) |
+| CPU | Errores de hardware registrados por Windows (WHEA) y límites de velocidad impuestos por el firmware (evento 37) |
 | RAM | Módulos, ECC si está disponible, pantallazos azules y resultados del diagnóstico de memoria de Windows |
 | GPU NVIDIA | Temperatura, potencia, errores ECC, reasignaciones de memoria (incluidas las pendientes y fallidas) y motivos de reducción de velocidad |
 | Batería | Capacidad actual frente a la de diseño y ciclos |
@@ -491,7 +491,7 @@ Atalaya puede reducir las sorpresas, pero **no puede predecir todas las fallas**
 
 Además, en esta versión para Windows:
 
-- No se muestra la temperatura de la CPU ni se avisa si reduce su velocidad por calor (*throttling*).
+- No se muestra la temperatura de la CPU. Solo se avisa de los límites de velocidad que el firmware comunica a Windows (evento 37 de `Kernel-Processor-Power`, [KB 4043839](https://support.microsoft.com/help/4043839)): **Warning** con 3 episodios o más en 1 hora (`cpu.firmware_limit.count_1h`), durante `alertWindowDays` días. Los eventos que llegan con menos de 60 s de diferencia, uno por procesador lógico, cuentan como un episodio. El evento no indica si fue por calor, energía o configuración, como un plan de energía que no use el 100 % del procesador. Si el procesador se frena por su cuenta, por ejemplo al llegar a su temperatura máxima, Windows puede no registrarlo, así que el *throttling* sigue como «sin lector». Las configuraciones anteriores sin este límite usan 3.
 - No se leen los ventiladores, los voltajes ni las temperaturas de la placa.
 - Solo hay lector para las GPU NVIDIA.
 - Los errores WHEA 18 y 19 aparecen en la CPU porque el procesador los informa, aunque la causa pueda ser otro componente.

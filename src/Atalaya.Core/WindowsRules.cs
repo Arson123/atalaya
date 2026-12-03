@@ -24,7 +24,7 @@ public sealed class WindowsRules(AtalayaConfig config, HistoryStore history, str
             return new(
                 [
                     .. MemoryEvaluator.Evaluate(memory, now, collectorVersion, config),
-                    .. CpuEvaluator.Evaluate(memory.WheaEvents, now, collectorVersion, config),
+                    .. CpuEvaluator.Evaluate(memory.WheaEvents, memory.FirmwareLimits, now, collectorVersion, config),
                 ],
                 SensorEvaluator.Evaluate(now, collectorVersion));
         };

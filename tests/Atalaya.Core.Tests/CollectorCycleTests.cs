@@ -13,7 +13,7 @@ public sealed class CollectorCycleTests : IDisposable
     private readonly Dictionary<string, Func<Task<string?>>> _plugins;
     private readonly List<string> _calls = [];
     private MemoryInput _memory = new(
-        [new("DIMM_A", 16)], null, false, [new(Now.AddDays(-1), MemoryTestOutcome.Passed)], [], []);
+        [new("DIMM_A", 16)], null, false, [new(Now.AddDays(-1), MemoryTestOutcome.Passed)], [], [], []);
     private HistoryStore _history;
     private CollectorCycle _cycle;
 

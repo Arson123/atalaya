@@ -217,6 +217,7 @@ public sealed class LinuxRulesTests : IDisposable
             var thresholds = root["thresholds"]!.AsObject();
             foreach (var metric in WindowsRules.RequiredMetrics.Concat(LinuxRules.RequiredMetrics))
                 thresholds.Remove(metric);
+            thresholds.Remove(CpuEvaluator.FirmwareLimitMetric);
             // Los límites de temperatura de cada CPU solo existen en Linux.
             var models = root["modelThresholds"]!.AsObject();
             foreach (var (model, overrides) in models.ToList())
