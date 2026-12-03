@@ -19,8 +19,18 @@ return args switch
     ["--accept-memory"] => AsServiceUser(AdminCommands.AcceptMemory),
     ["--missing-disks"] => AsServiceUser(AdminCommands.ShowMissingDisks),
     ["--forget-disk", var id] => AsServiceUser(() => AdminCommands.ForgetDisk(id)),
+    ["--set-bmc-credential"] => AsRoot(BmcCommands.SetCredential),
+    ["--forget-bmc-credential"] => AsRoot(BmcCommands.ForgetCredential),
     _ => ShowUsage(),
 };
+
+int AsRoot(Func<int> command)
+{
+    if (Environment.UserName == "root")
+        return command();
+    Console.Error.WriteLine("Este comando necesita permisos de administrador: usa sudo.");
+    return 1;
+}
 
 // Los comandos que cambian el historial se ejecutan con la cuenta del servicio, para no cambiar sus permisos.
 int AsServiceUser(Func<int> command)
@@ -54,6 +64,8 @@ static int ShowUsage()
           atalaya --accept-memory                         Acepta los módulos de RAM actuales como referencia.
           atalaya --missing-disks                         Muestra los discos conocidos que ya no están.
           atalaya --forget-disk <ID>                      Deja de esperar un disco que se retiró.
+          atalaya --set-bmc-credential                    Guarda cifrados el usuario y la contraseña del BMC.
+          atalaya --forget-bmc-credential                 Borra la credencial del BMC.
         """);
     return 2;
 }

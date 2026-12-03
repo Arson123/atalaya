@@ -10,6 +10,8 @@ return args switch
     ["--missing-disks"] => AdminCommands.ShowMissingDisks(),
     ["--forget-disk", var id] => AdminCommands.ForgetDisk(id),
     ["--usage"] => AdminCommands.ShowUsage(),
+    ["--set-bmc-credential"] => AdminCommands.SetBmcCredential(),
+    ["--forget-bmc-credential"] => AdminCommands.ForgetBmcCredential(),
     _ => ShowUsage(),
 };
 
@@ -33,6 +35,8 @@ static int ShowUsage()
           --missing-disks      Muestra los discos conocidos que ya no están.
           --forget-disk <ID>   Deja de esperar un disco que se retiró.
           --usage              Muestra el consumo de esta versión de Atalaya.
+          --set-bmc-credential     Guarda cifrados el usuario y la contraseña del BMC.
+          --forget-bmc-credential  Borra la credencial del BMC.
         """);
     return 2;
 }

@@ -54,6 +54,33 @@ public sealed class BmcCredentialTests : IDisposable
     public void Parse_Invalid_IsNull(byte[] data) => Assert.Null(BmcCredential.Parse(data));
 
     [Fact]
+    public void Prompt_ReadsUserThenHiddenPassword()
+    {
+        var hidden = false;
+        var (credential, problem) = BmcCredentialPrompt.Read(() => " admin ", () =>
+        {
+            hidden = true;
+            return "pá:ss";
+        });
+
+        Assert.True(hidden);
+        Assert.Null(problem);
+        Assert.Equal(new BmcCredential("admin", "pá:ss"), credential);
+    }
+
+    [Fact]
+    public void Prompt_InvalidOrMissingInput_IsAProblemWithoutThePassword()
+    {
+        var (credential, problem) = BmcCredentialPrompt.Read(() => "admin", () => null);
+        Assert.Null(credential);
+        Assert.NotNull(problem);
+
+        (credential, problem) = BmcCredentialPrompt.Read(() => "admin", () => "S3cr3t-" + new string((char)120, 300));
+        Assert.Null(credential);
+        Assert.DoesNotContain("S3cr3t", problem);
+    }
+
+    [Fact]
     public void LinuxSecret_ReadsFromCredentialsDirectory_AndMissingIsNull()
     {
         Assert.Null(LinuxBmcSecret.Load(null));

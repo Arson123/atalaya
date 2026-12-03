@@ -83,6 +83,44 @@ internal static class AdminCommands
         }
     }
 
+    public static int SetBmcCredential()
+    {
+        if (!IsAdministrator())
+            return Fail("Este comando necesita permisos de administrador.");
+
+        var (credential, problem) = BmcCredentialPrompt.ReadFromConsole();
+        if (credential is null)
+            return Fail($"No se guardó la credencial: {problem}.");
+
+        try
+        {
+            WindowsBmcSecret.Save(AtalayaPaths.BmcSecret, credential, WindowsBmcSecret.ServiceAccount);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException
+                                      or System.Security.Principal.IdentityNotMappedException)
+        {
+            // El mensaje de estas excepciones no incluye la credencial.
+            return Fail($"No se guardó la credencial. Comprueba que Atalaya está instalado. Detalle: {e.Message}");
+        }
+
+        Console.WriteLine("Credencial del BMC guardada y cifrada. El servicio del BMC la usará en su próxima lectura.");
+        return 0;
+    }
+
+    public static int ForgetBmcCredential()
+    {
+        if (!IsAdministrator())
+            return Fail("Este comando necesita permisos de administrador.");
+
+        File.Delete(AtalayaPaths.BmcSecret);
+        Console.WriteLine("Credencial del BMC borrada.");
+        return 0;
+    }
+
+    private static bool IsAdministrator() =>
+        new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
+            .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+
     private static int Fail(string message)
     {
         Console.Error.WriteLine(message);

@@ -12,6 +12,9 @@ public static class AtalayaPaths
     /// <summary>Solo el lector SMART escribe aquí; el servicio principal solo lee.</summary>
     public static string SmartReport { get; } = Path.Combine(Root, "smart", "smart.json");
 
+    /// <summary>Solo la pueden leer los administradores y el servicio del BMC.</summary>
+    public static string BmcSecret { get; } = Path.Combine(Root, "secrets", "bmc.bin");
+
     public static string History { get; } = Path.Combine(Root, "data", "history.db");
 
     public static string Logs { get; } = Path.Combine(Root, "data", "logs");

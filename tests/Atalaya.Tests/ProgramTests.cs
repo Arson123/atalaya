@@ -27,6 +27,26 @@ public class ProgramTests
     }
 
     [Fact]
+    public async Task SetBmcCredential_NeverTakesThePasswordAsAnArgument()
+    {
+        var result = await Collector("--set-bmc-credential", "S3cr3t-Atalaya");
+
+        Assert.Equal(2, result?.ExitCode);
+        Assert.DoesNotContain("S3cr3t", result?.Output ?? "");
+    }
+
+    [Fact]
+    public async Task SetBmcCredential_WithoutAdmin_IsRejected()
+    {
+        // Las pruebas se ejecutan sin permisos de administrador.
+        Assert.False(new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
+            .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator));
+
+        Assert.Equal(1, (await Collector("--set-bmc-credential"))?.ExitCode);
+        Assert.Equal(1, (await Collector("--forget-bmc-credential"))?.ExitCode);
+    }
+
+    [Fact]
     public async Task CA11_UnknownCommands_AreRejected()
     {
         string[][] commands =
