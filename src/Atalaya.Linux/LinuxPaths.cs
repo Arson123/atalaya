@@ -14,5 +14,7 @@ public static class LinuxPaths
     public const string BmcUser = "atalaya-bmc";
     public const string BmcReport = "/var/lib/atalaya-bmc/bmc.json";
     public const string Socket = "/run/atalaya/snapshot.sock";
+    // En memoria: no escribe en el disco en cada ciclo.
+    public const string Metrics = "/run/atalaya/atalaya.prom";
     public const string Smartctl = "/usr/sbin/smartctl";
 }

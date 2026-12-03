@@ -23,6 +23,7 @@ public sealed record GpuPluginResult(IReadOnlyList<GpuInput>? Nvidia, int Others
 /// <param name="rules">Lectores y reglas del sistema operativo.</param>
 /// <param name="runPlugin">Ejecuta un lector aislado y devuelve su salida, o null si falla.</param>
 /// <param name="bmcReportPath">Informe del servicio del BMC, si el sistema lo tiene.</param>
+/// <param name="metricsPath">Archivo para Prometheus; solo se escribe si exportMetrics está activo.</param>
 public sealed class CollectorCycle(
     AtalayaConfig config,
     HistoryStore history,
@@ -31,7 +32,8 @@ public sealed class CollectorCycle(
     string collectorVersion,
     ISystemRules rules,
     Func<string, CancellationToken, Task<string?>> runPlugin,
-    string? bmcReportPath = null)
+    string? bmcReportPath = null,
+    string? metricsPath = null)
 {
     private const string LastReportSetting = "smart.last_report";
     private const string DiskReadMetric = "disk.read";
@@ -89,7 +91,9 @@ public sealed class CollectorCycle(
         ProcessAlerts(complete, diskTime, isNewDiskData);
         LogChanges(complete);
         CleanUp(now);
-        return MachineSnapshot.Create(complete, isVirtualMachine, now, collectorVersion, history.ReadAlerts());
+        var snapshot = MachineSnapshot.Create(complete, isVirtualMachine, now, collectorVersion, history.ReadAlerts());
+        WriteMetrics(snapshot);
+        return snapshot;
     }
 
     /// <summary>
@@ -136,6 +140,22 @@ public sealed class CollectorCycle(
         }
 
         return (report.Time, isNew);
+    }
+
+    private void WriteMetrics(MachineSnapshot snapshot)
+    {
+        if (!config.ExportMetrics || metricsPath is null)
+            return;
+
+        try
+        {
+            ReportFile.Write(metricsPath, PrometheusText.Format(snapshot));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // La vigilancia sigue; Prometheus lo verá como datos antiguos (AtalayaSinDatos).
+            Console.Error.WriteLine($"No se pudo escribir el archivo de métricas: {e.Message}");
+        }
     }
 
     /// <summary>Admite que se pierda un informe y un pequeño retraso, como con el informe SMART.</summary>

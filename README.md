@@ -328,6 +328,8 @@ Si falta un campo, no se reconoce, está repetido o tiene un valor no válido, s
 | `crashWindowDays` | 90 | Días en los que se cuentan los pantallazos |
 | `thresholds` | Ver archivo | Límites de cada métrica |
 | `modelThresholds` | Vacío | Límites para modelos concretos |
+| `exportMetrics` | `false` | Escribe el archivo de métricas para Prometheus (ver «Integraciones») |
+| `bmc` | Sin BMC | BMC que se lee por Redfish (ver «Servidores») |
 | `expectedLinkMbps` | Vacío | Velocidad esperada, en Mbps, de cada adaptador Ethernet. Si no se indica, se usa la más alta registrada |
 
 Cada umbral necesita un operador (`>`, `>=`, `<` o `<=`) y al menos un límite: `warning` o `critical`. Por ejemplo, para que un modelo avise antes del desgaste:
@@ -530,6 +532,53 @@ Para dejar de leerlo: `--forget-bmc` y `--forget-bmc-credential`. En la configur
 | Eventos `Critical` en el registro en los últimos `alertWindowDays` días | **Warning**, para revisarlo (`bmc.log.critical_count`). Un evento antiguo no indica un fallo actual. Los eventos con fecha futura no cuentan |
 
 Cada dato aparece en su componente: procesadores en CPU, memoria en RAM, discos en Discos (con el mismo ID que SMART), ventiladores y sensores en Sensores, y fuentes de alimentación, sistemas, chasis y registro en **Alimentación**. Sin BMC configurado no aparece nada nuevo.
+
+## Integraciones
+
+**En pruebas.** Las reglas y la configuración de ejemplo se comprueban con las herramientas oficiales de Prometheus, pero no se han probado con el Prometheus, el Alertmanager, el Zabbix o el SIEM de una organización.
+
+Atalaya **no usa la red** para esto: escribe un archivo y deja que las herramientas de la organización lo recojan.
+
+### Prometheus y Alertmanager
+1. Activa `"exportMetrics": true` en la configuración. En cada ciclo, Atalaya escribe `atalaya.prom`:
+   - **Linux:** `/run/atalaya/atalaya.prom`, en memoria. Configura node_exporter con `--collector.textfile.directory=/run/atalaya`.
+   - **Windows:** `C:\ProgramData\Atalaya\metrics\atalaya.prom`, que solo leen Administradores y SYSTEM. Configura windows_exporter con `--collector.textfile.directories=C:\ProgramData\Atalaya\metrics`.
+2. Añade a Prometheus las reglas de [`deploy/prometheus/atalaya-rules.yml`](deploy/prometheus/atalaya-rules.yml).
+3. Configura Alertmanager como en [`deploy/prometheus/alertmanager-example.yml`](deploy/prometheus/alertmanager-example.yml), con tus receptores (PagerDuty, correo, tickets…).
+
+| Métrica | Contenido |
+|---|---|
+| `atalaya_machine_status` y `atalaya_component_status{component}` | Estado: 0 OK, 1 Warning, 2 Critical, 3 Unknown (RG-01) |
+| `atalaya_reading_status{component,metric}` | Peor estado de cada métrica en su componente |
+| `atalaya_coverage_read` y `atalaya_coverage_expected` | Cobertura (RG-05) |
+| `atalaya_last_update_timestamp_seconds` | Fecha de los datos |
+| `atalaya_info{version}` | Versión |
+
+**No incluye números de serie ni otros IDs de hardware**, ni los datos no soportados o sin lector, que son limitaciones conocidas.
+
+| Alerta | Condición | Envío (RNF-LOG-03) |
+|---|---|---|
+| `AtalayaCritical` | Alguna lectura en Critical durante 1 minuto | **Guardia** |
+| `AtalayaWarning` | Alguna lectura en Warning durante 5 minutos | Soporte |
+| `AtalayaUnknown` | Alguna lectura en Unknown durante 5 minutos. No confirma un fallo, pero hay que revisarlo | Soporte |
+| `AtalayaSinDatos` | Atalaya no actualiza sus datos desde hace más de 10 minutos | Soporte |
+
+La espera (`for:`) evita avisar por un solo ciclo, y Alertmanager agrupa los avisos y no los repite (RNF-LOG-02). **Límites:**
+- Sin Prometheus y Alertmanager no hay envío por gravedad; la app sigue avisando en el propio equipo.
+- Si el archivo desaparece, por ejemplo con el servicio parado en Linux, `AtalayaSinDatos` no salta. Para detectarlo, usa `node_textfile_mtime_seconds` o una regla `absent()` para cada equipo.
+
+### Zabbix
+Crea un elemento «agente HTTP» que lea `/metrics` de node_exporter o windows_exporter y aplica el preprocesamiento «Prometheus pattern» a las métricas `atalaya_*`. **No se ha probado con un Zabbix real.**
+
+### SIEM
+Atalaya ya escribe un registro **JSON Lines** con cada cambio de estado, un archivo por día (`atalaya-AAAAMMDD.jsonl`):
+- **Linux:** `/var/lib/atalaya/logs`. Solo pueden leerlo `root` y la cuenta `atalaya`.
+- **Windows:** `C:\ProgramData\Atalaya\data\logs`. Solo pueden leerlo Administradores, SYSTEM y el servicio.
+
+Cada línea incluye el componente, el ID estable, la métrica, el valor, el límite y su fuente, el estado, la fuente del dato, la fecha y la versión (RNF-LOG-01). El agente del SIEM (Elastic Agent, Splunk Universal Forwarder, Wazuh…) puede recoger esa carpeta. **Esos registros sí incluyen los IDs de hardware**: tenlo en cuenta antes de enviarlos fuera del equipo.
+
+### Consolas de los fabricantes
+Atalaya no reimplementa Dell SupportAssist, HPE ni Lenovo XClarity (RNF-LOG-05): siguen a cargo de la garantía, el firmware y los casos de soporte. El BMC se lee directamente por Redfish (ver «Servidores»). **Falta probarlo junto a una consola real.**
 
 ## Seguridad y privacidad
 

@@ -222,6 +222,22 @@ public sealed class CollectorCycleTests : IDisposable
     }
 
     [Fact]
+    public async Task Metrics_AreWrittenOnlyWhenEnabled()
+    {
+        var metricsPath = Path.Combine(_directory, "atalaya.prom");
+        CollectorCycle Cycle(AtalayaConfig config) => new(
+            config, _history, SmartPath, LogDirectory, "0.1.0", new WindowsRules(config, _history, "0.1.0"),
+            (name, _) => _plugins[name](), metricsPath: metricsPath);
+
+        await Cycle(Config).RunAsync(Now, true, CancellationToken.None);
+        Assert.False(File.Exists(metricsPath));
+
+        await Cycle(Config with { ExportMetrics = true }).RunAsync(Now.AddMinutes(1), true, CancellationToken.None);
+        Assert.Contains("atalaya_machine_status ", File.ReadAllText(metricsPath));
+        Assert.False(File.Exists(metricsPath + ".tmp"));
+    }
+
+    [Fact]
     public async Task CA03_Growth_CreatesOneAlertEvenAfterRestart()
     {
         await RunTwoHealthyReports();

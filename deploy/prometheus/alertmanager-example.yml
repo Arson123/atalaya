@@ -1,0 +1,17 @@
+# Ejemplo de Alertmanager para Atalaya (RNF-LOG-03): Critical a guardia; Warning y Unknown a soporte.
+# Sustituye las direcciones de ejemplo por los receptores de tu organización (PagerDuty, correo, tickets…).
+route:
+  receiver: soporte
+  group_by: [alertname, instance]
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: guardia
+    - matchers: ['severity="warning"']
+      receiver: soporte
+receivers:
+  - name: guardia
+    webhook_configs:
+      - url: https://guardia.example.invalid/atalaya
+  - name: soporte
+    webhook_configs:
+      - url: https://soporte.example.invalid/atalaya

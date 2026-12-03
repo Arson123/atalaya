@@ -1,0 +1,54 @@
+# Pruebas de las reglas: promtool test rules atalaya-rules.test.yml
+rule_files:
+  - atalaya-rules.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'atalaya_reading_status{instance="pc1",component="disk",metric="ata.197.growth"}'
+        values: '2x20'
+      - series: 'atalaya_reading_status{instance="pc1",component="network",metric="network.crc.growth"}'
+        values: '1x20'
+      - series: 'atalaya_reading_status{instance="pc1",component="memory",metric="memory.test.failed"}'
+        values: '3x20'
+      - series: 'atalaya_reading_status{instance="pc1",component="cpu",metric="whea.18.count"}'
+        values: '0x20'
+      # Datos al día: la fecha avanza con el reloj de la prueba.
+      - series: 'atalaya_last_update_timestamp_seconds{instance="pc1"}'
+        values: '0+60x20'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: AtalayaCritical
+        exp_alerts:
+          - exp_labels: { severity: critical, instance: pc1, component: disk, metric: ata.197.growth }
+            exp_annotations: { summary: "pc1: disk en Critical (ata.197.growth)" }
+      - eval_time: 2m
+        alertname: AtalayaWarning
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: AtalayaWarning
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: pc1, component: network, metric: network.crc.growth }
+            exp_annotations: { summary: "pc1: network en Warning (network.crc.growth)" }
+      - eval_time: 6m
+        alertname: AtalayaUnknown
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: pc1, component: memory, metric: memory.test.failed }
+            exp_annotations: { summary: "pc1: memory en Unknown (memory.test.failed)" }
+      - eval_time: 15m
+        alertname: AtalayaSinDatos
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      # La fecha deja de avanzar: Atalaya no actualiza sus datos.
+      - series: 'atalaya_last_update_timestamp_seconds{instance="pc2"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: AtalayaSinDatos
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: AtalayaSinDatos
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: pc2 }
+            exp_annotations: { summary: "pc2: Atalaya no actualiza sus datos desde hace más de 10 minutos" }

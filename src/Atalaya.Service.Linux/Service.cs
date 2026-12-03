@@ -19,7 +19,8 @@ internal static class Service
         var cycle = new CollectorCycle(
             config, history, LinuxPaths.SmartReport, LinuxPaths.Logs, AtalayaInfo.Version,
             new LinuxRules(config, history, AtalayaInfo.Version),
-            (name, token) => Plugins.RunIsolatedAsync(name, config, token), LinuxPaths.BmcReport);
+            (name, token) => Plugins.RunIsolatedAsync(name, config, token), LinuxPaths.BmcReport,
+            LinuxPaths.Metrics);
 
         // Hasta terminar el primer ciclo está vacío, y los clientes lo muestran como Unknown.
         var snapshot = "";

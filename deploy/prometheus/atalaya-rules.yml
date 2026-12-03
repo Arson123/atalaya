@@ -1,0 +1,36 @@
+# Reglas de Prometheus para Atalaya (RNF-LOG-03). Leen el archivo atalaya.prom a través del lector «textfile» de
+# node_exporter o windows_exporter. Códigos de RG-01: 0 OK, 1 Warning, 2 Critical, 3 Unknown.
+# Alertmanager envía cada alerta según «severity»: critical a guardia; warning a soporte.
+groups:
+  - name: atalaya
+    rules:
+      - alert: AtalayaCritical
+        expr: max by (instance, component, metric) (atalaya_reading_status) == 2
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $labels.component }} en Critical ({{ $labels.metric }})"
+      - alert: AtalayaWarning
+        expr: max by (instance, component, metric) (atalaya_reading_status) == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $labels.component }} en Warning ({{ $labels.metric }})"
+      # Unknown no confirma un fallo, pero hay que revisarlo: va a soporte.
+      - alert: AtalayaUnknown
+        expr: max by (instance, component, metric) (atalaya_reading_status) == 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $labels.component }} en Unknown ({{ $labels.metric }})"
+      # Atalaya dejó de actualizar sus datos (servicio parado o bloqueado).
+      - alert: AtalayaSinDatos
+        expr: time() - atalaya_last_update_timestamp_seconds > 600
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: Atalaya no actualiza sus datos desde hace más de 10 minutos"

@@ -16,7 +16,8 @@ public sealed record AtalayaConfig(
     Dictionary<string, Threshold> Thresholds,
     Dictionary<string, Dictionary<string, Threshold>> ModelThresholds,
     Dictionary<string, decimal> ExpectedLinkMbps,
-    BmcSettings? Bmc = null)
+    BmcSettings? Bmc = null,
+    bool ExportMetrics = false)
 {
     private static readonly JsonSerializerOptions Options = new()
     {

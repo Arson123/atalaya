@@ -110,7 +110,7 @@ foreach ($program in $services + $app) {
 $defaultConfig = Join-Path $PSScriptRoot '..\..\config\atalaya.json'
 if (-not (Test-Path -LiteralPath $defaultConfig -PathType Leaf)) { throw "Falta $defaultConfig." }
 $folders = @{}
-foreach ($name in 'config', 'data', 'smart', 'bmc', 'secrets') { $folders[$name] = Join-Path $dataRoot $name }
+foreach ($name in 'config', 'data', 'smart', 'bmc', 'secrets', 'metrics') { $folders[$name] = Join-Path $dataRoot $name }
 Assert-SafeFolder $dataRoot
 foreach ($folder in $folders.Values) { Assert-SafeFolder $folder }
 
@@ -204,6 +204,8 @@ Set-FolderPermission $folders['config'] ($full + "${collectorAccount}:(OI)(CI)RX
 # Solo el servicio del BMC escribe su informe y solo él puede leer la credencial cifrada.
 Set-FolderPermission $folders['bmc'] ($full + "${bmcAccount}:(OI)(CI)M" + "${collectorAccount}:(OI)(CI)RX")
 Set-FolderPermission $folders['secrets'] ($full + "${bmcAccount}:(OI)(CI)R")
+# Métricas para windows_exporter, que se ejecuta como SYSTEM: solo las escribe el servicio principal.
+Set-FolderPermission $folders['metrics'] ($full + "${collectorAccount}:(OI)(CI)M")
 Set-FolderPermission $folders['data'] ($full + "${collectorAccount}:(OI)(CI)M")
 Set-FolderPermission $folders['smart'] ($full + "${readerAccount}:(OI)(CI)M" + "${collectorAccount}:(OI)(CI)RX")
 

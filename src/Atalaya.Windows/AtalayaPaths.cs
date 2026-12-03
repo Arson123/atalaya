@@ -12,6 +12,9 @@ public static class AtalayaPaths
     /// <summary>Solo el lector SMART escribe aquí; el servicio principal solo lee.</summary>
     public static string SmartReport { get; } = Path.Combine(Root, "smart", "smart.json");
 
+    /// <summary>Solo el servicio principal escribe aquí; lo leen windows_exporter (SYSTEM) y los administradores.</summary>
+    public static string Metrics { get; } = Path.Combine(Root, "metrics", "atalaya.prom");
+
     /// <summary>Solo el servicio del BMC escribe aquí; el servicio principal solo lee.</summary>
     public static string BmcReport { get; } = Path.Combine(Root, "bmc", "bmc.json");
 
