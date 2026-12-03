@@ -335,7 +335,7 @@ La configuración puede ser más estricta que los límites del fabricante, **per
 
 ## Linux (en desarrollo)
 
-**En pruebas.** El servicio se ha instalado y probado en máquinas virtuales con Ubuntu 24.04. Los lectores de CPU, sensores y RAM también se probaron una vez en un PC real, arrancando Ubuntu desde una memoria USB, pero **el servicio completo todavía no se ha instalado en un equipo real**. La app de Linux solo se ha probado en una pantalla virtual, sin escritorio real. Solo se ha probado Ubuntu 24.04 en x64.
+**En pruebas.** El servicio se ha instalado y probado en máquinas virtuales con Ubuntu 24.04. También se instaló, junto con la app, en un PC real con Ubuntu 24.04 y GNOME, arrancado desde una memoria USB sin instalar Linux (ver «Prueba en un PC real»). Solo se ha probado Ubuntu 24.04 en x64.
 
 ### Instalar en Linux
 
@@ -459,10 +459,12 @@ atalaya --status
 
 El 02/12/2026 se arrancó Ubuntu 24.04.5.1 (Linux 7.0) desde una memoria USB, sin instalarlo, en un PC con una placa ASUS PRIME X570-P, un Ryzen 7 3700X y dos módulos DDR4 sin ECC. Se ejecutaron los lectores y las reglas, y se instaló `rasdaemon` solo en esa sesión.
 
-- **CPU:** se leyeron `Tctl`, como valor de control, y `Tccd1`, como temperatura. Sin límites, la temperatura sale como no soportada; por eso se añadieron límites para ese modelo, que aún falta comprobar en el PC. Linux no ofrece contadores de *throttling* en AMD.
+- **CPU:** se leyeron `Tctl`, como valor de control, y `Tccd1`, como temperatura. El chip no da límites, así que se añadieron los de ese modelo: con ellos, la CPU salió en OK. Linux no ofrece contadores de *throttling* en AMD.
+- **Discos:** Linux muestra los SSD SATA como `scsi` y, con ese tipo, `smartctl` no leía SMART. Ahora se leen con `-d sat,auto`, y los dos SSD se leyeron como `root`, con la cuenta del lector y dentro del servicio. La memoria USB de arranque sale en Unknown, porque `smartctl` no la detecta.
+- **Servicio y app:** pasaron todas las comprobaciones de `check-install.sh`. La ventana, el icono en la barra, los avisos, una sola copia, el teclado y Orca funcionaron en GNOME. Consumo máximo: 91 MB el servicio y 29 MB el lector.
 - **RAM:** SMBIOS indicó los dos módulos y que no hay ECC, y Linux no creó contadores de EDAC. `rasdaemon` confirmó que recibe los errores Machine Check; no hubo ninguno.
 - **Fallos corregidos:** los sensores de los módulos de RAM salían en Critical por tener sus límites en 0 °C, y uno ocultaba al otro. Además, un mensaje de inicio de `rasdaemon` contaba como error Machine Check sin gravedad conocida.
-- **No se probó:** los sensores de la placa (ventiladores y voltajes) no aparecieron, porque Linux no cargó su controlador, y no se cambió ninguna opción para forzarlo. Tampoco se probaron la RAM ECC, errores reales, Intel, discos, la batería ni la GPU.
+- **No se probó:** los sensores de la placa (ventiladores y voltajes) no aparecieron, porque Linux no cargó su controlador, y no se cambió ninguna opción para forzarlo. Tampoco se probaron la RAM ECC, errores reales, Intel, NVMe, HDD ni la batería. La GPU salió en Unknown, porque la sesión usó el controlador libre `nouveau`, que no incluye NVML.
 
 Estas reglas se basan en la documentación y el código de Linux 6.8: [`hwmon`](https://www.kernel.org/doc/html/v6.8/hwmon/sysfs-interface.html), [`coretemp`](https://www.kernel.org/doc/html/v6.8/hwmon/coretemp.html), [`k10temp`](https://www.kernel.org/doc/html/v6.8/hwmon/k10temp.html) y [*throttling*](https://github.com/torvalds/linux/blob/v6.8/drivers/thermal/intel/therm_throt.c) y [EDAC](https://www.kernel.org/doc/html/v6.8/admin-guide/ras.html). También en el [código de `rasdaemon`](https://github.com/mchehab/rasdaemon) 0.8.0 y 1.0.1.
 
