@@ -51,7 +51,11 @@ return args switch
     _ => ShowUsage(),
 };
 
-static IReadOnlyList<ActiveTestDefinition> ActiveTests() => ActiveTestCatalog.Create(LinuxPaths.Smartctl, detectSata: true);
+static IReadOnlyList<ActiveTestDefinition> ActiveTests() =>
+[
+    .. ActiveTestCatalog.Create(LinuxPaths.Smartctl, detectSata: true),
+    .. new GpuDiagnostic(LinuxPaths.Dcgmi, Nvml.IsIdle).Definitions,
+];
 
 // El mismo canal de solo lectura que usa la app.
 static async Task<MachineSnapshot?> ReadSnapshotAsync() =>

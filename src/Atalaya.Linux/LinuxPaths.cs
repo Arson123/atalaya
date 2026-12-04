@@ -19,4 +19,6 @@ public static class LinuxPaths
     // En memoria: no escribe en el disco en cada ciclo.
     public const string Metrics = "/run/atalaya/atalaya.prom";
     public const string Smartctl = "/usr/sbin/smartctl";
+    // Del paquete datacenter-gpu-manager de NVIDIA.
+    public const string Dcgmi = "/usr/bin/dcgmi";
 }

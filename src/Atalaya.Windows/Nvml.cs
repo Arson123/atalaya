@@ -54,6 +54,65 @@ public static class Nvml
         }
     }
 
+    /// <summary>
+    /// True si la GPU indicada (o todas) no tiene procesos de cálculo ni gráficos; null si no se puede comprobar
+    /// (HU-040). Con infoCount = 0, NVML devuelve Success si no hay ninguno.
+    /// </summary>
+    public static bool? IsIdle(int? index)
+    {
+        try
+        {
+            if (nvmlInit_v2() != Success)
+                return null;
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (nvmlDeviceGetCount_v2(out var count) != Success || count == 0 || index >= count)
+                return null;
+
+            var idle = true;
+            for (uint i = 0; i < count; i++)
+            {
+                if (index is not null && i != index)
+                    continue;
+                if (nvmlDeviceGetHandleByIndex_v2(i, out var device) != Success)
+                    return null;
+                uint compute = 0, graphics = 0;
+                switch (Idle(
+                    nvmlDeviceGetComputeRunningProcesses_v3(device, ref compute, IntPtr.Zero),
+                    nvmlDeviceGetGraphicsRunningProcesses_v3(device, ref graphics, IntPtr.Zero)))
+                {
+                    case false:
+                        return false;
+                    case null:
+                        idle = false;
+                        break;
+                }
+            }
+
+            return idle ? true : null;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return null;
+        }
+        finally
+        {
+            _ = nvmlShutdown();
+        }
+    }
+
+    /// <summary>Solo sin procesos si las dos consultas lo confirman; con procesos si alguna los encuentra.</summary>
+    internal static bool? Idle(int compute, int graphics) =>
+        compute == InsufficientSize || graphics == InsufficientSize ? false
+        : compute == Success && graphics == Success ? true
+        : null;
+
     /// <summary>GPU detectada cuyos datos no se pudieron leer.</summary>
     internal static GpuInput Unreadable { get; } = new(
         null, null, SourceValue.Failed, SourceValue.Failed, SourceValue.Failed, SourceValue.Failed, SourceValue.Failed,
@@ -192,6 +251,14 @@ public static class Nvml
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int nvmlDeviceGetRemappedRows(
         IntPtr device, out uint corrected, out uint uncorrected, out uint pending, out uint failed);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int nvmlDeviceGetComputeRunningProcesses_v3(IntPtr device, ref uint infoCount, IntPtr infos);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int nvmlDeviceGetGraphicsRunningProcesses_v3(IntPtr device, ref uint infoCount, IntPtr infos);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

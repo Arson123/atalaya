@@ -8,6 +8,9 @@ namespace Atalaya.Core.Active;
 /// <param name="StartedOffline">La prueba sigue fuera del sistema, por ejemplo tras reiniciar: Atalaya no ve el final.</param>
 public sealed record ActiveTestResult(bool Passed, string Detail, bool StartedOffline = false);
 
+/// <summary>La prueba comprobó que no debe empezar, por ejemplo una GPU con trabajos: se registra como rechazada.</summary>
+public sealed class ActiveTestRejectedException(string message) : Exception(message);
+
 /// <summary>Prueba activa del catálogo. Nunca puede modificar datos (RF-ACT-05).</summary>
 /// <param name="Cancel">Detiene la prueba también en el hardware, por ejemplo un autotest SMART.</param>
 /// <param name="Estimate">Duración real según el equipo, si se puede saber; si no, se usa EstimatedDuration.</param>
@@ -156,6 +159,10 @@ public static class ActiveTestRunner
             {
                 await test.Cancel(request.Target, CancellationToken.None);
                 return Finish(ActiveTestOutcome.Cancelled, "cancelada por el administrador", started);
+            }
+            catch (ActiveTestRejectedException e)
+            {
+                return Finish(ActiveTestOutcome.Rejected, e.Message, started);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {

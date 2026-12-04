@@ -12,7 +12,7 @@ public class MetricTextTests
         "smart.last_report", "linux.edac", "linux.edac.known", "linux.sensors", "linux.throttling",
         "rasdaemon.confirmed",
         // Nombres de pruebas activas, no métricas.
-        "smart.short", "smart.long", "memory.offline",
+        "smart.short", "smart.long", "memory.offline", "gpu.dcgm.",
     ];
 
     [Theory]

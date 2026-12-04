@@ -207,6 +207,14 @@ public sealed class ActiveTestTests : IDisposable
     }
 
     [Fact]
+    public async Task ATestThatRefusesToStart_IsRecordedAsRejected()
+    {
+        var record = await Run(Test(run: _ => throw new ActiveTestRejectedException("la GPU tiene trabajos")), Enabled("prueba"), new FakeConsole(true, true));
+
+        Assert.Equal((ActiveTestOutcome.Rejected, "la GPU tiene trabajos"), (record.Outcome, record.Detail));
+    }
+
+    [Fact]
     public void Log_AppendsOneJsonLinePerRecord()
     {
         var path = Path.Combine(_directory, "active-tests.jsonl");

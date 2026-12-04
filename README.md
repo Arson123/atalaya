@@ -652,7 +652,7 @@ Atalaya no reimplementa Dell SupportAssist, HPE ni Lenovo XClarity (RNF-LOG-05):
 
 ## Pruebas activas (en desarrollo)
 
-El catálogo tiene, por ahora, los autotests SMART. Falta probarlos con discos reales: solo se han probado con un `smartctl` simulado y en la máquina virtual de GitHub.
+El catálogo tiene los autotests SMART, el diagnóstico de memoria fuera del sistema y, en Linux, el diagnóstico de GPU con DCGM. Falta probarlos con hardware real: solo se han probado con programas simulados y en la máquina virtual de GitHub.
 
 Una prueba activa hace trabajar al hardware, por ejemplo un autotest SMART. Por eso Atalaya las trata aparte:
 
@@ -712,6 +712,21 @@ Una prueba activa hace trabajar al hardware, por ejemplo un autotest SMART. Por 
 - **Linux:** no reinicia nada. Explica cómo arrancar Memtest86+ desde el menú de arranque y cómo registrar el resultado con `sudo atalaya --memory-test`.
 - **Registro:** `StartedOffline` («iniciada fuera del sistema»), con los síntomas o el caso. Atalaya no ve el final del diagnóstico.
 
+### Diagnóstico de GPU con DCGM (solo Linux)
+
+Para GPU NVIDIA de servidor, con [DCGM](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-diagnostics.html) instalado (`/usr/bin/dcgmi`) y su servicio `nv-hostengine` en marcha (RF-ACT-06). Atalaya no instala DCGM. En las GPU GeForce, DCGM tiene funciones limitadas.
+
+| Prueba | Qué hace | Duración, según NVIDIA |
+|---|---|---|
+| `gpu.dcgm.1` | Rápida: el software, el controlador y la configuración | Unos segundos |
+| `gpu.dcgm.2` | Media: además, pruebas cortas de PCIe, memoria y cálculo | Unos 2 minutos |
+| `gpu.dcgm.3` | Larga: además, pruebas de esfuerzo de memoria, cálculo y energía | Unos 15 minutos |
+
+- **Uso:** `sudo atalaya --run-test gpu.dcgm.2 [GPU]`, donde `GPU` es su número (0, 1…). Sin número, se prueban todas. Ejecuta `dcgmi diag -r <nivel> -j`. **Nunca se programa**, y hay que permitirla en `allowed`.
+- **Niveles 2 y 3:** ocupan la GPU por completo. Solo empiezan si NVML confirma que la GPU no tiene procesos de cálculo ni gráficos. Si los tiene, o no se puede comprobar, se rechazan (`Rejected`).
+- **Resultado:** `Failed` si alguna prueba de DCGM falla, con su nombre. Las pruebas con aviso u omitidas se anotan. Si `dcgmi` no está, no responde o su resultado no se entiende, es `Error`, nunca `Passed`. Solo se guardan los nombres de las pruebas: los mensajes de DCGM pueden incluir números de serie.
+- **Cancelar:** Ctrl+C o `--cancel-test gpu.dcgm.2` detienen el diagnóstico en `nv-hostengine`, como hace `dcgmi`.
+
 ## Seguridad y privacidad
 
 - **Solo lectura:** la app no puede enviar comandos al servicio ni al hardware. Antes de aceptar los datos, comprueba que el canal pertenezca a la cuenta del servicio.
@@ -738,7 +753,7 @@ Atalaya puede reducir las sorpresas, pero **no puede predecir todas las fallas**
 Además, en esta versión para Windows:
 
 - No se muestra la temperatura de la CPU. Solo se avisa de los límites de velocidad que el firmware comunica a Windows (evento 37 de `Kernel-Processor-Power`, [KB 4043839](https://support.microsoft.com/help/4043839)): **Warning** con 3 episodios o más en 1 hora (`cpu.firmware_limit.count_1h`), durante `alertWindowDays` días. Los eventos que llegan con menos de 60 s de diferencia, uno por procesador lógico, cuentan como un episodio. El evento no indica si fue por calor, energía o configuración, como un plan de energía que no use el 100 % del procesador. Si el procesador se frena por su cuenta, por ejemplo al llegar a su temperatura máxima, Windows puede no registrarlo, así que el *throttling* sigue como «sin lector». Las configuraciones anteriores sin este límite usan 3.
-- No se leen los ventiladores, los voltajes ni las temperaturas de la placa.
+- No se leen los ventiladores, los voltajes ni las temperaturas de la placa. Algunas placas solo los ofrecen mediante acceso directo al hardware (por ejemplo, la clase WMI `ASUSHW` de ASUS), que Atalaya no usa porque exige escribir en los registros del chip.
 - Solo hay lector para las GPU NVIDIA.
 - Los errores WHEA 18 y 19 aparecen en la CPU porque el procesador los informa, aunque la causa pueda ser otro componente.
 - En los atributos SMART que vigila, Atalaya solo acepta nombres conocidos y valores que pueda comprobar. Los valores que combinan tres contadores solo se aceptan en los atributos 5 y 188, si el número y el texto de `smartctl` coinciden. El resto sale en Unknown, salvo que se confirme que el disco no usa el atributo.
