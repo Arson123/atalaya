@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Atalaya.Core;
 using Atalaya.Windows;
 using Microsoft.Extensions.Hosting;
@@ -32,7 +33,10 @@ internal sealed class SmartReaderWorker(ILogger<SmartReaderWorker> logger) : Bac
                 var results = await ReadAsync(stoppingToken);
                 SmartReport.Write(
                     AtalayaPaths.SmartReport, new SmartReport(time, results, usage?.Read(AtalayaInfo.Version)));
-                await Task.Delay(TimeSpan.FromSeconds(config.SmartIntervalSeconds), stoppingToken);
+                var clock = Stopwatch.StartNew();
+                await ReaderPause.WaitAsync(
+                    TimeSpan.FromSeconds(config.SmartIntervalSeconds), () => DateTimeOffset.UtcNow, () => clock.Elapsed,
+                    Task.Delay, stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
