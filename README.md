@@ -68,12 +68,14 @@ Esta versión **no incluye pruebas activas** ni instala drivers.
 
 ## Estados y cobertura
 
-| Código | Estado | Significado |
-|---:|---|---|
-| 0 | **OK** | Los datos que determinan el estado se leyeron y están dentro de los límites |
-| 1 | **Warning** | Hay una señal que conviene revisar |
-| 2 | **Critical** | Hay una señal grave que requiere atención |
-| 3 | **Unknown** | No hay datos suficientes o fiables para evaluar el estado |
+| Código | Estado | En la app | Significado |
+|---:|---|---|---|
+| 0 | **OK** | Bien | Los datos que determinan el estado se leyeron y están dentro de los límites |
+| 1 | **Warning** | Atención | Hay una señal que conviene revisar |
+| 2 | **Critical** | Grave | Hay una señal grave que requiere atención |
+| 3 | **Unknown** | Sin datos | No hay datos suficientes o fiables para evaluar el estado |
+
+La app y sus avisos usan las palabras claras; el README, los registros y las métricas de Prometheus, los nombres técnicos. En la app, un componente que solo tiene datos que Atalaya no puede leer sale como **Sin vigilancia**.
 
 Para calcular el estado de cada componente y del equipo, el orden es **Critical > Warning > Unknown > OK**. Los códigos no indican esa prioridad. Cada Warning o Critical muestra la métrica, el valor, el umbral y la fuente.
 
@@ -284,7 +286,7 @@ smartmontools no se desinstala. En cada cuenta que haya usado la app puede queda
 
 ## Uso
 
-- **Ventana:** los problemas aparecen primero. Elige un componente para ver sus métricas, límites, fuentes, fechas y motivos. Puedes usar el teclado.
+- **Ventana:** arriba, una frase con el estado del equipo, por ejemplo «Revisa la RAM» o «Todo bien», y cuántos datos se leyeron. A la izquierda, los componentes, con los problemas primero; a la derecha, el componente elegido, con una tarjeta por cada dato con problema: su nombre en palabras claras, el valor, el límite y el motivo. **Detalle técnico**, plegado, muestra el nombre técnico, el estado, la fuente, la fecha y el motivo completo de cada dato, y se puede copiar. Sigue el modo claro u oscuro del sistema y se puede usar con el teclado.
 - **Bandeja:** al cerrar la ventana, la app sigue en la bandeja para avisarte. El icono y su texto muestran el estado. Si eliges **Salir**, la app deja de mostrar avisos, pero los servicios siguen vigilando.
 - **Avisos:** la app avisa de los problemas nuevos o que empeoran. También avisa si un dato sigue en Unknown durante 3 lecturas, salvo en las dos excepciones anteriores. Si hay varios avisos pendientes, los reúne en uno.
 - **Primera lectura:** los datos que dependen de cambios en los discos salen en Unknown hasta el segundo informe SMART, unos 30 minutos después.
@@ -384,7 +386,7 @@ atalaya --status
 - **Bandeja:** usa StatusNotifierItem, que Ubuntu incluye. En GNOME sin la extensión AppIndicator no hay icono, pero la app sigue funcionando: los avisos llegan igual y la ventana se abre desde el menú.
 - **Avisos:** usa `notify-send` (paquete `libnotify-bin`, incluido en Ubuntu), sin shell, con argumentos fijos y con el texto escapado. Si falta, el aviso no se pierde: sigue pendiente y se ve en la ventana.
 - **Una sola copia por sesión:** si la abres otra vez, se muestra la misma ventana. Usa un socket en `$XDG_RUNTIME_DIR`, que solo puede usar tu usuario.
-- **Lector de pantalla:** la ventana está preparada para Orca mediante AT-SPI2, pero todavía no se ha probado con Orca.
+- **Lector de pantalla:** la ventana está preparada para Orca mediante AT-SPI2. La ventana actual todavía no se ha probado con Orca; la anterior sí (ver «Prueba en un PC real»).
 
 | Parte | Cuenta | Permisos |
 |---|---|---|
