@@ -13,8 +13,10 @@ case "${1:-}" in
     *) fail "Uso: sudo bash scripts/linux/uninstall.sh [--delete-data]" ;;
 esac
 
-systemctl disable --now atalaya.service atalaya-reader.service atalaya-bmc.service atalaya-uplink.service 2>/dev/null || true
-rm -f /etc/systemd/system/atalaya.service /etc/systemd/system/atalaya-reader.service /etc/systemd/system/atalaya-bmc.service     /etc/systemd/system/atalaya-uplink.service
+systemctl disable --now atalaya.service atalaya-reader.service atalaya-bmc.service atalaya-uplink.service atalaya-active-tests.timer 2>/dev/null || true
+# Si hay un autotest en marcha, al detenerse lo cancela también en el disco.
+systemctl stop atalaya-active-tests.service 2>/dev/null || true
+rm -f /etc/systemd/system/atalaya.service /etc/systemd/system/atalaya-reader.service /etc/systemd/system/atalaya-bmc.service     /etc/systemd/system/atalaya-uplink.service /etc/systemd/system/atalaya-active-tests.service /etc/systemd/system/atalaya-active-tests.timer
 rm -rf /etc/systemd/system/atalaya-bmc.service.d /etc/systemd/system/atalaya-uplink.service.d
 systemctl daemon-reload
 if [ "$(readlink /usr/local/bin/atalaya 2>/dev/null)" = /opt/atalaya/atalaya ]; then rm -f /usr/local/bin/atalaya; fi

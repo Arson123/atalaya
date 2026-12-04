@@ -179,6 +179,23 @@ public sealed class LinuxComponentTests : IDisposable
         Assert.Empty(LinuxComponents.ReadBatteries(Sys)!);
     }
 
+    [Fact]
+    public void AcPower_IsFalseOnlyWithABatteryAndNoChargerOnline()
+    {
+        // Sin batería (un PC de escritorio), aunque haya un puerto USB-C sin cargador: no se sabe.
+        Write("sys/class/power_supply/ucsi-source-psy/type", "USB");
+        Write("sys/class/power_supply/ucsi-source-psy/online", "0");
+        Assert.Null(LinuxComponents.ReadAcPower(Sys));
+
+        Write("sys/class/power_supply/BAT0/type", "Battery");
+        Write("sys/class/power_supply/AC/type", "Mains");
+        Write("sys/class/power_supply/AC/online", "0");
+        Assert.False(LinuxComponents.ReadAcPower(Sys));
+
+        Write("sys/class/power_supply/AC/online", "1");
+        Assert.True(LinuxComponents.ReadAcPower(Sys));
+    }
+
     private void Adapter(string name, string type = "1", string? carrier = "1", string? speed = "1000", string? duplex = "full")
     {
         Directory.CreateDirectory(Path.Combine(Sys, "class", "net", name, "device"));

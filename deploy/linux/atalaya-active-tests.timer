@@ -1,0 +1,9 @@
+[Unit]
+Description=Atalaya: comprobar cada hora si toca un autotest SMART
+Documentation=https://github.com/Arson123/atalaya
+
+[Timer]
+OnCalendar=hourly
+
+[Install]
+WantedBy=timers.target

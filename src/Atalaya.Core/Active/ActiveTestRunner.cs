@@ -9,6 +9,7 @@ public sealed record ActiveTestResult(bool Passed, string Detail);
 
 /// <summary>Prueba activa del catálogo. Nunca puede modificar datos (RF-ACT-05).</summary>
 /// <param name="Cancel">Detiene la prueba también en el hardware, por ejemplo un autotest SMART.</param>
+/// <param name="Estimate">Duración real según el equipo, si se puede saber; si no, se usa EstimatedDuration.</param>
 public sealed record ActiveTestDefinition(
     string Id,
     string Description,
@@ -17,7 +18,12 @@ public sealed record ActiveTestDefinition(
     string Risk,
     bool ModifiesData,
     Func<string?, CancellationToken, Task<ActiveTestResult>> Run,
-    Func<string?, CancellationToken, Task> Cancel);
+    Func<string?, CancellationToken, Task> Cancel,
+    Func<string?, CancellationToken, Task<TimeSpan?>>? Estimate = null)
+{
+    public async Task<TimeSpan> EstimateAsync(string? target, CancellationToken cancellationToken) =>
+        Estimate is null ? EstimatedDuration : await Estimate(target, cancellationToken) ?? EstimatedDuration;
+}
 
 /// <param name="RequestedBy">Cuenta del sistema que la pidió, o «programada».</param>
 public sealed record ActiveTestRequest(string TestId, string? Target, string RequestedBy, bool Scheduled);
@@ -55,10 +61,12 @@ public interface IActiveTestConsole
     bool Confirm(string question);
 }
 
-/// <summary>Catálogo de pruebas activas. Las primeras llegarán con la HU-039.</summary>
+/// <summary>Catálogo de pruebas activas común a Windows y Linux.</summary>
 public static class ActiveTestCatalog
 {
-    public static IReadOnlyList<ActiveTestDefinition> All { get; } = [];
+    /// <param name="detectSata">Solo en Linux: ver <see cref="SmartctlRunner.ReadArguments"/>.</param>
+    public static IReadOnlyList<ActiveTestDefinition> Create(string smartctlPath, bool detectSata = false) =>
+        new SmartSelfTest(SmartSelfTest.Runner(smartctlPath), detectSata).Definitions;
 }
 
 /// <summary>
@@ -106,8 +114,9 @@ public static class ActiveTestRunner
             if (!console.IsInteractive)
                 return Finish(ActiveTestOutcome.Rejected, "sin terminal para confirmar; usa --scheduled desde el programador");
 
+            var estimate = await test.EstimateAsync(request.Target, cancellationToken);
             console.Show(
-                $"{test.Description}\nDestino: {request.Target ?? "todo el equipo"}\nDuración estimada: {Duration(test.EstimatedDuration)}\n"
+                $"{test.Description}\nDestino: {request.Target ?? "todo el equipo"}\nDuración estimada: {Duration(estimate)}\n"
                 + $"Impacto: {test.Impact}\nRiesgo: {test.Risk}\nSe puede cancelar con Ctrl+C.");
             if (!inWindow)
                 console.Show("Aviso: estás fuera de la ventana de mantenimiento.");
@@ -164,4 +173,23 @@ public static class ActiveTestLog
 
     public static void Append(string path, ActiveTestRecord record) =>
         File.AppendAllText(path, JsonSerializer.Serialize(record, Options) + "\n");
+
+    /// <summary>Lista vacía si el registro aún no existe; null si no se puede leer o tiene líneas dañadas.</summary>
+    public static IReadOnlyList<ActiveTestRecord>? Read(string path)
+    {
+        try
+        {
+            return File.Exists(path)
+                ?
+                [
+                    .. File.ReadLines(path).Where(l => l.Length > 0).Select(l =>
+                        JsonSerializer.Deserialize<ActiveTestRecord>(l, Options) ?? throw new JsonException()),
+                ]
+                : [];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
 }

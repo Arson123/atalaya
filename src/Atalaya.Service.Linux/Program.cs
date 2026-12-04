@@ -34,18 +34,31 @@ return args switch
     ["--forget-console"] => AsRoot(() => BmcCommands.SetConsole(null, null)),
     ["--set-console-token"] => AsRoot(BmcCommands.SetConsoleToken),
     ["--run-test", .. var test] => Environment.UserName == "root" ? await ActiveTestCommand.RunAsync(
-        test, AtalayaConfig.Parse(File.ReadAllText(LinuxPaths.Config), LinuxRules.RequiredMetrics).ActiveTests,
-        Environment.GetEnvironmentVariable("SUDO_USER") ?? Environment.UserName, LinuxPaths.ActiveTestLog,
-        LinuxPaths.ActiveTestLock, GiveToServiceUser) : AsRoot(() => 0),
+        test, ActiveTests(), ActiveTestSettings(), Environment.GetEnvironmentVariable("SUDO_USER") ?? Environment.UserName,
+        LinuxPaths.ActiveTestLog, LinuxPaths.ActiveTestLock, GiveToServiceUser) : AsRoot(() => 0),
     ["--cancel-test", .. var test] => Environment.UserName == "root" ? await ActiveTestCommand.CancelAsync(
-        test, Environment.GetEnvironmentVariable("SUDO_USER") ?? Environment.UserName, LinuxPaths.ActiveTestLog,
-        GiveToServiceUser) : AsRoot(() => 0),
+        test, ActiveTests(), Environment.GetEnvironmentVariable("SUDO_USER") ?? Environment.UserName,
+        LinuxPaths.ActiveTestLog, GiveToServiceUser) : AsRoot(() => 0),
+    // Lo lanza cada hora atalaya-active-tests.timer.
+    ["--run-scheduled-tests"] => Environment.UserName == "root" ? await ActiveTestCommand.RunScheduledAsync(
+        ActiveTests(), ActiveTestSettings(), LinuxComponents.ReadAcPower(), LinuxPaths.ActiveTestLog,
+        LinuxPaths.ActiveTestLock, GiveToServiceUser) : AsRoot(() => 0),
     _ => ShowUsage(),
 };
 
-// El registro queda a nombre de la cuenta del servicio, para no cambiar los permisos de su carpeta.
+static IReadOnlyList<ActiveTestDefinition> ActiveTests() => ActiveTestCatalog.Create(LinuxPaths.Smartctl, detectSata: true);
+
+static ActiveTestSettings? ActiveTestSettings() =>
+    AtalayaConfig.Parse(File.ReadAllText(LinuxPaths.Config), LinuxRules.RequiredMetrics).ActiveTests;
+
+// El registro y el bloqueo quedan a nombre de la cuenta del servicio, para no cambiar los permisos de su carpeta.
 static void GiveToServiceUser(string path) =>
-    Process.Start(new ProcessStartInfo("/usr/bin/chown", [$"{LinuxPaths.ServiceUser}:{LinuxPaths.ServiceUser}", path])
+    Process.Start(new ProcessStartInfo(
+        "/usr/bin/chown",
+        [
+            $"{LinuxPaths.ServiceUser}:{LinuxPaths.ServiceUser}", path,
+            .. File.Exists(LinuxPaths.ActiveTestLock) ? [LinuxPaths.ActiveTestLock] : Array.Empty<string>(),
+        ])
     {
         UseShellExecute = false,
     })?.WaitForExit();
@@ -101,6 +114,7 @@ static int ShowUsage()
           atalaya --forget-console                        Deja de enviar el estado a la consola.
           atalaya --run-test <prueba> [destino] [--scheduled]  Ejecuta una prueba activa, si está activada y permitida.
           atalaya --cancel-test <prueba> [destino]        Detiene una prueba activa, también en el hardware.
+          atalaya --run-scheduled-tests                   Ejecuta el autotest SMART que toque, si cabe en la ventana.
         """);
     return 2;
 }

@@ -230,7 +230,19 @@ if ($stopped.Count -gt 0) {
     throw "No siguen activos: $($stopped.Name -join ', '). Revisa el registro Aplicación de Windows."
 }
 
-# 7. Accesos directos. La app no se abre desde aquí porque se ejecutaría como administrador.
+# 7. Pruebas activas: cada hora, como SYSTEM, comprueba si toca un autotest SMART. Sin activeTests.enabled no hace nada.
+$hourly = New-ScheduledTaskTrigger -Daily -At '00:00'
+$hourly.Repetition = (New-ScheduledTaskTrigger -Once -At '00:00' -RepetitionInterval (New-TimeSpan -Hours 1) `
+    -RepetitionDuration (New-TimeSpan -Days 1)).Repetition
+# El propio programa decide si hay corriente y detiene el autotest al acabar la ventana de mantenimiento.
+$taskSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew `
+    -ExecutionTimeLimit (New-TimeSpan -Hours 24)
+Register-ScheduledTask -TaskPath '\Atalaya\' -TaskName 'PruebasActivas' -Force -Trigger $hourly -Settings $taskSettings `
+    -Description 'Atalaya: autotests SMART programados, solo si están activados en la configuración.' `
+    -Action (New-ScheduledTaskAction -Execute (Join-Path (Join-Path $programs 'Collector') 'Atalaya.Collector.exe') -Argument '--run-scheduled-tests') `
+    -Principal (New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest) | Out-Null
+
+# 8. Accesos directos. La app no se abre desde aquí porque se ejecutaría como administrador.
 $shell = New-Object -ComObject WScript.Shell
 foreach ($item in $shortcuts) {
     $shortcut = $shell.CreateShortcut($item.Path)

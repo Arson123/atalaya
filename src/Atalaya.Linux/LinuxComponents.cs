@@ -185,6 +185,31 @@ public static partial class LinuxComponents
         ];
     }
 
+    /// <summary>
+    /// False solo si el equipo tiene batería y ningún cargador está conectado. Null si no tiene batería, como un PC de
+    /// escritorio, aunque Linux muestre puertos USB-C sin cargador, o si no se puede leer.
+    /// </summary>
+    public static bool? ReadAcPower(string sysRoot = "/sys")
+    {
+        string[] supplies;
+        try
+        {
+            var root = Path.Combine(sysRoot, "class", "power_supply");
+            supplies = Directory.Exists(root) ? Directory.GetFileSystemEntries(root) : [];
+        }
+        catch (Exception e) when (KernelFile.IsReadFailure(e))
+        {
+            return null;
+        }
+
+        if (ReadBatteries(sysRoot) is not { Count: > 0 })
+            return null;
+
+        return supplies
+            .Where(s => KernelFile.ReadText(Path.Combine(s, "type")) is "Mains" or "USB")
+            .Any(s => KernelFile.ReadText(Path.Combine(s, "online")) == "1");
+    }
+
     /// <summary>Lee los adaptadores físicos. Null si no se puede leer la lista.</summary>
     public static IReadOnlyList<NetworkAdapterInput>? ReadNetwork(string sysRoot = "/sys")
     {

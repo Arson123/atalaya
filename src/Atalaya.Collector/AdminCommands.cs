@@ -190,8 +190,19 @@ internal static class AdminCommands
 
         var settings = AtalayaConfig.Parse(File.ReadAllText(AtalayaPaths.Config)).ActiveTests;
         return await Atalaya.Core.Active.ActiveTestCommand.RunAsync(
-            arguments, settings, System.Security.Principal.WindowsIdentity.GetCurrent().Name, AtalayaPaths.ActiveTestLog,
-            AtalayaPaths.ActiveTestLock);
+            arguments, ActiveTests, settings, System.Security.Principal.WindowsIdentity.GetCurrent().Name,
+            AtalayaPaths.ActiveTestLog, AtalayaPaths.ActiveTestLock);
+    }
+
+    /// <summary>Lo lanza cada hora la tarea \Atalaya\PruebasActivas, como SYSTEM.</summary>
+    public static async Task<int> RunScheduledTestsAsync()
+    {
+        if (!IsAdministrator())
+            return Fail("Este comando necesita permisos de administrador.");
+
+        var settings = AtalayaConfig.Parse(File.ReadAllText(AtalayaPaths.Config)).ActiveTests;
+        return await Atalaya.Core.Active.ActiveTestCommand.RunScheduledAsync(
+            ActiveTests, settings, WindowsBattery.IsOnAcPower(), AtalayaPaths.ActiveTestLog, AtalayaPaths.ActiveTestLock);
     }
 
     public static async Task<int> CancelTestAsync(string[] arguments)
@@ -200,8 +211,11 @@ internal static class AdminCommands
             return Fail("Este comando necesita permisos de administrador.");
 
         return await Atalaya.Core.Active.ActiveTestCommand.CancelAsync(
-            arguments, System.Security.Principal.WindowsIdentity.GetCurrent().Name, AtalayaPaths.ActiveTestLog);
+            arguments, ActiveTests, System.Security.Principal.WindowsIdentity.GetCurrent().Name, AtalayaPaths.ActiveTestLog);
     }
+
+    private static IReadOnlyList<Atalaya.Core.Active.ActiveTestDefinition> ActiveTests =>
+        Atalaya.Core.Active.ActiveTestCatalog.Create(AtalayaPaths.Smartctl);
 
     private static void RestartIfRunning(string name)
     {

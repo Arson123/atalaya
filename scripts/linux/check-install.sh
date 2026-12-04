@@ -49,6 +49,18 @@ check "se registra una prueba de memoria" "sudo atalaya --memory-test passed $TO
 check "un usuario normal no puede pedir pruebas activas" "! atalaya --run-test smart-short </dev/null >/dev/null 2>&1"
 check "una prueba activa no activada se rechaza" "! sudo atalaya --run-test smart-short </dev/null"
 check "el rechazo queda registrado con la cuenta" "sudo tail -1 /var/lib/atalaya/active-tests.jsonl | grep -q '\"requestedBy\":\"$USER\".*\"outcome\":\"Rejected\"'"
+check "el temporizador de las pruebas programadas está activo" "systemctl list-timers --all --no-pager | grep -q atalaya-active-tests.timer"
+check "las pruebas programadas no tienen red" "[ -n \"\$(systemctl show -p IPAddressDeny --value atalaya-active-tests.service)\" ]"
+LINES="$(sudo cat /var/lib/atalaya/active-tests.jsonl | wc -l)"
+check "desactivadas, las pruebas programadas no escriben nada" "sudo systemctl start atalaya-active-tests.service && [ \"\$(sudo cat /var/lib/atalaya/active-tests.jsonl | wc -l)\" -eq $LINES ]"
+# Activadas, con una ventana de dos horas desde ahora: un autotest corto real en el disco de esta máquina temporal.
+sudo cp /etc/atalaya/atalaya.json /tmp/atalaya.json.orig
+HOUR="$(date +%H)"
+sudo python3 -c "import json, sys; p = '/etc/atalaya/atalaya.json'; c = json.load(open(p)); c['activeTests'] = {'enabled': True, 'allowed': ['smart.short'], 'maintenanceWindow': {'days': ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], 'start': '%02d:00' % int(sys.argv[1]), 'end': '%02d:00' % ((int(sys.argv[1]) + 2) % 24)}}; json.dump(c, open(p, 'w'), indent=2)" "$HOUR"
+check "activadas, ejecutan el autotest corto y lo registran" "sudo timeout 900 systemctl start atalaya-active-tests.service; sudo tail -1 /var/lib/atalaya/active-tests.jsonl | grep -Eq '\"test\":\"smart.short\".*\"requestedBy\":\"programada\".*\"outcome\":\"(Passed|Failed|Error)\"'"
+echo "Autotest corto en esta máquina: $(sudo tail -1 /var/lib/atalaya/active-tests.jsonl)"
+check "un autotest ya hecho no se repite en la misma semana" "sudo systemctl start atalaya-active-tests.service && [ \"\$(sudo cat /var/lib/atalaya/active-tests.jsonl | wc -l)\" -eq $((LINES + 1)) ]"
+sudo cp /tmp/atalaya.json.orig /etc/atalaya/atalaya.json
 check "el historial sigue siendo solo de atalaya" "[ -z \"\$(sudo find /var/lib/atalaya ! -user atalaya)\" ]"
 
 check "el servicio se reinicia tras un cierre forzado" "sudo systemctl kill -s KILL atalaya.service && sleep 15 && systemctl is-active --quiet atalaya.service && [ \"\$(systemctl show -p NRestarts --value atalaya.service)\" -ge 1 ]"

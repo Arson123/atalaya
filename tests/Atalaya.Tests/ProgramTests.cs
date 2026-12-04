@@ -51,9 +51,11 @@ public class ProgramTests
     {
         var run = await Collector("--run-test", "smart-short", "--scheduled");
         var cancel = await Collector("--cancel-test", "smart-short");
+        var scheduled = await Collector("--run-scheduled-tests");
 
         Assert.Equal(1, run?.ExitCode);
         Assert.Equal(1, cancel?.ExitCode);
+        Assert.Equal(1, scheduled?.ExitCode);
     }
 
     [Fact]

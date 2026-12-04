@@ -66,7 +66,7 @@ Esto es lo que incluye la primera versión para Windows:
 | Red | Enlace, velocidad, dúplex y errores |
 | Sensores de la placa | Sin lector en esta versión; salen en Unknown |
 
-Esta versión **no incluye pruebas activas** ni instala drivers.
+No instala drivers. Las **pruebas activas** (autotests SMART) están desactivadas por defecto: ver «Pruebas activas».
 
 ## Estados y cobertura
 
@@ -652,7 +652,7 @@ Atalaya no reimplementa Dell SupportAssist, HPE ni Lenovo XClarity (RNF-LOG-05):
 
 ## Pruebas activas (en desarrollo)
 
-**Solo la base.** Todavía no hay ninguna prueba real en el catálogo; la primera serán los autotests SMART. Hasta entonces, cualquier petición se rechaza y queda registrada.
+El catálogo tiene, por ahora, los autotests SMART. Falta probarlos con discos reales: solo se han probado con un `smartctl` simulado y en la máquina virtual de GitHub.
 
 Una prueba activa hace trabajar al hardware, por ejemplo un autotest SMART. Por eso Atalaya las trata aparte:
 
@@ -667,11 +667,39 @@ Una prueba activa hace trabajar al hardware, por ejemplo un autotest SMART. Por 
   La ventana usa la hora local del equipo y puede cruzar la medianoche, por ejemplo de `23:00` a `03:00`. Los días van en inglés.
 - **Solo un administrador las pide:** `sudo atalaya --run-test <prueba> [destino]` en Linux, o `Atalaya.Collector.exe --run-test <prueba> [destino]` como administrador en Windows. La ejecuta el propio comando: **ningún servicio recibe órdenes** y la app sigue siendo de solo lectura.
 - **Antes de empezar** se muestran la duración estimada, el impacto y el riesgo, y hay que escribir «sí» (RF-ACT-02). Sin una terminal para confirmar, se rechaza. Fuera de la ventana de mantenimiento se avisa antes de pedir la confirmación.
-- **Programadas:** el temporizador del sistema lanza el mismo comando con `--scheduled`. Solo se ejecutan dentro de la ventana; fuera, se omiten y se registran como omitidas.
+- **Programadas:** con `--scheduled`, solo se ejecutan dentro de la ventana; fuera, se omiten y se registran como omitidas. Para los autotests SMART, el sistema ya las programa: ver «Autotests SMART».
 - **Cancelar** (RF-ACT-03): Ctrl+C durante la prueba, o `--cancel-test <prueba> [destino]` desde otra terminal. Las dos detienen también la prueba en el hardware.
 - **Una sola a la vez** por equipo.
 - **Nunca modifican datos** (RF-ACT-05): el catálogo no puede contener pruebas que escriban en los discos, y una prueba automática lo comprueba.
 - **Registro** (RF-ACT-08): cada petición, también las rechazadas, queda en `/var/lib/atalaya/active-tests.jsonl` o `%ProgramData%\Atalaya\data\active-tests.jsonl`, en JSON Lines. Incluye la prueba, el destino, **la cuenta del sistema que la pidió** (o «programada»), las fechas, la duración y el resultado: `Passed`, `Failed`, `Cancelled`, `Skipped`, `Rejected` o `Error`. Solo lo leen los administradores y el servicio.
+
+### Autotests SMART
+
+| Prueba | Qué hace | Duración |
+|---|---|---|
+| `smart.short` | Autotest corto: cada disco revisa sus componentes y parte de su superficie | La que indica cada disco; normalmente menos de 10 minutos |
+| `smart.long` | Autotest largo: cada disco lee toda su superficie | La que indica cada disco: de decenas de minutos a varias horas |
+
+- **Solo leen:** el disco no cambia ningún dato. Se ejecutan con `smartctl -t short` o `-t long`, a la vez en todos los discos, o solo en el indicado, que debe estar en la lista de `smartctl --scan`.
+- **Qué discos los admiten:** la mayoría de los SATA y NVMe. Algunos adaptadores USB y controladoras RAID no; esos discos salen como «no admite autotests», que no cuenta como fallo. Si ningún disco los admite, el resultado es `Error`.
+- **Mientras duran**, los discos no entran en reposo y van algo más lentos. Un autotest que tarde más del doble de lo previsto, más 5 minutos, se detiene y se registra como `Error`.
+- **NVMe:** `smartctl` no indica cuánto dura el autotest largo de NVMe, así que se calculan 2 horas.
+- **Resultado:** `Failed` si algún disco encuentra errores, con el nombre, el modelo y el resultado de cada disco (sin números de serie). La app también lo muestra en el siguiente informe SMART, porque ya lee el registro de autotests de cada disco.
+- **Programados:** el largo cada 30 días y el corto cada 7. El largo cuenta también como corto. Basta con activarlos y permitirlos:
+  ```json
+  "activeTests": {
+    "enabled": true,
+    "allowed": ["smart.short", "smart.long"],
+    "maintenanceWindow": { "days": ["saturday"], "start": "02:00", "end": "05:00" }
+  }
+  ```
+  Cada hora, el temporizador `atalaya-active-tests.timer` (Linux) o la tarea `\Atalaya\PruebasActivas` (Windows, como SYSTEM) ejecuta `--run-scheduled-tests`. Solo inicia un autotest si:
+  1. está dentro de la ventana de mantenimiento;
+  2. el equipo está conectado a la corriente: con batería y sin cargador, no se inicia;
+  3. toca: un intento cancelado se repite en la siguiente ventana, y uno correcto, con fallos o con error espera a su turno;
+  4. cabe en lo que queda de ventana, según el disco más lento. Si no cabe, se registra como `Skipped`.
+
+  Si al acabar la ventana sigue en marcha, se detiene en el disco y se registra como `Cancelled`. Mientras no toque nada, no escribe en el registro.
 
 ## Seguridad y privacidad
 

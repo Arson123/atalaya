@@ -32,6 +32,16 @@ public sealed record MaintenanceWindow(IReadOnlyList<string> Days, string Start,
             : (days.Contains(local.DayOfWeek) && now >= start) || (days.Contains(local.AddDays(-1).DayOfWeek) && now < end);
     }
 
+    /// <summary>Cuándo termina la ventana en curso, o null si ahora no hay ninguna.</summary>
+    public DateTime? EndOf(DateTime local)
+    {
+        if (!Contains(local))
+            return null;
+
+        var end = local.Date + Time(End).ToTimeSpan();
+        return end > local ? end : end.AddDays(1);
+    }
+
     internal string? FindProblem()
     {
         if (Days is null || Days.Count == 0

@@ -85,8 +85,11 @@ public static partial class SmartctlRunner
     /// que es ATA.
     /// </summary>
     public static IReadOnlyList<string> ReadArguments(SmartctlDevice device, bool detectSata = false) =>
-        ["-j", "-a", "-n", $"standby,{StandbyExitCode}",
-            "-d", detectSata && device.Type == "scsi" ? "sat,auto" : device.Type, device.Name];
+        ["-j", "-a", "-n", $"standby,{StandbyExitCode}", "-d", TypeArgument(device, detectSata), device.Name];
+
+    /// <summary>Tipo que se pasa con -d. Ver <see cref="ReadArguments"/>.</summary>
+    public static string TypeArgument(SmartctlDevice device, bool detectSata) =>
+        detectSata && device.Type == "scsi" ? "sat,auto" : device.Type;
 
     /// <summary>El código de salida es una máscara de bits: solo los dos primeros impiden usar el resultado.</summary>
     public static SmartctlOutcome Classify(ProcessResult? result) => result switch

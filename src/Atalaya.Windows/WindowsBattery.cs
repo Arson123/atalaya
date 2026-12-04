@@ -44,6 +44,12 @@ public static class WindowsBattery
     public static string? SelectId(string? uniqueId, string? port) =>
         string.IsNullOrWhiteSpace(uniqueId) ? port : uniqueId.Trim();
 
+    /// <summary>False solo si el equipo funciona con batería; null si Windows no lo sabe.</summary>
+    public static bool? IsOnAcPower() => GetSystemPowerStatus(out var status) ? IsOnline(status.AcLineStatus) : null;
+
+    /// <summary>Interpreta ACLineStatus: 0 = con batería, 1 = conectado, 255 = no se sabe.</summary>
+    public static bool? IsOnline(byte acLineStatus) => acLineStatus switch { 0 => false, 1 => true, _ => null };
+
     /// <summary>Interpreta BatteryFlag: 128 = sin batería; 255 = no se sabe.</summary>
     public static bool? IsPresent(byte flag) => flag == 255 ? null : (flag & 128) == 0;
 

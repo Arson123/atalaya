@@ -9,8 +9,8 @@ public static class ActiveTestCommand
     /// <param name="arguments">Lo que sigue a --run-test: prueba, destino opcional y --scheduled opcional.</param>
     /// <param name="account">Cuenta del administrador que lo lanza.</param>
     public static async Task<int> RunAsync(
-        string[] arguments, ActiveTestSettings? settings, string account, string logPath, string lockPath,
-        Action<string>? onLogWritten = null)
+        string[] arguments, IReadOnlyList<ActiveTestDefinition> catalog, ActiveTestSettings? settings, string account,
+        string logPath, string lockPath, Action<string>? onLogWritten = null)
     {
         var scheduled = arguments.Contains("--scheduled");
         var rest = arguments.Where(a => a != "--scheduled").ToArray();
@@ -29,7 +29,7 @@ public static class ActiveTestCommand
         {
             var record = await ActiveTestRunner.RunAsync(
                 new ActiveTestRequest(rest[0], rest.ElementAtOrDefault(1), scheduled ? "programada" : account, scheduled),
-                ActiveTestCatalog.All, settings, () => DateTimeOffset.Now, TimeZoneInfo.Local, new TerminalConsole(),
+                catalog, settings, () => DateTimeOffset.Now, TimeZoneInfo.Local, new TerminalConsole(),
                 lockPath, cancel.Token);
             ActiveTestLog.Append(logPath, record);
             onLogWritten?.Invoke(logPath);
@@ -43,11 +43,13 @@ public static class ActiveTestCommand
     }
 
     /// <summary>Detiene una prueba que sigue en el hardware, por ejemplo un autotest SMART, y lo registra.</summary>
-    public static async Task<int> CancelAsync(string[] arguments, string account, string logPath, Action<string>? onLogWritten = null)
+    public static async Task<int> CancelAsync(
+        string[] arguments, IReadOnlyList<ActiveTestDefinition> catalog, string account, string logPath,
+        Action<string>? onLogWritten = null)
     {
         if (arguments.Length is < 1 or > 2)
             return Usage();
-        if (ActiveTestCatalog.All.FirstOrDefault(t => t.Id == arguments[0]) is not { } test)
+        if (catalog.FirstOrDefault(t => t.Id == arguments[0]) is not { } test)
         {
             Console.Error.WriteLine("La prueba no existe.");
             return 1;
@@ -61,6 +63,42 @@ public static class ActiveTestCommand
         onLogWritten?.Invoke(logPath);
         Console.WriteLine("Prueba cancelada.");
         return 0;
+    }
+
+    /// <summary>
+    /// --run-scheduled-tests: lo lanza el sistema cada hora (temporizador de systemd o Programador de tareas). Solo
+    /// escribe en el registro si inicia, omite o termina una prueba.
+    /// </summary>
+    /// <param name="onAcPower">False solo si el equipo funciona con batería; null si no se sabe.</param>
+    public static async Task<int> RunScheduledAsync(
+        IReadOnlyList<ActiveTestDefinition> catalog, ActiveTestSettings? settings, bool? onAcPower, string logPath,
+        string lockPath, Action<string>? onLogWritten = null)
+    {
+        if (settings is not { Enabled: true })
+            return 0;
+
+        using var stop = new CancellationTokenSource();
+        // Al detener el programa (systemd, un apagado o Ctrl+C) se detiene también el autotest en el disco.
+        void OnStop(System.Runtime.InteropServices.PosixSignalContext context)
+        {
+            context.Cancel = true;
+            stop.Cancel();
+        }
+
+        using var onTerm = System.Runtime.InteropServices.PosixSignalRegistration.Create(
+            System.Runtime.InteropServices.PosixSignal.SIGTERM, OnStop);
+        using var onInt = System.Runtime.InteropServices.PosixSignalRegistration.Create(
+            System.Runtime.InteropServices.PosixSignal.SIGINT, OnStop);
+        var record = await ScheduledTests.RunAsync(
+            catalog, settings, ActiveTestLog.Read(logPath), onAcPower, () => DateTimeOffset.Now, TimeZoneInfo.Local,
+            lockPath, stop.Token);
+        if (record is null)
+            return 0;
+
+        ActiveTestLog.Append(logPath, record);
+        onLogWritten?.Invoke(logPath);
+        Console.WriteLine($"{record.Test}: {Text(record.Outcome)}. {record.Detail}");
+        return record.Outcome is ActiveTestOutcome.Error ? 1 : 0;
     }
 
     private static string Text(ActiveTestOutcome outcome) => outcome switch

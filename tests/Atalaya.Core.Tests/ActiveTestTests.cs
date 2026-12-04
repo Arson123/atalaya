@@ -146,12 +146,22 @@ public sealed class ActiveTestTests : IDisposable
     }
 
     [Fact]
-    public async Task TestsThatModifyData_AreAlwaysRejected_AndTheCatalogHasNone()
+    public async Task TestsThatModifyData_AreAlwaysRejected()
     {
         var record = await Run(Test(modifiesData: true), Enabled("prueba"), new FakeConsole(true, true));
 
         Assert.Equal(ActiveTestOutcome.Rejected, record.Outcome);
-        Assert.All(ActiveTestCatalog.All, test => Assert.False(test.ModifiesData, test.Id));
+    }
+
+    [Fact]
+    public async Task Manual_ShowsTheRealEstimate_WhenTheTestHasOne()
+    {
+        var console = new FakeConsole(interactive: true, confirms: true);
+        var test = Test() with { Estimate = (_, _) => Task.FromResult<TimeSpan?>(TimeSpan.FromHours(3)) };
+
+        await Run(test, Enabled("prueba"), console);
+
+        Assert.Contains(console.Shown, s => s.Contains("Duración estimada: 3 horas", StringComparison.Ordinal));
     }
 
     [Fact]

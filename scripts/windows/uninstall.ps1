@@ -29,6 +29,20 @@ foreach ($name in $names) {
     if (Get-Service -Name $name -ErrorAction SilentlyContinue) { Stop-Service -Name $name -Force }
 }
 
+# Tarea de las pruebas activas. Si hay un autotest en marcha, el disco lo termina por su cuenta: solo lee.
+if (Get-ScheduledTask -TaskPath '\Atalaya\' -TaskName 'PruebasActivas' -ErrorAction SilentlyContinue) {
+    Stop-ScheduledTask -TaskPath '\Atalaya\' -TaskName 'PruebasActivas'
+    Unregister-ScheduledTask -TaskPath '\Atalaya\' -TaskName 'PruebasActivas' -Confirm:$false
+}
+try {
+    $scheduler = New-Object -ComObject Schedule.Service
+    $scheduler.Connect()
+    $scheduler.GetFolder('\').DeleteFolder('Atalaya', 0)
+}
+catch {
+    # La carpeta no existe o tiene otras tareas: se deja.
+}
+
 # Solo se cierra la app instalada, no otras copias.
 $appPath = Join-Path (Join-Path $programs 'App') 'Atalaya.App.exe'
 Get-Process -Name 'Atalaya.App' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $appPath } |

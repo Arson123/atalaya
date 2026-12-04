@@ -1,0 +1,30 @@
+[Unit]
+Description=Atalaya: autotests SMART programados, si están activados
+Documentation=https://github.com/Arson123/atalaya
+
+[Service]
+Type=oneshot
+ExecStart=/opt/atalaya/atalaya --run-scheduled-tests
+# Un autotest largo puede durar horas; el propio programa lo detiene al acabar la ventana de mantenimiento.
+TimeoutStartSec=infinity
+TimeoutStopSec=60
+# root solo con lo necesario: autotests de SATA (RAWIO) y NVMe (SYS_ADMIN), y escribir en el registro de la cuenta atalaya.
+CapabilityBoundingSet=CAP_SYS_RAWIO CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_CHOWN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/atalaya
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native

@@ -203,4 +203,11 @@ public sealed class NetworkAndBatteryTests : IDisposable
     [InlineData(255, null)]
     public void BatteryFlag_DistinguishesAbsentFromUnknown(byte flag, bool? expected) =>
         Assert.Equal(expected, WindowsBattery.IsPresent(flag));
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(255, null)]
+    public void AcLineStatus_IsFalseOnlyOnBattery(byte status, bool? expected) =>
+        Assert.Equal(expected, WindowsBattery.IsOnline(status));
 }
