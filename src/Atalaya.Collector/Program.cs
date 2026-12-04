@@ -25,6 +25,7 @@ return args switch
     ["--run-test", .. var test] => await AdminCommands.RunTestAsync(test),
     ["--cancel-test", .. var test] => await AdminCommands.CancelTestAsync(test),
     ["--run-scheduled-tests"] => await AdminCommands.RunScheduledTestsAsync(),
+    ["--offline-diagnostic", .. var diagnostic] => await AdminCommands.OfflineDiagnosticAsync(diagnostic),
     _ => ShowUsage(),
 };
 
@@ -80,6 +81,7 @@ static int ShowUsage()
           --run-test <prueba> [destino] [--scheduled]  Ejecuta una prueba activa, si está activada y permitida.
           --cancel-test <prueba> [destino]      Detiene una prueba activa, también en el hardware.
           --run-scheduled-tests                 Ejecuta el autotest SMART que toque, si cabe en la ventana.
+          --offline-diagnostic memory [--case <texto>]  Abre el diagnóstico de memoria, si hay síntomas o un caso.
         """);
     return 2;
 }

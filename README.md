@@ -671,7 +671,7 @@ Una prueba activa hace trabajar al hardware, por ejemplo un autotest SMART. Por 
 - **Cancelar** (RF-ACT-03): Ctrl+C durante la prueba, o `--cancel-test <prueba> [destino]` desde otra terminal. Las dos detienen también la prueba en el hardware.
 - **Una sola a la vez** por equipo.
 - **Nunca modifican datos** (RF-ACT-05): el catálogo no puede contener pruebas que escriban en los discos, y una prueba automática lo comprueba.
-- **Registro** (RF-ACT-08): cada petición, también las rechazadas, queda en `/var/lib/atalaya/active-tests.jsonl` o `%ProgramData%\Atalaya\data\active-tests.jsonl`, en JSON Lines. Incluye la prueba, el destino, **la cuenta del sistema que la pidió** (o «programada»), las fechas, la duración y el resultado: `Passed`, `Failed`, `Cancelled`, `Skipped`, `Rejected` o `Error`. Solo lo leen los administradores y el servicio.
+- **Registro** (RF-ACT-08): cada petición, también las rechazadas, queda en `/var/lib/atalaya/active-tests.jsonl` o `%ProgramData%\Atalaya\data\active-tests.jsonl`, en JSON Lines. Incluye la prueba, el destino, **la cuenta del sistema que la pidió** (o «programada»), las fechas, la duración y el resultado: `Passed`, `Failed`, `Cancelled`, `Skipped`, `Rejected`, `Error` o `StartedOffline`. Solo lo leen los administradores y el servicio.
 
 ### Autotests SMART
 
@@ -700,6 +700,17 @@ Una prueba activa hace trabajar al hardware, por ejemplo un autotest SMART. Por 
   4. cabe en lo que queda de ventana, según el disco más lento. Si no cabe, se registra como `Skipped`.
 
   Si al acabar la ventana sigue en marcha, se detiene en el disco y se registra como `Cancelled`. Mientras no toque nada, no escribe en el registro.
+
+### Diagnóstico de memoria fuera del sistema
+
+`--offline-diagnostic memory [--case <texto>]`, como administrador (RF-ACT-07). Prueba la RAM fuera del sistema operativo, así que el equipo se reinicia y no se puede usar mientras dura.
+
+- **Solo con un motivo:** síntomas o un caso de soporte abierto. Son síntomas un dato de RAM en Warning o Critical (pantallazos, WHEA 47, errores de EDAC, módulos que faltan o una prueba con errores) y los errores graves de la CPU (WHEA 18 o un Machine Check no corregido). Los lee del servicio, por el mismo canal que la app. Si el servicio no responde, hace falta `--case`.
+- **Caso de soporte:** hasta 64 caracteres, sin saltos de línea, por ejemplo `--case INC-2026-0042`. Queda en el registro.
+- **Autorización:** como las demás pruebas, con `"allowed": ["memory.offline"]` y la confirmación «sí». **Nunca se programa.**
+- **Windows:** abre el Diagnóstico de memoria de Windows, que pregunta si reiniciar ahora o en el próximo arranque. Atalaya lee el resultado al volver, como hasta ahora.
+- **Linux:** no reinicia nada. Explica cómo arrancar Memtest86+ desde el menú de arranque y cómo registrar el resultado con `sudo atalaya --memory-test`.
+- **Registro:** `StartedOffline` («iniciada fuera del sistema»), con los síntomas o el caso. Atalaya no ve el final del diagnóstico.
 
 ## Seguridad y privacidad
 

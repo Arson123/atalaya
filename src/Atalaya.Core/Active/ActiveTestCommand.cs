@@ -34,7 +34,7 @@ public static class ActiveTestCommand
             ActiveTestLog.Append(logPath, record);
             onLogWritten?.Invoke(logPath);
             Console.WriteLine($"Resultado: {Text(record.Outcome)}. {record.Detail}");
-            return record.Outcome is ActiveTestOutcome.Passed or ActiveTestOutcome.Skipped ? 0 : 1;
+            return record.Outcome is ActiveTestOutcome.Passed or ActiveTestOutcome.Skipped or ActiveTestOutcome.StartedOffline ? 0 : 1;
         }
         finally
         {
@@ -101,6 +101,33 @@ public static class ActiveTestCommand
         return record.Outcome is ActiveTestOutcome.Error ? 1 : 0;
     }
 
+    /// <summary>--offline-diagnostic memory [--case texto]: solo con síntomas o un caso de soporte (HU-041).</summary>
+    /// <param name="memory">El diagnóstico de cada sistema; no está en el catálogo de --run-test.</param>
+    public static async Task<int> OfflineDiagnosticAsync(
+        string[] arguments, ActiveTestDefinition memory, ActiveTestSettings? settings,
+        Func<Task<MachineSnapshot?>> readSnapshot, string account, string logPath, string lockPath,
+        Action<string>? onLogWritten = null)
+    {
+        var scheduled = arguments.Contains("--scheduled");
+        var rest = arguments.Where(a => a != "--scheduled").ToArray();
+        if (rest is not (["memory"] or ["memory", "--case", _]))
+            return Usage();
+        var supportCase = rest.ElementAtOrDefault(2);
+        if (supportCase is not null && !OfflineDiagnostic.IsValidCase(supportCase))
+        {
+            Console.Error.WriteLine("El caso de soporte debe tener entre 1 y 64 caracteres, sin saltos de línea ni otros controles.");
+            return 2;
+        }
+
+        var record = await OfflineDiagnostic.RunAsync(
+            supportCase, scheduled, await readSnapshot(), memory, settings, account, () => DateTimeOffset.Now,
+            TimeZoneInfo.Local, new TerminalConsole(), lockPath, CancellationToken.None);
+        ActiveTestLog.Append(logPath, record);
+        onLogWritten?.Invoke(logPath);
+        Console.WriteLine($"Resultado: {Text(record.Outcome)}. {record.Detail}");
+        return record.Outcome == ActiveTestOutcome.StartedOffline ? 0 : 1;
+    }
+
     private static string Text(ActiveTestOutcome outcome) => outcome switch
     {
         ActiveTestOutcome.Passed => "correcta",
@@ -108,12 +135,15 @@ public static class ActiveTestCommand
         ActiveTestOutcome.Cancelled => "cancelada",
         ActiveTestOutcome.Skipped => "omitida",
         ActiveTestOutcome.Rejected => "rechazada",
+        ActiveTestOutcome.StartedOffline => "iniciada fuera del sistema",
         _ => "error",
     };
 
     private static int Usage()
     {
-        Console.Error.WriteLine("Usa: --run-test <prueba> [destino] [--scheduled] o --cancel-test <prueba> [destino]");
+        Console.Error.WriteLine(
+            "Usa: --run-test <prueba> [destino] [--scheduled], --cancel-test <prueba> [destino] "
+            + "o --offline-diagnostic memory [--case <texto>]");
         return 2;
     }
 

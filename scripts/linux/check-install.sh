@@ -49,6 +49,8 @@ check "se registra una prueba de memoria" "sudo atalaya --memory-test passed $TO
 check "un usuario normal no puede pedir pruebas activas" "! atalaya --run-test smart-short </dev/null >/dev/null 2>&1"
 check "una prueba activa no activada se rechaza" "! sudo atalaya --run-test smart-short </dev/null"
 check "el rechazo queda registrado con la cuenta" "sudo tail -1 /var/lib/atalaya/active-tests.jsonl | grep -q '\"requestedBy\":\"$USER\".*\"outcome\":\"Rejected\"'"
+check "un usuario normal no puede pedir el diagnóstico de memoria" "! atalaya --offline-diagnostic memory --case INC-1 </dev/null >/dev/null 2>&1"
+check "el diagnóstico de memoria sin autorizar se rechaza y se registra" "! sudo atalaya --offline-diagnostic memory --case INC-1 </dev/null && sudo tail -1 /var/lib/atalaya/active-tests.jsonl | grep -q '\"test\":\"memory.offline\".*\"outcome\":\"Rejected\".*caso de soporte: INC-1'"
 check "el temporizador de las pruebas programadas está activo" "systemctl list-timers --all --no-pager | grep -q atalaya-active-tests.timer"
 check "las pruebas programadas no tienen red" "[ -n \"\$(systemctl show -p IPAddressDeny --value atalaya-active-tests.service)\" ]"
 LINES="$(sudo cat /var/lib/atalaya/active-tests.jsonl | wc -l)"

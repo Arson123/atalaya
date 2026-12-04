@@ -39,6 +39,11 @@ return args switch
     ["--cancel-test", .. var test] => Environment.UserName == "root" ? await ActiveTestCommand.CancelAsync(
         test, ActiveTests(), Environment.GetEnvironmentVariable("SUDO_USER") ?? Environment.UserName,
         LinuxPaths.ActiveTestLog, GiveToServiceUser) : AsRoot(() => 0),
+    // Sin reiniciar nada: explica cómo arrancar Memtest86+ y registrar su resultado.
+    ["--offline-diagnostic", .. var diagnostic] => Environment.UserName == "root" ? await ActiveTestCommand.OfflineDiagnosticAsync(
+        diagnostic, OfflineDiagnostic.Memory(TimeSpan.FromHours(2), _ => Task.FromResult(OfflineDiagnostic.LinuxInstructions)),
+        ActiveTestSettings(), ReadSnapshotAsync, Environment.GetEnvironmentVariable("SUDO_USER") ?? Environment.UserName,
+        LinuxPaths.ActiveTestLog, LinuxPaths.ActiveTestLock, GiveToServiceUser) : AsRoot(() => 0),
     // Lo lanza cada hora atalaya-active-tests.timer.
     ["--run-scheduled-tests"] => Environment.UserName == "root" ? await ActiveTestCommand.RunScheduledAsync(
         ActiveTests(), ActiveTestSettings(), LinuxComponents.ReadAcPower(), LinuxPaths.ActiveTestLog,
@@ -47,6 +52,13 @@ return args switch
 };
 
 static IReadOnlyList<ActiveTestDefinition> ActiveTests() => ActiveTestCatalog.Create(LinuxPaths.Smartctl, detectSata: true);
+
+// El mismo canal de solo lectura que usa la app.
+static async Task<MachineSnapshot?> ReadSnapshotAsync() =>
+    SnapshotSocket.FindUid(LinuxPaths.ServiceUser) is { } uid
+    && await SnapshotSocket.ReadAsync(LinuxPaths.Socket, uid, TimeSpan.FromSeconds(5)) is { } json
+        ? MachineSnapshot.Parse(json)
+        : null;
 
 static ActiveTestSettings? ActiveTestSettings() =>
     AtalayaConfig.Parse(File.ReadAllText(LinuxPaths.Config), LinuxRules.RequiredMetrics).ActiveTests;
@@ -115,6 +127,7 @@ static int ShowUsage()
           atalaya --run-test <prueba> [destino] [--scheduled]  Ejecuta una prueba activa, si está activada y permitida.
           atalaya --cancel-test <prueba> [destino]        Detiene una prueba activa, también en el hardware.
           atalaya --run-scheduled-tests                   Ejecuta el autotest SMART que toque, si cabe en la ventana.
+          atalaya --offline-diagnostic memory [--case <texto>]  Explica cómo probar la RAM, si hay síntomas o un caso.
         """);
     return 2;
 }

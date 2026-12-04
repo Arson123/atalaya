@@ -162,7 +162,9 @@ public sealed class SmartSelfTest
 
     private async Task<Status?> StatusAsync(DiskState disk, bool extended, CancellationToken cancellationToken)
     {
-        var result = await _smartctl(["-j", "-c", "-l", "selftest", "-d", disk.Type, disk.Device.Name], cancellationToken);
+        // -i da el modelo; -c, el estado del autotest y su duración en ATA; -l selftest, el registro de NVMe.
+        var result = await _smartctl(
+            ["-j", "-i", "-c", "-l", "selftest", "-d", disk.Type, disk.Device.Name], cancellationToken);
         return SmartctlRunner.Classify(result) == SmartctlOutcome.Read ? Parse(result!.Output, extended) : null;
     }
 

@@ -214,6 +214,36 @@ internal static class AdminCommands
             arguments, ActiveTests, System.Security.Principal.WindowsIdentity.GetCurrent().Name, AtalayaPaths.ActiveTestLog);
     }
 
+    /// <summary>Abre el Diagnóstico de memoria de Windows, que pregunta si reiniciar ahora o en el próximo arranque.</summary>
+    public static async Task<int> OfflineDiagnosticAsync(string[] arguments)
+    {
+        if (!IsAdministrator())
+            return Fail("Este comando necesita permisos de administrador.");
+
+        var memory = Atalaya.Core.Active.OfflineDiagnostic.Memory(TimeSpan.FromHours(1), _ =>
+        {
+            using var process = System.Diagnostics.Process.Start(
+                new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "mdsched.exe"))
+                {
+                    UseShellExecute = false,
+                });
+            return Task.FromResult(
+                "se abrió el Diagnóstico de memoria de Windows: elige reiniciar ahora o en el próximo arranque. "
+                + "Atalaya leerá el resultado al volver");
+        });
+        var settings = AtalayaConfig.Parse(File.ReadAllText(AtalayaPaths.Config)).ActiveTests;
+        return await Atalaya.Core.Active.ActiveTestCommand.OfflineDiagnosticAsync(
+            arguments, memory, settings, ReadSnapshotAsync, System.Security.Principal.WindowsIdentity.GetCurrent().Name,
+            AtalayaPaths.ActiveTestLog, AtalayaPaths.ActiveTestLock);
+    }
+
+    // El mismo canal de solo lectura que usa la app.
+    private static async Task<MachineSnapshot?> ReadSnapshotAsync() =>
+        SnapshotPipe.FindServiceSid() is { } owner
+        && await SnapshotPipe.ReadAsync(SnapshotPipe.DefaultName, owner, TimeSpan.FromSeconds(5)) is { } json
+            ? MachineSnapshot.Parse(json)
+            : null;
+
     private static IReadOnlyList<Atalaya.Core.Active.ActiveTestDefinition> ActiveTests =>
         Atalaya.Core.Active.ActiveTestCatalog.Create(AtalayaPaths.Smartctl);
 

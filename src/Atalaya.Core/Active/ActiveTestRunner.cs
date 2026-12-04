@@ -5,11 +5,13 @@ using System.Text.Json.Serialization;
 namespace Atalaya.Core.Active;
 
 /// <param name="Passed">False si la prueba encontró fallos.</param>
-public sealed record ActiveTestResult(bool Passed, string Detail);
+/// <param name="StartedOffline">La prueba sigue fuera del sistema, por ejemplo tras reiniciar: Atalaya no ve el final.</param>
+public sealed record ActiveTestResult(bool Passed, string Detail, bool StartedOffline = false);
 
 /// <summary>Prueba activa del catálogo. Nunca puede modificar datos (RF-ACT-05).</summary>
 /// <param name="Cancel">Detiene la prueba también en el hardware, por ejemplo un autotest SMART.</param>
 /// <param name="Estimate">Duración real según el equipo, si se puede saber; si no, se usa EstimatedDuration.</param>
+/// <param name="ManualOnly">Nunca se ejecuta programada.</param>
 public sealed record ActiveTestDefinition(
     string Id,
     string Description,
@@ -19,7 +21,8 @@ public sealed record ActiveTestDefinition(
     bool ModifiesData,
     Func<string?, CancellationToken, Task<ActiveTestResult>> Run,
     Func<string?, CancellationToken, Task> Cancel,
-    Func<string?, CancellationToken, Task<TimeSpan?>>? Estimate = null)
+    Func<string?, CancellationToken, Task<TimeSpan?>>? Estimate = null,
+    bool ManualOnly = false)
 {
     public async Task<TimeSpan> EstimateAsync(string? target, CancellationToken cancellationToken) =>
         Estimate is null ? EstimatedDuration : await Estimate(target, cancellationToken) ?? EstimatedDuration;
@@ -36,6 +39,7 @@ public enum ActiveTestOutcome
     Skipped,
     Rejected,
     Error,
+    StartedOffline,
 }
 
 /// <summary>Registro de cada petición (RF-ACT-08). No guarda más datos personales que la cuenta.</summary>
@@ -102,6 +106,8 @@ public static class ActiveTestRunner
             return Finish(ActiveTestOutcome.Rejected, "la prueba no está permitida (activeTests.allowed)");
         if (test.ModifiesData)
             return Finish(ActiveTestOutcome.Rejected, "la prueba modificaría datos y nunca se ejecuta (RF-ACT-05)");
+        if (request.Scheduled && test.ManualOnly)
+            return Finish(ActiveTestOutcome.Rejected, "esta prueba solo se puede pedir a mano");
 
         var inWindow = settings.MaintenanceWindow?.Contains(TimeZoneInfo.ConvertTime(requested, zone).DateTime) == true;
         if (request.Scheduled)
@@ -141,7 +147,10 @@ public static class ActiveTestRunner
             try
             {
                 var result = await test.Run(request.Target, cancellationToken);
-                return Finish(result.Passed ? ActiveTestOutcome.Passed : ActiveTestOutcome.Failed, result.Detail, started);
+                var outcome = result.StartedOffline ? ActiveTestOutcome.StartedOffline
+                    : result.Passed ? ActiveTestOutcome.Passed
+                    : ActiveTestOutcome.Failed;
+                return Finish(outcome, result.Detail, started);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

@@ -138,14 +138,14 @@ public sealed class SmartSelfTestTests
         Assert.Equal(
             [
                 "--scan -j",
-                "-j -c -l selftest -d sat /dev/sda",
+                "-j -i -c -l selftest -d sat /dev/sda",
                 "-j -t short -d sat /dev/sda",
-                "-j -c -l selftest -d nvme /dev/nvme0",
+                "-j -i -c -l selftest -d nvme /dev/nvme0",
                 "-j -t short -d nvme /dev/nvme0",
-                "-j -c -l selftest -d sat /dev/sda",
-                "-j -c -l selftest -d nvme /dev/nvme0",
-                "-j -c -l selftest -d sat /dev/sda",
-                "-j -c -l selftest -d nvme /dev/nvme0",
+                "-j -i -c -l selftest -d sat /dev/sda",
+                "-j -i -c -l selftest -d nvme /dev/nvme0",
+                "-j -i -c -l selftest -d sat /dev/sda",
+                "-j -i -c -l selftest -d nvme /dev/nvme0",
             ],
             fake.Calls);
         Assert.Equal(2, fake.Waits);
