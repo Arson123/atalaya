@@ -96,6 +96,16 @@ function Undo-Update {
     }
     if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force -Confirm:$false }
 
+    # Los servicios y la tarea creados en esta instalación usarían un programa anterior que no los conoce.
+    foreach ($service in $services) {
+        if ($service.Name -notin $existed -and (Get-Service -Name $service.Name -ErrorAction SilentlyContinue)) {
+            Invoke-Native 'sc.exe' @('delete', $service.Name)
+        }
+    }
+    if (-not $taskExisted -and (Get-ScheduledTask -TaskPath '\Atalaya\' -TaskName 'PruebasActivas' -ErrorAction SilentlyContinue)) {
+        Unregister-ScheduledTask -TaskPath '\Atalaya\' -TaskName 'PruebasActivas' -Confirm:$false
+    }
+
     # La versión anterior podría no incluir la app.
     if (-not (Test-Path -LiteralPath $appPath)) {
         foreach ($item in $shortcuts) {
@@ -142,6 +152,8 @@ catch {
 # Si falla cualquier paso a partir de aquí, se recuperan los programas y servicios anteriores.
 $wasRunning = @($services | ForEach-Object { Get-Service -Name $_.Name -ErrorAction SilentlyContinue } |
     Where-Object { $_.Status -eq 'Running' } | ForEach-Object { $_.Name })
+$existed = @($services | ForEach-Object { Get-Service -Name $_.Name -ErrorAction SilentlyContinue } | ForEach-Object { $_.Name })
+$taskExisted = [bool](Get-ScheduledTask -TaskPath '\Atalaya\' -TaskName 'PruebasActivas' -ErrorAction SilentlyContinue)
 try {
 foreach ($service in $services) {
     if (Get-Service -Name $service.Name -ErrorAction SilentlyContinue) {
@@ -223,9 +235,11 @@ else {
 }
 
 # 6. Inicio: se comprueba que los servicios sigan activos, no solo que hayan arrancado.
-foreach ($name in $reader, $collector) { Start-Service -Name $name }
+# El del BMC y el de la consola se inician aunque no estén configurados: sin configuración no se conectan a nada.
+$names = @($services | ForEach-Object { $_.Name })
+foreach ($name in $names) { Start-Service -Name $name }
 Start-Sleep -Seconds 15
-$stopped = @(Get-Service -Name $reader, $collector | Where-Object { $_.Status -ne 'Running' })
+$stopped = @(Get-Service -Name $names | Where-Object { $_.Status -ne 'Running' })
 if ($stopped.Count -gt 0) {
     throw "No siguen activos: $($stopped.Name -join ', '). Revisa el registro Aplicación de Windows."
 }
@@ -262,4 +276,4 @@ catch {
 
 # Queda fuera del bloque anterior: una copia borrada a medias ya no sirve para recuperar la versión anterior.
 if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force -Confirm:$false }
-Write-Output 'Atalaya está instalado y sus dos servicios están activos. Abre la app desde el menú Inicio.'
+Write-Output 'Atalaya está instalado y sus servicios están activos. Abre la app desde el menú Inicio.'
