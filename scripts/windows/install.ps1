@@ -140,8 +140,9 @@ if (-not (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'smartmontools\bin
 # 2. Programas: la copia se completa antes de reemplazar la versión anterior.
 New-Item -ItemType Directory -Path $staging | Out-Null
 try {
-    foreach ($program in $services + $app) {
-        Copy-Item -LiteralPath (Join-Path $Source $program.Folder) -Destination $staging -Recurse
+    # Varios servicios comparten la carpeta Collector: cada carpeta se copia una sola vez.
+    foreach ($folder in @($services + $app | ForEach-Object { $_.Folder } | Select-Object -Unique)) {
+        Copy-Item -LiteralPath (Join-Path $Source $folder) -Destination $staging -Recurse
     }
 }
 catch {
