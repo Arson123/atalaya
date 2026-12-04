@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/atalaya.svg" width="96" height="96" alt=""></p>
+
 # Atalaya
 
 Atalaya vigila la salud del hardware de un computador de forma continua y en solo lectura. Explica cada alerta y **nunca da por sano un dato que no pudo leer**.
@@ -287,7 +289,7 @@ smartmontools no se desinstala. En cada cuenta que haya usado la app puede queda
 ## Uso
 
 - **Ventana:** arriba, una frase con el estado del equipo, por ejemplo «Revisa la RAM» o «Todo bien», y cuántos datos se leyeron. A la izquierda, los componentes, con los problemas primero; a la derecha, el componente elegido, con una tarjeta por cada dato con problema: su nombre en palabras claras, el valor, el límite y el motivo. **Detalle técnico**, plegado, muestra el nombre técnico, el estado, la fuente, la fecha y el motivo completo de cada dato, y se puede copiar. Sigue el modo claro u oscuro del sistema y se puede usar con el teclado.
-- **Bandeja:** al cerrar la ventana, la app sigue en la bandeja para avisarte. El icono y su texto muestran el estado. Si eliges **Salir**, la app deja de mostrar avisos, pero los servicios siguen vigilando.
+- **Bandeja:** al cerrar la ventana, la app sigue en la bandeja para avisarte. El icono es el logo de Atalaya con una insignia del estado, con su color y su símbolo (✓, !, ✕ o ?), y su texto dice el estado. Si eliges **Salir**, la app deja de mostrar avisos, pero los servicios siguen vigilando.
 - **Avisos:** la app avisa de los problemas nuevos o que empeoran. También avisa si un dato sigue en Unknown durante 3 lecturas, salvo en las dos excepciones anteriores. Si hay varios avisos pendientes, los reúne en uno.
 - **Primera lectura:** los datos que dependen de cambios en los discos salen en Unknown hasta el segundo informe SMART, unos 30 minutos después.
 
