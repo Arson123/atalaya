@@ -48,10 +48,10 @@ public sealed class LinuxAppTests : IDisposable
             window.Show();
             window.Update(DisplayState.Create(snapshot, now));
             var texts = window.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-            Assert.Contains("Equipo: WARNING", texts);
+            Assert.Contains("Revisa la CPU", texts);
 
             window.Update(DisplayState.Create(null, now));
-            Assert.DoesNotContain("Equipo: WARNING", window.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text));
+            Assert.DoesNotContain("Revisa la CPU", window.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text));
         }, CancellationToken.None);
     }
 

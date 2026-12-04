@@ -317,25 +317,33 @@ public sealed class AppTests : IDisposable
         {
             var window = new MainWindow();
             window.Show();
-            List<string?> Texts() => [.. window.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text)];
+            List<string?> Texts() => [.. window.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text)];
+            List<string?> AllTexts() => [.. window.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text)];
 
             window.Update(State(Snapshot(memory: 3)));
-            Assert.Contains(Texts(), t => t == "Equipo: WARNING");
-            Assert.Contains(Texts(), t => t == "Cobertura: 3 de 4");
+            Assert.Contains(Texts(), t => t == "Revisa la RAM");
+            Assert.Contains(Texts(), t => t?.Contains("3 de 4 datos leídos") == true);
             Assert.Contains(Texts(), t => t?.Contains("no predice todas las fallas") == true);
-            Assert.Contains(Texts(), t => t?.Contains("187 y 188") == true);
-            Assert.Contains(Texts(), t => t?.Contains("percentage_used") == true);
-            Assert.Contains(Texts(), t => t?.Contains("macOS") == true);
+            Assert.Contains(AllTexts(), t => t?.Contains("187 y 188") == true);
+            Assert.Contains(AllTexts(), t => t?.Contains("percentage_used") == true);
+            Assert.Contains(AllTexts(), t => t?.Contains("macOS") == true);
 
-            var status = window.GetLogicalDescendants().OfType<TextBlock>().Single(t => t.Text == "Equipo: WARNING");
-            Assert.Equal(AutomationLiveSetting.Assertive, AutomationProperties.GetLiveSetting(status));
+            var headline = window.GetLogicalDescendants().OfType<TextBlock>().Single(t => t.Text == "Revisa la RAM");
+            Assert.Equal(AutomationLiveSetting.Assertive, AutomationProperties.GetLiveSetting(headline));
+
+            // El nombre técnico y el estado técnico solo aparecen dentro del detalle técnico, que empieza plegado.
+            var technical = window.GetLogicalDescendants().OfType<Expander>().Single(e => Equals(e.Header, "Detalle técnico"));
+            Assert.False(technical.IsExpanded);
+            Assert.All(
+                window.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.Text == "Warning"),
+                t => Assert.Contains(technical, t.GetLogicalAncestors()));
 
             var list = window.ComponentList;
             Assert.Equal("Componentes", AutomationProperties.GetName(list));
             Assert.Equal(5, list.ItemCount);
             var items = list.Items.Cast<ListBoxItem>().ToList();
             Assert.All(items, i => Assert.True(i.Focusable));
-            Assert.Contains(items, i => AutomationProperties.GetName(i)?.StartsWith("RAM: WARNING") == true);
+            Assert.Contains(items, i => AutomationProperties.GetName(i)?.StartsWith("RAM: atención") == true);
 
             // Se puede recorrer con el teclado. Antes, Avalonia debe terminar de mostrar la lista.
             Dispatcher.UIThread.RunJobs();
@@ -344,16 +352,24 @@ public sealed class AppTests : IDisposable
             window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
             Assert.Equal(1, list.SelectedIndex);
 
-            // La selección se mantiene al actualizar los datos.
-            list.SelectedIndex = 2;
+            // Al actualizar, se mantienen la selección y el foco, y el panel derecho muestra el dato nuevo.
+            list.SelectedIndex = 0;
+            Assert.True(items[0].Focus());
             window.Update(State(Snapshot(memory: 4)));
-            Assert.Equal(2, list.SelectedIndex);
+            Assert.Equal(0, list.SelectedIndex);
+            Assert.Same(items[0], list.Items[0]);
+            Assert.True(items[0].IsFocused);
             Assert.Contains(Texts(), t => t?.Contains("4 u") == true);
 
+            technical.IsExpanded = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains(Texts(), t => t == "memory.m");
+            Assert.Contains(Texts(), t => t == "Warning");
+
             window.Update(State(null));
-            Assert.Contains(Texts(), t => t == "Equipo: UNKNOWN");
+            Assert.Contains(Texts(), t => t == "Sin datos del servicio");
             Assert.Equal(0, list.ItemCount);
-            Assert.DoesNotContain(Texts(), t => t?.Contains("4 u") == true);
+            Assert.DoesNotContain(AllTexts(), t => t?.Contains("4 u") == true);
             window.CloseForExit();
         }, CancellationToken.None);
     }
