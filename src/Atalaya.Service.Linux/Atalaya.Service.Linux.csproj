@@ -24,6 +24,7 @@
     <None Include="../../deploy/linux/atalaya-uplink.service" Link="atalaya-uplink.service" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../deploy/linux/atalaya.desktop" Link="atalaya.desktop" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../deploy/linux/atalaya-autostart.desktop" Link="atalaya-autostart.desktop" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../assets/atalaya.svg" Link="atalaya.svg" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

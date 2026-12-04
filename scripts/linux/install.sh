@@ -58,6 +58,7 @@ ln -sfn /opt/atalaya/atalaya /usr/local/bin/atalaya
 if [ -f /opt/atalaya/app/atalaya-app ]; then
     install -o root -g root -m 0644 "$SOURCE/atalaya.desktop" /usr/share/applications/atalaya.desktop
     install -o root -g root -m 0644 "$SOURCE/atalaya-autostart.desktop" /etc/xdg/autostart/atalaya.desktop
+    install -D -o root -g root -m 0644 "$SOURCE/atalaya.svg" /usr/share/icons/hicolor/scalable/apps/atalaya.svg
     echo "App instalada: ábrela desde el menú de aplicaciones. Se iniciará en la bandeja con cada sesión."
 fi
 

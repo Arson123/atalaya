@@ -1,10 +1,8 @@
-using System.Globalization;
 using Atalaya.Core;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 
 namespace Atalaya.App;
@@ -113,33 +111,8 @@ internal sealed class AppController : IDisposable
         if (_iconStatus == state.Status)
             return;
 
-        _tray.Icon = CreateIcon(state.Status);
+        _tray.Icon = Logo.Icon(32, state.Status);
         _iconStatus = state.Status;
-    }
-
-    /// <summary>Dibuja un símbolo distinto para cada estado, además del color.</summary>
-    private static WindowIcon CreateIcon(HealthStatus status)
-    {
-        const int size = 32;
-        var symbol = status switch
-        {
-            HealthStatus.Ok => "✓",
-            HealthStatus.Warning => "!",
-            HealthStatus.Critical => "✕",
-            _ => "?",
-        };
-        var text = new FormattedText(
-            symbol, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface(FontFamily.Default, weight: FontWeight.Bold), 24, Brushes.White);
-
-        using var bitmap = new RenderTargetBitmap(new PixelSize(size, size));
-        using (var context = bitmap.CreateDrawingContext())
-        {
-            context.DrawRectangle(StatusColors.Badge(status), null, new Rect(0, 0, size, size), 6, 6);
-            context.DrawText(text, new Point((size - text.Width) / 2, (size - text.Height) / 2));
-        }
-
-        return new WindowIcon(bitmap);
     }
 
     private void ShowWindow()

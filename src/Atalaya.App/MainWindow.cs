@@ -27,7 +27,8 @@ public sealed class MainWindow : Window
     // Por debajo de este ancho, la lista pasa encima del detalle.
     private const double NarrowWidth = 720;
 
-    private readonly Border _header = new() { Padding = new(24, 20) };
+    private readonly Border _header = new() { Padding = new(24, 16, 24, 20) };
+    private readonly TextBlock _brand = Text(15, FontWeight.SemiBold);
     private readonly StatusIcon _headerIcon = new(56, 28);
     private readonly TextBlock _headline = Text(26, FontWeight.SemiBold);
     private readonly TextBlock _subline = Text(15);
@@ -59,6 +60,7 @@ public sealed class MainWindow : Window
     public MainWindow()
     {
         Title = "Atalaya";
+        Icon = Logo.Icon(64);
         Width = 960;
         Height = 700;
         MinWidth = 480;
@@ -118,6 +120,7 @@ public sealed class MainWindow : Window
             return;
 
         var dark = IsDark;
+        _brand.Foreground = Logo.Text(dark);
         _header.Background = StatusColors.Soft(state.Status, dark);
         _headerIcon.Update(state.Status, unmonitored: false);
         _headline.Text = state.Headline;
@@ -148,7 +151,12 @@ public sealed class MainWindow : Window
         headerGrid.Children.Add(_headerIcon);
         Grid.SetColumn(headerTexts, 1);
         headerGrid.Children.Add(headerTexts);
-        _header.Child = new StackPanel { Children = { headerGrid, _info } };
+        // Marca: el dibujo es decorativo; el nombre sí se lee.
+        var mark = new Image { Source = new DrawingImage(Logo.CreateDrawing()), Width = 22, Height = 22, Margin = new(0, 0, 8, 0) };
+        AutomationProperties.SetAccessibilityView(mark, AccessibilityView.Raw);
+        _brand.Text = "Atalaya";
+        var brand = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0, 0, 0, 14), Children = { mark, _brand } };
+        _header.Child = new StackPanel { Children = { brand, headerGrid, _info } };
 
         ScrollViewer.SetHorizontalScrollBarVisibility(ComponentList, ScrollBarVisibility.Disabled);
         _technical.Content = _technicalRows;

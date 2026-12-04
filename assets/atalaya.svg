@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
+  <title>Atalaya</title>
+  <defs>
+    <linearGradient id="teja" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="62">
+      <stop offset="0" stop-color="#15808F"/>
+      <stop offset="1" stop-color="#0B4C59"/>
+    </linearGradient>
+  </defs>
+  <path d="M16,2 H48 A14,14 0 0 1 62,16 V48 A14,14 0 0 1 48,62 H16 A14,14 0 0 1 2,48 V16 A14,14 0 0 1 16,2 Z" fill="url(#teja)"/>
+  <path d="M17,21 L32,10 L47,21 Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M20,21 H44 V31 H20 Z" fill="#fff"/>
+  <path d="M23.5,23.5 H40.5 V28.5 H23.5 Z" fill="url(#teja)"/>
+  <path d="M16,31 H48 V35.5 H16 Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M24,35 L18.5,55 M40,35 L45.5,55" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M23,40 L41.5,50.5 M41,40 L22.5,50.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

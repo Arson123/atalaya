@@ -13,7 +13,15 @@ public sealed class AtalayaApp : Application
         Name = "Atalaya";
         // Claro u oscuro, como el sistema.
         RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Default;
-        Styles.Add(new FluentTheme());
+        // Acento de marca (selección y foco) en lugar del color de acento del sistema.
+        Styles.Add(new FluentTheme
+        {
+            Palettes =
+            {
+                [Avalonia.Styling.ThemeVariant.Light] = new Avalonia.Themes.Fluent.ColorPaletteResources { Accent = Logo.TileTop },
+                [Avalonia.Styling.ThemeVariant.Dark] = new Avalonia.Themes.Fluent.ColorPaletteResources { Accent = Logo.TileTop },
+            },
+        });
     }
 
     public override void OnFrameworkInitializationCompleted()

@@ -348,6 +348,12 @@ public sealed class AppTests : IDisposable
             Assert.Contains(AllTexts(), t => t?.Contains("percentage_used") == true);
             Assert.Contains(AllTexts(), t => t?.Contains("macOS") == true);
 
+            // La marca: el nombre se lee, el dibujo del logo es decorativo y el lector de pantalla lo salta.
+            Assert.Contains(Texts(), t => t == "Atalaya");
+            Assert.NotNull(window.Icon);
+            var logo = window.GetLogicalDescendants().OfType<Image>().Single(i => i.Source is Avalonia.Media.DrawingImage);
+            Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(logo));
+
             var headline = window.GetLogicalDescendants().OfType<TextBlock>().Single(t => t.Text == "Revisa la RAM");
             Assert.Equal(AutomationLiveSetting.Assertive, AutomationProperties.GetLiveSetting(headline));
 

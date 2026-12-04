@@ -3,6 +3,6 @@ Type=Application
 Name=Atalaya
 Comment=Estado de la salud del hardware
 Exec=/opt/atalaya/app/atalaya-app
-Icon=utilities-system-monitor
+Icon=atalaya
 Terminal=false
 Categories=System;Monitor;

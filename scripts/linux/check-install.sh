@@ -23,6 +23,7 @@ check "solo root puede modificar el programa" "[ \"\$(stat -c '%U %a' /opt/atala
 if [ -f /opt/atalaya/app/atalaya-app ]; then
     check "solo root puede modificar la app" "[ \"\$(stat -c '%U %a' /opt/atalaya/app/atalaya-app)\" = 'root 755' ]"
     check "la app está en el menú y se inicia con la sesión" "[ -f /usr/share/applications/atalaya.desktop ] && [ -f /etc/xdg/autostart/atalaya.desktop ]"
+    check "el logo está instalado y lo usan los accesos" "[ \"\$(stat -c '%U %a' /usr/share/icons/hicolor/scalable/apps/atalaya.svg)\" = 'root 644' ] && grep -qx 'Icon=atalaya' /usr/share/applications/atalaya.desktop"
     if command -v desktop-file-validate >/dev/null; then
         check "los accesos de la app son válidos" "desktop-file-validate /usr/share/applications/atalaya.desktop /etc/xdg/autostart/atalaya.desktop"
     fi
@@ -57,6 +58,6 @@ systemd-analyze security atalaya.service atalaya-reader.service --no-pager | tai
 
 check "desinstalar conserva los datos" "sudo bash scripts/linux/uninstall.sh && sudo test -d /var/lib/atalaya && ! test -e /opt/atalaya && id atalaya >/dev/null"
 check "reinstalar conserva el historial" "sudo bash scripts/linux/install.sh $PUBLISHED && wait_for 'atalaya --status >/dev/null 2>&1'"
-check "borrar los datos deja el sistema limpio" "sudo bash scripts/linux/uninstall.sh --delete-data && ! sudo test -e /var/lib/atalaya && ! sudo test -e /etc/atalaya && ! id atalaya >/dev/null 2>&1 && ! id atalaya-reader >/dev/null 2>&1 && ! id atalaya-bmc >/dev/null 2>&1 && ! id atalaya-uplink >/dev/null 2>&1 && ! test -e /etc/xdg/autostart/atalaya.desktop"
+check "borrar los datos deja el sistema limpio" "sudo bash scripts/linux/uninstall.sh --delete-data && ! sudo test -e /var/lib/atalaya && ! sudo test -e /etc/atalaya && ! id atalaya >/dev/null 2>&1 && ! id atalaya-reader >/dev/null 2>&1 && ! id atalaya-bmc >/dev/null 2>&1 && ! id atalaya-uplink >/dev/null 2>&1 && ! test -e /etc/xdg/autostart/atalaya.desktop && ! test -e /usr/share/icons/hicolor/scalable/apps/atalaya.svg"
 
 [ "$FAILED" -eq 0 ] && echo "TODO CORRECTO" || { echo "HAY FALLOS"; exit 1; }
