@@ -35,6 +35,8 @@ public sealed class MainWindow : Window
     private readonly Border _info = new() { CornerRadius = new(6), Padding = new(12, 8), Margin = new(0, 12, 0, 0) };
     private readonly TextBlock _infoText = Text(14);
 
+    // En ventanas estrechas, toda la página se desplaza; en anchas, solo cada panel.
+    private readonly ScrollViewer _page = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
     private readonly Grid _center = new() { Margin = new(24, 16, 24, 0) };
     private readonly ScrollViewer _detailScroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
     private readonly TextBlock _componentTitle = Text(22, FontWeight.SemiBold);
@@ -127,6 +129,7 @@ public sealed class MainWindow : Window
         _infoText.Foreground = StatusColors.Accent(HealthStatus.Unknown, dark);
 
         UpdateComponents(state.Components);
+        _center.IsVisible = state.Components.Count > 0;
         UpdateDetail();
 
         _alertsExpander.Header = $"Avisos recientes ({state.Alerts.Count})";
@@ -191,11 +194,13 @@ public sealed class MainWindow : Window
         root.Children.Add(_header);
         root.Children.Add(footer);
         root.Children.Add(_center);
-        return root;
+        _page.Content = root;
+        return _page;
     }
 
     private void ApplyWidth(bool narrow)
     {
+        _page.VerticalScrollBarVisibility = narrow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
         _center.ColumnDefinitions = narrow ? new("*") : new("300,*");
         _center.RowDefinitions = narrow ? new("Auto,*") : new("*");
         ComponentList.MaxHeight = narrow ? 200 : double.PositiveInfinity;

@@ -134,8 +134,32 @@ public sealed record DisplayState(
         reading.Status,
         IsLimitation(reading) ? Labels.Unmonitored : Labels.Status(reading.Status),
         FormatValue(reading),
-        reading.Limit,
+        PlainLimit(reading.Limit),
         PlainNote(reading));
+
+    /// <summary>
+    /// «&gt;= 2» pasa a «2 o más». Los límites llegan en formato invariante («&gt; 0 / &gt; 10»); lo que no se reconoce se
+    /// deja tal cual.
+    /// </summary>
+    internal static string? PlainLimit(string? limit) => limit is null ? null : string.Join(" · ", limit.Split(" / ").Select(part =>
+    {
+        var pieces = part.Split(' ', 2);
+        if (pieces.Length != 2
+            || !decimal.TryParse(pieces[1], NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
+        {
+            return part;
+        }
+
+        var value = number.ToString("G29", CultureInfo.CurrentCulture);
+        return pieces[0] switch
+        {
+            ">" => $"más de {value}",
+            ">=" => $"{value} o más",
+            "<" => $"menos de {value}",
+            "<=" => $"{value} o menos",
+            _ => part,
+        };
+    }));
 
     private static DisplayDetail CreateDetail(SnapshotReading reading) => new(
         reading.Metric,

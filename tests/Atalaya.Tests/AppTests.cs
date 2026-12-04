@@ -109,6 +109,7 @@ public sealed class AppTests : IDisposable
         Assert.Equal("Pantallazos recientes", problem.Title);
         Assert.Equal("MODELO", problem.Model);
         Assert.Equal("4 pantallazos", problem.Value);
+        Assert.Equal("2 o más", problem.Limit);
         Assert.Equal("Atención", problem.StatusText);
         Assert.Equal("No demuestran que falle la RAM. Se recomienda el diagnóstico de memoria.", problem.Note);
         Assert.Equal("Pantallazos recientes: 4 pantallazos", memory.Summary);
@@ -134,6 +135,25 @@ public sealed class AppTests : IDisposable
             Reading.Measured(other, "disk.m", 3, "u", null, new(ThresholdOperator.Above, Warning: 0, Critical: 10)))), "Discos");
 
         Assert.Equal(["MODELO", "OTRO"], disks.Problems.Select(p => p.Model).Order());
+    }
+
+    [Theory]
+    [InlineData("> 0 / > 10", "más de 0 · más de 10")]
+    [InlineData("< 20", "menos de 20")]
+    [InlineData("<= 1.5", "1,5 o menos")]
+    [InlineData("extraño", "extraño")]
+    public void Limit_IsInPlainWords(string limit, string expected)
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new("es-ES");
+        try
+        {
+            Assert.Equal(expected, DisplayState.PlainLimit(limit));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [Fact]
