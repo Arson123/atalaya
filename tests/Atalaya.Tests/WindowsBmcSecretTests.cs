@@ -36,8 +36,9 @@ public sealed class WindowsBmcSecretTests : IDisposable
         Assert.Null(WindowsBmcSecret.Load(SecretPath));
 
         WindowsBmcSecret.Save(SecretPath, new BmcCredential("admin", "clave"), CurrentUser);
-        // La cuenta lectora no puede modificar el archivo: se manipula una copia.
-        Assert.Throws<UnauthorizedAccessException>(() => File.WriteAllBytes(SecretPath, [1]));
+        // La cuenta lectora no puede modificar el archivo (un administrador sí): se manipula una copia.
+        if (!NotAdminFactAttribute.IsAdmin)
+            Assert.Throws<UnauthorizedAccessException>(() => File.WriteAllBytes(SecretPath, [1]));
         var bytes = File.ReadAllBytes(SecretPath);
         bytes[^5] ^= 0xff;
         var tampered = Path.Combine(_directory, "manipulado.bin");

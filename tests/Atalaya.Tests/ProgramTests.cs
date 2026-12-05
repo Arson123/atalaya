@@ -35,7 +35,7 @@ public class ProgramTests
         Assert.DoesNotContain("S3cr3t", result?.Output ?? "");
     }
 
-    [Fact]
+    [NotAdminFact]
     public async Task SetBmcCredential_WithoutAdmin_IsRejected()
     {
         // Las pruebas se ejecutan sin permisos de administrador.
@@ -46,7 +46,7 @@ public class ProgramTests
         Assert.Equal(1, (await Collector("--forget-bmc-credential"))?.ExitCode);
     }
 
-    [Fact]
+    [NotAdminFact]
     public async Task ActiveTests_WithoutAdmin_AreRejected_BeforeReadingAnything()
     {
         var run = await Collector("--run-test", "smart-short", "--scheduled");
