@@ -1,0 +1,54 @@
+name: Release
+
+# Compila el ZIP de Windows en las máquinas de GitHub y deja una versión de prueba en borrador, para revisarla antes de publicarla.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      # La etiqueta debe coincidir con la versión de los programas, o el medidor de consumo mezclaría versiones.
+      - run: |
+          $version = $env:TAG.TrimStart('v')
+          if (-not (Select-String -Path src/Atalaya.Core/AtalayaInfo.cs -SimpleMatch "Version = `"$version`"")) {
+              throw "La etiqueta $env:TAG no coincide con AtalayaInfo.Version."
+          }
+          "VERSION=$version" >> $env:GITHUB_ENV
+      - run: dotnet test -c Release
+      # Un paso por programa: PowerShell solo comprueba el código de salida del último comando de cada paso.
+      - run: dotnet publish src/Atalaya.Collector -c Release -r win-x64 --self-contained true -o publish/Collector
+      - run: dotnet publish src/Atalaya.SmartReader -c Release -r win-x64 --self-contained true -o publish/SmartReader
+      - run: dotnet publish src/Atalaya.App -c Release -r win-x64 --self-contained true -o publish/App
+      # Misma estructura que el repositorio, para que install.ps1 funcione con el comando del README.
+      - run: |
+          $name = "atalaya-$env:VERSION-win-x64"
+          $root = "dist/$name"
+          New-Item -ItemType Directory -Force "$root/scripts", "$root/config" | Out-Null
+          Copy-Item -Recurse publish "$root/publish"
+          Copy-Item -Recurse scripts/windows "$root/scripts/windows"
+          Copy-Item config/atalaya.json "$root/config/"
+          Copy-Item README.md, README.es.md, LICENSE $root
+          Compress-Archive -Path $root -DestinationPath "dist/$name.zip"
+          $hash = (Get-FileHash "dist/$name.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path dist/SHA256SUMS.txt -Value "$hash  $name.zip" -Encoding ascii
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*.zip
+      - run: gh release create $env:TAG (Get-Item dist/*.zip).FullName dist/SHA256SUMS.txt --draft --prerelease --title "Atalaya $env:VERSION" --generate-notes
