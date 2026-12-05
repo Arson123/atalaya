@@ -85,7 +85,17 @@ public sealed class SnapshotPipeTests : IAsyncDisposable
         var security = client.GetAccessControl();
         var rules = security.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<PipeAccessRule>().ToList();
 
-        Assert.Equal(3, rules.Count);
+        // Con Atalaya instalada existe AtalayaUplink, que solo puede leer.
+        var uplink = SnapshotPipe.FindServiceSid(SnapshotPipe.UplinkAccount);
+        Assert.Equal(uplink is null ? 3 : 4, rules.Count);
+        if (uplink is not null)
+        {
+            var rule = Assert.Single(rules, r => r.IdentityReference.Equals(uplink));
+            Assert.Equal(AccessControlType.Allow, rule.AccessControlType);
+            Assert.Equal((PipeAccessRights)0, rule.PipeAccessRights
+                & (PipeAccessRights.WriteData | PipeAccessRights.CreateNewInstance
+                    | PipeAccessRights.ChangePermissions | PipeAccessRights.TakeOwnership));
+        }
         Assert.Contains(rules, r =>
             ((SecurityIdentifier)r.IdentityReference).IsWellKnown(WellKnownSidType.NetworkSid)
             && r.AccessControlType == AccessControlType.Deny);
