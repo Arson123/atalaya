@@ -1,0 +1,11 @@
+name: Idea or proposal
+description: A new reader, rule or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like and why
+      description: English or Spanish is fine.
+    validations:
+      required: true

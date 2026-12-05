@@ -2,9 +2,31 @@
 
 # Atalaya
 
+[English](README.md) · **Español**
+
+[![Pruebas en Linux](https://github.com/Arson123/atalaya/actions/workflows/linux.yml/badge.svg)](https://github.com/Arson123/atalaya/actions/workflows/linux.yml)
+[![Versión](https://img.shields.io/github/v/release/Arson123/atalaya?include_prereleases&label=versi%C3%B3n)](https://github.com/Arson123/atalaya/releases)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
+
 Atalaya vigila la salud del hardware de un computador de forma continua y en solo lectura. Explica cada alerta y **nunca da por sano un dato que no pudo leer**.
 
-> **⚠️ En pruebas.** La primera versión para Windows 11 funciona, pero solo se ha instalado y probado en **un PC**. Sus archivos **no están firmados**, así que Smart App Control u otra directiva de seguridad puede bloquearlos. Todavía no hay un instalador para descargar: hay que compilar el código.
+> **⚠️ En pruebas.** La primera versión para Windows 11 funciona, pero solo se ha instalado y probado en **un PC**. Sus archivos **no están firmados**, así que Windows mostrará un aviso de SmartScreen, y Smart App Control u otra directiva de seguridad puede bloquearlos. **¿Tienes un NVMe, un HDD, un portátil o Linux?** [Ayúdanos a probarlo](https://github.com/Arson123/atalaya/issues).
+
+<p align="center"><img src="assets/screenshot.png" width="720" alt="Ventana de Atalaya en Windows 11: la cabecera dice Revisa la RAM por 5 pantallazos recientes; los discos, la CPU, la GPU y la red están bien."></p>
+
+## Inicio rápido (Windows 11 x64)
+
+1. Instala smartmontools: `winget install --id smartmontools.smartmontools --exact`
+2. Descarga `atalaya-<versión>-win-x64.zip` y `SHA256SUMS.txt` de [Versiones](https://github.com/Arson123/atalaya/releases) y [comprueba la descarga](#comprobar-la-descarga).
+3. Descomprímelo, revisa [`install.ps1`](scripts/windows/install.ps1) y ejecútalo desde esa carpeta en PowerShell **como administrador**:
+
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\install.ps1
+   ```
+
+4. Abre **Atalaya** desde el menú Inicio, sin permisos de administrador.
+
+Antes de instalar, lee [qué cambia la instalación](#qué-cambia-la-instalación).
 
 ## Contenido
 
@@ -34,7 +56,7 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 | Windows 11 x64 | En pruebas, en un solo PC |
 | Linux | **En desarrollo:** el servicio se puede [instalar desde el código](#instalar-en-linux) y se ha probado en máquinas virtuales de GitHub. Los lectores también se probaron en [un PC real sin instalar Linux](#prueba-en-un-pc-real). La app de Linux solo se ha probado sin escritorio real |
 | macOS | Pendiente; la telemetría será más limitada |
-| Servidores con BMC | Pendiente |
+| Servidores con BMC | **En desarrollo:** probado con datos de ejemplo y con el simulador de DMTF |
 | Máquinas virtuales | Sin vigilancia del hardware; salen en Unknown. Falta probarlo en una máquina virtual real |
 
 **Probado en un PC real con Windows 11:**
@@ -43,6 +65,7 @@ Un sistema solo aparecerá como soportado **después de probar Atalaya en un equ
 - Instalación con el comando de este README, actualización y desinstalación, tanto conservando los datos como borrándolos con `-DeleteData`
 - Permisos de los servicios, reinicio tras cerrarlos a la fuerza y lectura como usuario normal
 - Ventana, avisos, inicio en la bandeja al iniciar sesión y una sola instancia de la app
+- Un autotest SMART corto real, lanzado por la tarea programada, en los dos SSD
 
 **Falta por probar:**
 
@@ -207,7 +230,7 @@ En Linux se pueden compilar y probar la base común, los lectores y el servicio 
 dotnet test tests/Atalaya.Core.Tests -c Release
 ```
 
-Al subir cambios a la rama `etapa-2-linux`, GitHub ejecuta estas pruebas en Ubuntu 24.04 con [este archivo](.github/workflows/linux.yml). En otra máquina temporal instala Atalaya y comprueba sus cuentas, permisos, canal, comandos, reinicio y desinstalación con [`check-install.sh`](scripts/linux/check-install.sh). Son máquinas virtuales, así que **no sirven para probar sensores reales**.
+En cada subida y cada *pull request*, GitHub ejecuta estas pruebas en Ubuntu 24.04 con [este archivo](.github/workflows/linux.yml). En otra máquina temporal instala Atalaya y comprueba sus cuentas, permisos, canal, comandos, reinicio y desinstalación con [`check-install.sh`](scripts/linux/check-install.sh). Son máquinas virtuales, así que **no sirven para probar sensores reales**.
 
 Para esto no hace falta ser administrador ni instalar smartmontools. Algunas pruebas leen datos del equipo, pero no cambian su hardware ni su configuración.
 
@@ -217,13 +240,25 @@ Para esto no hace falta ser administrador ni instalar smartmontools. Algunas pru
 
 ### Qué cambia la instalación
 
-- Crea dos servicios que se inician con Windows: `AtalayaCollector` y `AtalayaSmartReader`.
+- Crea cuatro servicios que se inician con Windows: `AtalayaCollector` (el principal), `AtalayaSmartReader` (el lector SMART), `AtalayaBmc` y `AtalayaUplink`. Los dos últimos no hacen nada hasta que configures un BMC o una consola central.
 - Cada servicio usa su propia cuenta, sin contraseña. **Solo la cuenta del lector SMART se añade al grupo Administradores**, porque la necesita para leer todos los datos.
+- Crea la tarea `\Atalaya\PruebasActivas`, que se ejecuta cada hora como SYSTEM. Con las pruebas activas desactivadas, que es lo predeterminado, termina sin hacer nada.
 - Copia los programas en `C:\Program Files\Atalaya` y guarda la configuración y los datos en `C:\ProgramData\Atalaya`.
 - Añade la app al menú Inicio y la configura para abrirse en la bandeja al iniciar sesión, para todos los usuarios.
-- Registra ambos servicios en el registro de eventos de Windows.
+- Registra los servicios en el registro de eventos de Windows.
 
 No instala drivers.
+
+### Comprobar la descarga
+
+Las versiones de [Versiones](https://github.com/Arson123/atalaya/releases) las compila GitHub a partir del código de este repositorio, con [este archivo](.github/workflows/release.yml). Antes de descomprimir el ZIP:
+
+```powershell
+Get-FileHash .\atalaya-<versión>-win-x64.zip -Algorithm SHA256   # debe coincidir con SHA256SUMS.txt
+gh attestation verify .\atalaya-<versión>-win-x64.zip -R Arson123/atalaya   # opcional, con GitHub CLI
+```
+
+`gh attestation verify` confirma que el ZIP salió de este repositorio y de ese flujo, sin cambios. No sustituye a la firma: Windows seguirá mostrando el aviso de SmartScreen.
 
 ### Instalar
 
@@ -235,9 +270,9 @@ No instala drivers.
 
    Atalaya solo usa `C:\Program Files\smartmontools\bin\smartctl.exe`. Antes de ejecutarlo, comprueba que un usuario normal no pueda reemplazarlo. Si esa ruta contiene un enlace, por ejemplo porque moviste la carpeta, no lo ejecuta y los discos salen en Unknown.
 
-2. [Compila el código y ejecuta las pruebas](#compilar-y-probar).
+2. **Con el ZIP:** descárgalo, [compruébalo](#comprobar-la-descarga), descomprímelo y pasa al paso 4 desde esa carpeta. **Desde el código:** [compílalo y ejecuta las pruebas](#compilar-y-probar).
 
-3. En la carpeta del proyecto, genera los tres programas:
+3. Solo desde el código: en la carpeta del proyecto, genera los tres programas:
 
    ```powershell
    dotnet publish src/Atalaya.Collector -c Release -r win-x64 --self-contained true -o publish/Collector
@@ -247,7 +282,7 @@ No instala drivers.
 
    Ocupan unos 400 MB porque incluyen .NET.
 
-4. Revisa [`install.ps1`](scripts/windows/install.ps1). Después, abre PowerShell **como administrador** en la carpeta del proyecto y ejecútalo:
+4. Revisa [`install.ps1`](scripts/windows/install.ps1). Después, abre PowerShell **como administrador** en la carpeta del proyecto o del ZIP y ejecútalo:
 
    ```powershell
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\install.ps1
@@ -259,7 +294,7 @@ No instala drivers.
 
 ### Actualizar
 
-1. En la carpeta del proyecto, descarga los cambios y elimina los programas generados antes:
+1. **Con el ZIP:** descarga el nuevo, descomprímelo en otra carpeta y pasa al paso 2. **Desde el código:** en la carpeta del proyecto, descarga los cambios y elimina los programas generados antes:
 
    ```powershell
    git pull
@@ -268,7 +303,7 @@ No instala drivers.
 
 2. Si la nueva versión añade campos obligatorios a la configuración, añádelos a tu archivo. Si faltan, los servicios no podrán iniciarse.
 
-3. Repite los pasos 2 a 5 de la instalación.
+3. Repite los pasos 3 a 5 de la instalación (con el ZIP, los pasos 4 y 5).
 
 Se conservan la configuración, el historial y las alertas. Si la actualización falla, el instalador intenta recuperar la versión anterior e iniciar los servicios.
 
@@ -305,7 +340,7 @@ $atalaya = "$env:ProgramFiles\Atalaya\Collector\Atalaya.Collector.exe"
 & $atalaya --usage               # Muestra el consumo de esta versión
 ```
 
-`--usage` suma el consumo de los dos servicios, los lectores y `smartctl`, aunque ya se hayan cerrado. No cuenta el tiempo en que el equipo está apagado o suspendido. Tampoco incluye la app ni el trabajo que hace WMI en sus propios procesos. Si falta la medición de un servicio, lo indica y no muestra el total. Para aceptar el resultado hacen falta al menos 168 horas, menos del 1 % de CPU de media y un máximo de 200 MB de memoria privada.
+`--usage` suma el consumo del servicio principal, el lector SMART, los lectores y `smartctl`, aunque ya se hayan cerrado. No cuenta el tiempo en que el equipo está apagado o suspendido. Tampoco incluye la app ni el trabajo que hace WMI en sus propios procesos. Si falta la medición de un servicio, lo indica y no muestra el total. Para aceptar el resultado hacen falta al menos 168 horas, menos del 1 % de CPU de media y un máximo de 200 MB de memoria privada.
 
 `--missing-disks` muestra números de serie. Bórralos antes de compartir el resultado. `--forget-disk` aún no se ha probado con un disco retirado de verdad.
 
@@ -368,7 +403,6 @@ Necesitas `systemd`, Git y el SDK de .NET 10. Es recomendable instalar también 
 sudo apt install smartmontools rasdaemon
 git clone https://github.com/Arson123/atalaya.git Atalaya
 cd Atalaya
-git switch etapa-2-linux
 dotnet publish src/Atalaya.Service.Linux -c Release -r linux-x64 --self-contained -o publish-linux
 dotnet publish src/Atalaya.App.Linux -c Release -r linux-x64 --self-contained -o publish-linux/app
 sudo bash scripts/linux/install.sh publish-linux
@@ -466,7 +500,7 @@ atalaya --status
 - **Reinicios:** los contadores de EDAC empiezan en 0 al cargar su controlador. Por eso cuentan los errores de la primera lectura y los que aparecen tras un reinicio. Si Atalaya estuvo parado, todos los errores nuevos cuentan en su siguiente lectura.
 - **Ubicación:** se muestra la etiqueta del módulo. Si es una posición lógica (contiene `#`), se indica «ubicación física desconocida». **Atalaya no adivina qué ranura corresponde a cada contador.** Antes de cambiar un módulo, comprueba la etiqueta con el manual de la placa.
 - **Límite de errores corregidos:** 10 en 24 horas es el valor predeterminado de [`mcelog`](https://github.com/andikleen/mcelog/blob/master/mcelog.conf), pensado para DDR3 de servidor de 2009 y 2010. Se puede cambiar con `memory.ce_24h`. Los demás límites son `memory.ue`, `cpu.mce.uncorrected` y `cpu.mce.corrected_1h`.
-- **Pruebas de memoria:** Linux no recibe el resultado de Memtest86+ ni de MemTest86. Un administrador deberá registrarlo a mano, y la app indicará que se registró así. **Atalaya no puede comprobar que el resultado sea cierto.** El comando llegará con el servicio de Linux. Hasta entonces, la RAM no puede salir en OK.
+- **Pruebas de memoria:** Linux no recibe el resultado de Memtest86+ ni de MemTest86. Un administrador debe registrarlo a mano con `sudo atalaya --memory-test`, y la app indica que se registró así. **Atalaya no puede comprobar que el resultado sea cierto.**
 - **Errores Machine Check:** se leen los mensajes de `rasdaemon` en el registro del sistema, no su base de datos: según el código de su versión 0.8.0, bloquearla puede hacer que pierda errores. Solo cuentan los mensajes que el sistema marca como de `rasdaemon.service`, de `root` y de su salida. Se usa el código de estado del error, no su descripción. Aparecen en la CPU porque los informa el procesador, aunque la causa puede ser otra, como la RAM. No se asignan a ningún módulo.
 - **`rasdaemon` debe estar activo** y su arranque actual debe indicar que recibe los errores Machine Check. Si no, sale como fallo. Atalaya no lo instala ni cambia su configuración.
 
@@ -652,7 +686,7 @@ Atalaya no reimplementa Dell SupportAssist, HPE ni Lenovo XClarity (RNF-LOG-05):
 
 ## Pruebas activas (en desarrollo)
 
-El catálogo tiene los autotests SMART, el diagnóstico de memoria fuera del sistema y, en Linux, el diagnóstico de GPU con DCGM. Falta probarlos con hardware real: solo se han probado con programas simulados y en la máquina virtual de GitHub.
+El catálogo tiene los autotests SMART, el diagnóstico de memoria fuera del sistema y, en Linux, el diagnóstico de GPU con DCGM. El autotest SMART corto se ha ejecutado de verdad en un PC con dos SSD SATA. Los demás solo se han probado con programas simulados y en la máquina virtual de GitHub.
 
 Una prueba activa hace trabajar al hardware, por ejemplo un autotest SMART. Por eso Atalaya las trata aparte:
 
@@ -767,7 +801,7 @@ Además, en esta versión para Windows:
 | `dotnet` no se reconoce | Instala el SDK de .NET 10 y abre una terminal nueva |
 | `dotnet --list-sdks` no muestra una versión 10 | Instala el **SDK**, no solo el *runtime* |
 | Windows muestra el error `0x800711C7` | Una directiva de control de aplicaciones, como Smart App Control, bloqueó un archivo. Los archivos de Atalaya aún no están firmados. Consulta con quien administra el equipo y **no desactives la protección solo para probar Atalaya** |
-| La app muestra «No hay datos recientes» | Ejecuta `Get-Service Atalaya*`. Los dos servicios deben aparecer como `Running`. Si no es así, revisa el registro **Aplicación** del Visor de eventos |
+| La app muestra «No hay datos recientes» | Ejecuta `Get-Service Atalaya*`. Los cuatro servicios deben aparecer como `Running`. Si no es así, revisa el registro **Aplicación** del Visor de eventos |
 | Los discos salen en Unknown | Elige **Discos** en la app para ver el motivo. Puede que falte el segundo informe, que un disco esté en reposo o que `smartctl` falte o no esté protegido |
 | La RAM sale en Unknown | Elige **RAM** para ver el motivo. Si falta una prueba vigente, guarda tu trabajo y abre `mdsched.exe`, que reinicia el equipo |
 | La RAM sale en Warning por pantallazos | No demuestra que la RAM falle. Haz una prueba de memoria y revisa también los controladores |
@@ -779,12 +813,14 @@ Además, en esta versión para Windows:
 1. Base común y Windows (**en pruebas**)
 2. Linux (**en desarrollo**)
 3. macOS
-4. Servidores con BMC y consola central
-5. Pruebas activas, siempre con autorización y posibilidad de cancelarlas
+4. Servidores con BMC y consola central (**en desarrollo**)
+5. Pruebas activas, siempre con autorización y posibilidad de cancelarlas (**en desarrollo**)
 
-Antes de ofrecer un instalador para descargar, también hay que firmar los archivos.
+Falta firmar los archivos. Hasta entonces, las versiones para descargar son de prueba y Windows muestra el aviso de SmartScreen.
 
 ## Contribuir
+
+La guía completa está en [CONTRIBUTING.md](CONTRIBUTING.md), en inglés; los *issues* se pueden escribir en español. Para informar de una vulnerabilidad, mira [SECURITY.md](SECURITY.md).
 
 1. Abre un *issue* para explicar el problema o la propuesta.
 2. Crea una rama y añade pruebas para cada regla nueva o modificada.
